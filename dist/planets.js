@@ -57,7 +57,7 @@ function mappedPixel(map,u,v) {
 }
 
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
-  const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit"}=options;
+  const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",grained=false,emissive=false}=options;
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
@@ -81,11 +81,12 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const index=source ? mappedPixel(source,u,v) : 0;
       const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
       const cosine=nx*light[0]+ny*light[1]+nz*light[2];
-      const sunlight=name==="Sun" ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
+      const sunlight=name==="Sun" || emissive ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
+      const grain=grained ? .89+.10*Math.sin(76*u+5*Math.sin(34*v))*Math.cos(52*v)+.1*Math.cos(180*u-92*v) : 1;
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
       for(let channel=0;channel<3;channel++){
         const base=source ? source.data[index+channel] : fallback[channel];
-        sprite.pixels.data[p+channel]=(base+(238-base)*cloud)*sunlight+rim*[22,65,134][channel];
+        sprite.pixels.data[p+channel]=(base+(238-base)*cloud)*sunlight*grain+rim*[22,65,134][channel];
       }
       sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);
     }

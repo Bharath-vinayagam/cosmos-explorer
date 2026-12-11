@@ -14,6 +14,8 @@ const stages = [
 ];
 const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
 const planetDetails = $("planetDetails");
+const targetControls=$("targetControls");
+const markerButtons=new Map();
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const journey = $("explore"), stage = journey.querySelector(".explore");
 const lastStop = stages.length - 1;
@@ -23,7 +25,7 @@ const diameterFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 0});
 const periodFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 2});
 let stop = -1, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
 let day = 0, previous, drag, journeyPosition = -1, labPaused = reduced.matches;
-let planetTargets = [], inspectedPlanet, flight;
+let planetTargets = [], companionTargets = [], inspectedPlanet, flight, companionTime=0;
 
 function random(seed) {
   return () => {
@@ -85,7 +87,7 @@ function drawStage(index,cx,cy,s) {
   }
   if(index===1 || index===2){
     const moon=index===1;
-    const bodies=moon ? [{name:"Moon",a:1,e:.0549,days:27.322,diameter:3475,inclination:5.1,color:"#c7c4d0"}] : planetCatalog;
+    const bodies=moon ? [{...companions[0],a:1,e:.0549,inclination:5.1}] : planetCatalog;
     const factor=moon ? 1 : (linear ? 31 : Math.log1p(62));
     const position=({a,e,inclination},E)=>{
       let x=a*(Math.cos(E)-e),z=a*Math.sqrt(1-e*e)*Math.sin(E);
@@ -109,13 +111,15 @@ function drawStage(index,cx,cy,s) {
       const direction=[cx-x,cy-y,(1-depth)*s*2.6];
       const magnitude=Math.hypot(...direction) || 1;
       const light=center?[-.55,-.4,.75]:direction.map(value=>value/magnitude);
-      const isFlyingTarget=!moon && flight?.planet===planet;
+      const isFlyingTarget=flight?.planet.name===name;
       if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{flatten,tilt:name==="Saturn"?-.28:0});
       if(!center && !isFlyingTarget){
         const labelX=x+radius+5,labelY=y-radius-3;
         label(name,labelX,labelY,color);
         if(!moon && stop===2) planetTargets.push({planet,x,y,radius,light,labelX,labelY,width:sky.measureText(name).width});
+        if(moon && stop===1) planetTargets.push({planet:companions[0],x,y,radius,light,labelX,labelY,width:sky.measureText(name).width});
       }
+      if(center && moon && stop===1) planetTargets.push({planet:planetCatalog[2],x,y,radius,light,labelX:x+15,labelY:y-12,width:30});
     }
     label(moon?"Earth":"Sun",cx+15,cy-12);
     return;
@@ -125,8 +129,10 @@ function drawStage(index,cx,cy,s) {
       const [x,y,k]=project(a*2-1,b*1.5-.75,c*2-1,cx,cy,s);
       dot(sky,x,y,d*1.9*k,"#babaf7a0");
     }
-    for(const [name,a,b,c,color] of [["Sun",-.59,.13,0,"#ffde94"],["Proxima Centauri",.65,-.2,.07,"#ff947d"]]){
-      const [x,y]=project(a,b,c,cx,cy,s);glow(x,y,48,color);dot(sky,x,y,6,color);label(name,x+12,y-12);
+    for(const object of deepSky.filter(item=>item.chapter===3)){
+      const [x,y]=project(...object.xyz,cx,cy,s);
+      if(flight?.planet===object) continue;
+      drawDestinationMark(object,x,y,stop===3);
     }
     return;
   }
@@ -138,6 +144,7 @@ function drawStage(index,cx,cy,s) {
   if(index===4){
     const [x,y]=project(.5,0,.18,cx,cy,s,pitch+.24);
     dot(sky,x,y,4,"#fff0ab");label("Sun’s region",x+7,y-8);
+    if(flight?.planet!==deepSky[4]) drawDestinationMark(deepSky[4],cx,cy,stop===4);
   }
 }
 
@@ -180,7 +187,8 @@ function updateScaleMode(){
   $("mode").textContent=stop===2&&linear?"Linear orbital distances":stages[stop][6];
 }
 function select(index) {
-  if(flight && index!==2) finishFlight();
+  if(flight && index!==flight.chapter) finishFlight();
+  for(const button of markerButtons.values()) button.hidden=true;
   stop=index;
   const [title,category,description,measure,labelText]=stages[stop];
   $("sceneTitle").textContent=title;$("category").textContent=category;$("description").textContent=description;
@@ -188,8 +196,9 @@ function select(index) {
   $("next").textContent=stop===5?"Return to Earth":"Explore "+stages[stop+1][0];
   journey.dataset.chapter = String(stop);
   toggleScale.hidden=stop!==2;updateScaleMode();
-  $("browsePlanets").hidden=stop!==2;
-  $("hint").textContent=stop===2?"Select a planet · Drag to rotate":"Drag to rotate · Arrow keys when focused";
+  $("browsePlanets").hidden=stop<1 || stop>4;
+  $("browsePlanets").textContent=stop===1?"Explore Earth orbit":stop===2?"Explore planets":stop===3?"Explore stars & nebulae":"Visit Sagittarius A*";
+  $("hint").textContent=stop>=1 && stop<=4?"Select a destination · Drag to rotate":"Drag to rotate · Arrow keys when focused";
   Array.from($("stops").children).forEach((button,i)=>{
     if(i===stop) button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
   });
@@ -253,33 +262,90 @@ $("next").onclick=()=>scrollToStop((stop+1)%stages.length);
 $("methodButton").onclick=()=>$("methods").showModal();
 
 const planetPicker = $("planetPicker");
-for (const {name} of planetCatalog) planetPicker.add(new Option(name,name));
+const chapterObjects = (chapter) => chapter>=3
+  ? deepSky.filter(object=>object.chapter===chapter)
+  : chapter===1 ? [planetCatalog[2]] : planetCatalog;
+
+function newFlight(planet,origins,trigger,parent=null) {
+  return {planet,origins,trigger,parent,chapter:stop,progress:reduced.matches?1:0,leaving:false,
+    longitude:sceneTime*.055+yaw/TAU,latitude:0,zoom:1,magnification:1};
+}
 
 function showPlanet(planet) {
-  if(stop!==2) return;
-  const origins=flight?.origins ?? new Map(planetTargets.map(target=>[target.planet,target]));
+  if(!planet || stop<1 || stop>4 || flight?.leaving) return;
+  const isCompanion=Boolean(planet.center);
   const trigger=flight?.trigger ?? document.activeElement;
-  flight={planet,origins,trigger,progress:reduced.matches?1:0,leaving:false,longitude:sceneTime*.055+yaw/TAU,latitude:0,zoom:1,magnification:1};
-  inspectedPlanet=planet;
-  $("planetName").textContent=planet.name;
-  $("planetClass").textContent=planet.kind ?? "Rocky planet";
-  $("planetDiameter").textContent=diameterFormat.format(planet.diameter)+" km";
-  const millionKm=scaleFormat.format(planet.a*AU/1e6);
-  $("planetDistance").textContent=scaleFormat.format(planet.a)+" AU · "+millionKm+" million km";
-  const years=planet.days/365.25;
-  $("planetPeriod").textContent=planet.days < 730
-    ? periodFormat.format(planet.days)+" Earth days"
-    : periodFormat.format(years)+" Earth years";
-  planetPicker.value=planet.name;
-  stage.classList.add("inspecting");
-  planetDetails.hidden=false;
-  scene.style.cursor="grab";
-  scene.setAttribute("aria-label", "3D view of "+planet.name+". Arrow keys rotate. Plus and minus zoom. Escape returns to the Solar System.");
-  updateMagnification();
+  const origins=flight?.origins ?? new Map(planetTargets.map(target=>[target.planet,target]));
+  if(isCompanion){
+    const parent=flight ?? newFlight(planetCatalog[2],origins,trigger);
+    const childOrigins=new Map(companionTargets.map(target=>[target.planet,target]));
+    if(!flight && origins.has(planet)) childOrigins.set(planet,origins.get(planet));
+    parent.progress=1;
+    flight=newFlight(planet,childOrigins,trigger,parent);
+  } else {
+    flight=newFlight(planet,origins,trigger);
+    if(!planet.type) inspectedPlanet=planet;
+  }
+  presentFlight();
   if(document.activeElement!==planetPicker) scene.focus({preventScroll:true});
 }
 
+function presentFlight() {
+  const {planet,chapter,parent}=flight;
+  $("planetName").textContent=planet.name;
+  $("planetClass").textContent=planet.kind ?? "Rocky planet";
+  const days=planet.days;
+  const period=days<1 ? periodFormat.format(days*24)+" hours"
+    : days<730 ? periodFormat.format(days)+" Earth days"
+    : periodFormat.format(days/365.25)+" Earth years";
+  const facts=planet.facts ?? (planet.type==="spacecraft" ? [
+    ["Orbits","Earth"],["Typical altitude","About "+planet.altitude+" km"],["Orbital period",planet.period],
+  ] : planet.type==="moon" ? [
+    ["Mean diameter",periodFormat.format(planet.diameter)+" km"],
+    ["Typical distance from "+planet.center,diameterFormat.format(planet.distance)+" km"],
+    ["Orbital period",period],
+  ] : [
+    ["Mean diameter",diameterFormat.format(planet.diameter)+" km"],
+    ["Typical distance from the Sun",scaleFormat.format(planet.a)+" AU · "+scaleFormat.format(planet.a*AU/1e6)+" million km"],
+    ["Orbital period",period],
+  ]);
+  facts.forEach(([term,value],index)=>{
+    $("factLabel"+(index+1)).textContent=term;
+    $([ "planetDiameter","planetDistance","planetPeriod" ][index]).textContent=value;
+  });
+  $("planetNote").textContent=planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
+  $("objectSource").hidden=!planet.source;
+  if(planet.source) $("objectSource").href=planet.source;
+  const family=companions.filter(item=>item.center===planet.name);
+  $("companionList").hidden=family.length===0;
+  $("companionButtons").replaceChildren(...family.map(object=>{
+    const button=document.createElement("button");
+    button.type="button";button.textContent=object.name;button.onclick=()=>showPlanet(object);
+    return button;
+  }));
+  const options=parent ? [] : chapterObjects(chapter);
+  planetPicker.hidden=$("pickerLabel").hidden=options.length<2;
+  if(options.length>=2){
+    $("pickerLabel").textContent=chapter>=3?"Fly to another object":"Fly to another planet";
+    planetPicker.replaceChildren(...options.map(({name})=>new Option(name,name)));
+  }
+  planetPicker.value=planet.name;
+  $("backToSystem").textContent="Back to "+(parent?.planet.name ?? stages[chapter][0]);
+  stage.classList.add("inspecting");
+  planetDetails.hidden=false;
+  planetDetails.querySelector(".planetFacts").scrollTop=0;
+  scene.style.cursor="grab";
+  scene.setAttribute("aria-label", "3D view of "+planet.name+". Arrow keys rotate. Plus and minus zoom. Escape returns to the previous view.");
+  updateMagnification();
+}
+
 function finishFlight(restoreFocus=false) {
+  if(restoreFocus && flight?.parent){
+    flight=flight.parent;
+    presentFlight();
+    scene.focus({preventScroll:true});
+    return;
+  }
   const trigger=flight?.trigger;
   flight=null;
   stage.classList.remove("inspecting");
@@ -315,18 +381,119 @@ function moveFlight(dt) {
   if(flight.leaving && flight.progress===0) finishFlight(true);
 }
 
+function drawDestinationMark(object,x,y,interactive) {
+  glow(x,y,31,object.color+"90");
+  dot(sky,x,y,5.5,object.color);
+  const labelX=x+10,labelY=y-9;
+  label(object.name,labelX,labelY,object.color);
+  if(interactive) planetTargets.push({
+    planet:object,x,y,radius:6,light:[-.48,-.36,.8],labelX,labelY,width:sky.measureText(object.name).width,
+  });
+}
+
+function drawCompanionOrbits(family,x,y,radius,zoom,latitude,view,w,h) {
+  const ringed=view.planet.name==="Saturn";
+  const near=radius*(ringed?2.25:1.2);
+  const outer=Math.max(near+12,Math.min(w*.285,h*.41)*Math.sqrt(zoom));
+  const opening=Math.max(.20,Math.min(.60,.32+latitude*.27));
+  const orbitSize=object=>object.distance ?? 6371+object.altitude;
+  const ordered=[...family].sort((a,b)=>orbitSize(a)-orbitSize(b));
+  return ordered.map((planet,index)=>{
+    const r=near+(outer-near)*(index+1)/family.length;
+    const days=planet.days ?? .064;
+    const direction=planet.name==="Triton"?-1:1;
+    const theta=.58+index*1.83+view.longitude*TAU+direction*companionTime*Math.min(1.9,1.1/Math.sqrt(days));
+    sky.beginPath();
+    sky.ellipse(x,y,r,r*opening,0,0,TAU);
+    sky.strokeStyle=planet.type==="spacecraft"?"#80aaff66":"#b6add951";
+    sky.stroke();
+    const px=x+Math.cos(theta)*r, py=y+Math.sin(theta)*r*opening;
+    const markerRadius=planet.type==="spacecraft"?8:5+4*Math.sqrt(planet.diameter/5262);
+    const labelX=px+markerRadius+4,labelY=py-7;
+    sky.font="12px system-ui";
+    return {planet,x:px,y:py,radius:markerRadius,labelX,labelY,width:sky.measureText(planet.name).width,
+      light:[-.48,-.36,.8],front:Math.sin(theta)>0 || Math.hypot(px-x,py-y)>radius+markerRadius};
+  });
+}
+
+function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
+  const {type,name,color}=object;
+  if(type==="spacecraft"){
+    sky.save();
+    sky.translate(x,y);sky.rotate((rotation-.15)*TAU);
+    sky.scale(1,Math.max(.25,Math.cos(latitude)));
+    const hubble=name==="Hubble";
+    sky.fillStyle="#dbe4ed";sky.fillRect(-r*.25,-r*.30,r*.50,r*.60);
+    sky.fillStyle="#899eb3";sky.fillRect(-r*.25,r*.06,r*.50,r*.24);
+    if(hubble) dot(sky,0,-r*.3,r*.25,"#253143");
+    sky.strokeStyle="#c2c8d3";sky.lineWidth=Math.max(1,r*.045);
+    sky.beginPath();sky.moveTo(-r,0);sky.lineTo(r,0);sky.stroke();
+    for(const side of [-1,1]){
+      const wing=side<0?-r:r*.36;
+      sky.fillStyle=hubble?"#34578f":"#4d689c";
+      sky.fillRect(wing,-r*.19,r*.64,r*.38);
+      sky.strokeStyle="#91aed088";sky.lineWidth=Math.max(.5,r*.012);
+      for(let i=1;i<6;i++){const lineX=wing+r*.64*i/6;sky.beginPath();sky.moveTo(lineX,-r*.19);sky.lineTo(lineX,r*.19);sky.stroke();}
+    }
+    sky.restore();
+    return;
+  }
+  if(type==="star"){
+    glow(x,y,r*1.75,color+"ac");
+    drawPlanetSphere(sky,name,x,y,r*.63,rotation,[0,-.22,.98],{resolution:256,slot,latitude,grained:true,emissive:true});
+    return;
+  }
+  if(type==="blackhole"){
+    glow(x,y,r,color+"90");
+    sky.save();sky.translate(x,y);sky.rotate(-.26+rotation*.2);
+    sky.strokeStyle="#ef9b62";sky.lineWidth=r*.045;
+    sky.beginPath();sky.ellipse(0,0,r*.81,r*(.26+Math.abs(latitude)*.19),0,0,TAU);sky.stroke();
+    dot(sky,0,0,r*.34,"#020307");
+    sky.strokeStyle="#ffba765c";sky.lineWidth=r*.042;
+    sky.beginPath();sky.arc(0,0,r*.36,.18,Math.PI*1.68);sky.stroke();sky.restore();
+    return;
+  }
+  if(type==="cluster" || type==="nebula"){
+    const cluster=type==="cluster";
+    const roll=rotation*TAU, cos=Math.cos(roll), sin=Math.sin(roll);
+    const samples=cluster?140:330;
+    glow(x,y,r*1.3,color+"50");
+    for(let i=0;i<samples;i++){
+      const [a,b,c,d]=stars[i];
+      const ox=(a-.5)*2, oy=(b-.5)*2;
+      const sx=x+(ox*cos-oy*sin)*r;
+      const sy=y+(ox*sin+oy*cos)*r*(.61+latitude*.15)+(c-.5)*r*.27;
+      if(!cluster && i%4!==0) glow(sx,sy,r*(.07+.15*d),i%2?"#de85bd29":"#7767d72d");
+      else dot(sky,sx,sy,(i%21===0?.038:.006)*r*(.6+d),i%2?color:"#efeaff");
+    }
+    return;
+  }
+  drawPlanetSphere(sky,name,x,y,r,rotation,light,{
+    latitude,slot,resolution:slot==="marker"?48:320,grained:type==="moon" && name!=="Moon",...options,
+  });
+}
+
 function drawFlight() {
   if(!flight) return;
   const {width:w,height:h}=scene.getBoundingClientRect();
   if(w<1 || h<1) return;
-  const {planet,progress,zoom,longitude,latitude}=flight;
+  companionTargets=[];
+  if(flight.parent && flight.progress<1) drawFocus(flight.parent,w,h,false);
+  drawFocus(flight,w,h,true);
+}
+
+function drawFocus(view,w,h,interactive) {
+  const {planet,progress,zoom,longitude,latitude}=view;
   const {name,flatten}=planet;
   const mobile=w<=750;
-  const origin=flight.origins.get(planet) ?? {x:w*.67,y:h*.44,radius:9,light:[-.48,-.36,.8]};
+  const origin=view.origins.get(planet) ?? {x:w*.67,y:h*.44,radius:9,light:[-.48,-.36,.8]};
   const t=progress*progress*(3-2*progress);
   const x=origin.x+(w*(mobile?.50:.39)-origin.x)*t;
   const y=origin.y+(h*(mobile?.29:.47)-origin.y)*t-Math.sin(Math.PI*t)*Math.min(40,h*.07);
-  const radiusLimit=name==="Saturn"
+  const family=companions.filter(object=>object.center===name);
+  const radiusLimit=family.length
+    ? Math.min(w*(name==="Saturn"?(mobile?.13:.09):(mobile?.205:.14)),h*(mobile?.14:.25))
+    : name==="Saturn"
     ? Math.min(w*(mobile?.195:.13),h*.21)
     : Math.min(w*(mobile?.36:.23),h*(mobile?.205:.36));
   const radius=origin.radius*(radiusLimit*zoom/origin.radius)**t;
@@ -335,18 +502,27 @@ function drawFlight() {
   sky.fillStyle=`rgba(5,8,17,${.86*t})`;
   sky.fillRect(0,0,w,h);
   glow(x,y,Math.max(20,radius*2.1),`rgba(71,84,151,${.27*t})`);
-  drawPlanetSphere(sky,name,x,y,radius,longitude,light,{
+  const orbiting=family.length && t>.65 ? drawCompanionOrbits(family,x,y,radius,zoom,latitude,view,w,h) : [];
+  const drawMarkers=(front)=>orbiting.filter(marker=>marker.front===front).forEach(marker=>{
+    if(marker.planet===flight?.planet) return;
+    renderObject(marker.planet,marker.x,marker.y,marker.radius,companionTime*.06,marker.light,0,"marker");
+    label(marker.planet.name,marker.labelX,marker.labelY,marker.planet.color);
+    if(interactive && !view.leaving && (front || Math.hypot(marker.x-x,marker.y-y)>radius)) companionTargets.push(marker);
+  });
+  drawMarkers(false);
+  renderObject(planet,x,y,radius,longitude,light,latitude,"flyby",{
     resolution:320,slot:"flyby",flatten,latitude,
     tilt:name==="Saturn"?-.28-.06*t:-.12*t,
     ringOpening:Math.max(.07,Math.min(.9,.34+latitude*.56)),
   });
+  drawMarkers(true);
 }
 
 function hitPlanet(event) {
-  if(stop!==2 || flight) return null;
+  if(stop<1 || stop>4 || flight?.leaving) return null;
   const bounds=scene.getBoundingClientRect(), x=event.clientX-bounds.left, y=event.clientY-bounds.top;
   let hit=null, best=Infinity;
-  for(const marker of planetTargets){
+  for(const marker of flight ? companionTargets : planetTargets){
     const distance=Math.hypot(x-marker.x,y-marker.y);
     const textHit=x>=marker.labelX-2 && x<=marker.labelX+marker.width+2 && y>=marker.labelY-12 && y<=marker.labelY+4;
     const score=textHit ? 0 : distance;
@@ -357,8 +533,31 @@ function hitPlanet(event) {
   return hit;
 }
 
-planetPicker.onchange=()=>showPlanet(planetCatalog.find(planet=>planet.name===planetPicker.value));
-$("browsePlanets").onclick=()=>showPlanet(inspectedPlanet ?? planetCatalog[0]);
+function syncDestinationButtons() {
+  const visible=new Set();
+  const targets=flight ? companionTargets : planetTargets;
+  if(!flight?.leaving){
+    for(const {planet,x,y} of targets){
+      if(!planet.type) continue;
+      let button=markerButtons.get(planet);
+      if(!button){
+        button=document.createElement("button");
+        button.type="button";
+        button.setAttribute("aria-label","Visit "+planet.name);
+        button.onclick=()=>showPlanet(planet);
+        markerButtons.set(planet,button);
+        targetControls.append(button);
+      }
+      visible.add(button);
+      button.hidden=false;
+      button.style.transform=`translate(${Math.round(x)-14}px,${Math.round(y)-14}px)`;
+    }
+  }
+  for(const button of markerButtons.values()) if(!visible.has(button)) button.hidden=true;
+}
+
+planetPicker.onchange=()=>showPlanet(chapterObjects(stop).find(planet=>planet.name===planetPicker.value));
+$("browsePlanets").onclick=()=>showPlanet(stop===2 && inspectedPlanet ? inspectedPlanet : chapterObjects(stop)[0]);
 $("backToSystem").onclick=returnToSystem;
 $("zoomIn").onclick=()=>zoomPlanet(1.22);
 $("zoomOut").onclick=()=>zoomPlanet(1/1.22);
@@ -381,7 +580,7 @@ scene.onpointermove=(event)=>{
   drag.x=event.clientX;drag.y=event.clientY;
 };
 scene.onpointerup=()=>{
-  if(drag?.planet && !drag.moved && stop===2){
+  if(drag?.planet && !drag.moved){
     scene.focus({preventScroll:true});
     showPlanet(drag.planet);
   }
@@ -473,12 +672,14 @@ function frame(now){
   const dt=previous===undefined?0:Math.min(.035,(now-previous)/1000);
   previous=now;
   if(!paused && !flight)sceneTime+=dt;
+  if(!paused && flight && !flight.parent && !flight.leaving) companionTime+=dt;
   const position = updateJourney();
   if(flight) moveFlight(dt);
   const frameBounds = stage.getBoundingClientRect();
   if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) {
     drawSky(position);
     drawFlight();
+    syncDestinationButtons();
   }
   drawLab(dt);
   requestAnimationFrame(frame);
