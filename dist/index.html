@@ -16,7 +16,8 @@
     <button id="methodButton" class="outline">Model &amp; sources</button>
   </header>
   <main>
-    <section class="explore" id="explore" aria-labelledby="sceneTitle">
+    <section id="explore" aria-labelledby="sceneTitle">
+      <div class="explore">
       <canvas id="scene" tabindex="0" aria-label="3D space view. Drag or use the arrow keys to rotate the camera."></canvas>
       <div class="story">
         <div class="eyebrow" id="category"></div>
@@ -24,6 +25,7 @@
         <p id="description"></p>
         <div class="measure"><strong id="measure"></strong><span id="measureLabel"></span></div>
         <button id="next" class="primary"></button>
+        <span class="scrollCue" aria-hidden="true"><span></span>Scroll to zoom out</span>
       </div>
       <aside class="sceneTools" aria-label="View options">
         <span id="mode">Illustrated globe</span>
@@ -32,8 +34,13 @@
       </aside>
       <div id="hint" class="hint">Drag to rotate · Arrow keys when focused</div>
       <div class="route">
-        <div class="routeHead"><h2>Journey through scale</h2><span>EARTH TO THE OBSERVABLE UNIVERSE</span></div>
+        <div class="routeHead">
+          <div><h2>Journey through scale</h2><span class="scaleCaption">REFERENCE SPAN</span></div>
+          <span id="zoomScale">12,742 km</span>
+        </div>
+        <div class="zoomTrack" aria-hidden="true"><div id="zoomFill"></div></div>
         <div id="stops" class="stops" aria-label="Journey stops"></div>
+      </div>
       </div>
     </section>
     <section class="scale" aria-labelledby="scaleTitle">
@@ -60,7 +67,7 @@
   <dialog id="methods">
     <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
     <h2>Model &amp; sources</h2>
-    <p>The journey uses separate 3D scenes. Large-scale structures and planetary surfaces are illustrated. The logarithmic ruler compares the labeled physical distances and diameters in kilometres.</p>
+    <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures and planetary surfaces are illustrated.</p>
     <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Starting positions and orbital planes are illustrative.</p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>

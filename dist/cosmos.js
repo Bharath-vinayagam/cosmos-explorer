@@ -20,8 +20,12 @@ const planets = [
 ];
 const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-let stop = 0, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
-let day = 0, previous, drag, transition = 1, previousStop = 0, labPaused = reduced.matches;
+const journey = $("explore"), stage = journey.querySelector(".explore");
+const lastStop = stages.length - 1;
+const logSpans = stages.map((entry) => Math.log10(entry[5]));
+const scaleFormat = new Intl.NumberFormat("en", {maximumSignificantDigits: 5});
+let stop = -1, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
+let day = 0, previous, drag, journeyPosition = -1, labPaused = reduced.matches;
 
 function random(seed) {
   return () => {
@@ -150,17 +154,31 @@ function drawStage(index,cx,cy,s) {
   }
 }
 
-function drawSky() {
+function drawSky(position) {
   const [w,h]=size(scene,sky);
   if(w<1||h<1) return;
-  const mobile=w<=750,cx=w*(mobile?.52:.68),cy=mobile?187:h*.46,s=Math.min(w*(mobile?.46:.28),h*.37,375);
+  const mobile=w<=750,cx=w*(mobile?.52:.68),cy=mobile?h*.19:h*.46;
+  const s=Math.min(w*(mobile?.45:.28),h*(mobile?.215:.37),375);
   sky.fillStyle="#080913";sky.fillRect(0,0,w,h);
   glow(cx,cy,Math.max(s*1.65,1),"#2f205e66");
-  for(const [x,y,r,b] of stars) dot(sky,x*w,y*h,.23+r*1.16,`rgba(204,204,253,${.14+b*.58})`);
-  if(transition<1){
-    sky.globalAlpha=1-transition;drawStage(previousStop,cx,cy,s*(1+transition*.12));
-    sky.globalAlpha=transition;drawStage(stop,cx,cy,s*(.85+transition*.15));sky.globalAlpha=1;
-  } else drawStage(stop,cx,cy,s);
+  const depth = reduced.matches ? 1 : 1.15 - .03 * position;
+  for(const [x,y,r,b] of stars) {
+    dot(sky,cx+(x*w-cx)*depth,cy+(y*h-cy)*depth,.23+r*1.16,`rgba(204,204,253,${.14+b*.58})`);
+  }
+  if (reduced.matches) {
+    drawStage(stop,cx,cy,s);
+    return;
+  }
+  const from = Math.floor(position);
+  const fraction = position - from;
+  const blend = fraction * fraction * (3 - 2 * fraction);
+  sky.globalAlpha = 1 - blend;
+  drawStage(from,cx,cy,s*2**(-fraction*2.6));
+  if (fraction > 0) {
+    sky.globalAlpha = blend;
+    drawStage(from+1,cx,cy,s*2**((1-fraction)*1.15));
+  }
+  sky.globalAlpha = 1;
 }
 
 const toggleScale=document.createElement("button");
@@ -173,21 +191,61 @@ function updateScaleMode(){
   $("mode").textContent=stop===2&&linear?"Linear orbital distances":stages[stop][6];
 }
 function select(index) {
-  if(index!==stop){previousStop=stop;stop=index;transition=reduced.matches?1:0;}
-  const [title,category,description,measure,labelText,distance]=stages[stop];
+  stop=index;
+  const [title,category,description,measure,labelText]=stages[stop];
   $("sceneTitle").textContent=title;$("category").textContent=category;$("description").textContent=description;
   $("measure").textContent=measure;$("measureLabel").textContent=labelText;
   $("next").textContent=stop===5?"Return to Earth":"Explore "+stages[stop+1][0];
+  journey.dataset.chapter = String(stop);
   toggleScale.hidden=stop!==2;updateScaleMode();
-  $("rulerMarker").style.left=100*Math.log10(distance)/24+"%";
-  $("rulerMarker").title=title+" · "+measure;
   Array.from($("stops").children).forEach((button,i)=>{
     if(i===stop) button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
   });
 }
+
+function scrollToStop(index) {
+  const bounds = journey.getBoundingClientRect();
+  const travel = bounds.height - stage.offsetHeight;
+  window.scrollTo({
+    top: window.scrollY + bounds.top + travel * index / lastStop,
+    behavior: "instant",
+  });
+}
+
+function formatSpan(km) {
+  if (km < AU * .1) return scaleFormat.format(km) + " km";
+  if (km < LY * .1) return scaleFormat.format(km / AU) + " AU";
+  const years = km / LY;
+  if (years >= 1e9) return scaleFormat.format(years / 1e9) + " billion ly";
+  if (years >= 1e6) return scaleFormat.format(years / 1e6) + " million ly";
+  return scaleFormat.format(years) + " ly";
+}
+
+function updateJourney() {
+  const bounds = journey.getBoundingClientRect();
+  const travel = Math.max(1, bounds.height - stage.offsetHeight);
+  stage.style.setProperty("--intro-offset", Math.max(0, bounds.top) + "px");
+  const rawPosition = -bounds.top / travel * lastStop;
+  const nearest = Math.round(rawPosition);
+  // Browsers can round a chapter's scroll target to a device pixel.
+  const snapped = Math.abs(rawPosition-nearest) * travel / lastStop < 1 ? nearest : rawPosition;
+  const position = Math.min(lastStop, Math.max(0, snapped));
+  if (position === journeyPosition) return position;
+  journeyPosition = position;
+  if (Math.round(position) !== stop) select(Math.round(position));
+  const from = Math.min(lastStop - 1, Math.floor(position));
+  const logSpan = logSpans[from] + (position - from) * (logSpans[from + 1] - logSpans[from]);
+  const span = formatSpan(10 ** logSpan);
+  $("zoomScale").textContent = span;
+  $("zoomFill").style.transform = `scaleX(${position / lastStop})`;
+  $("rulerMarker").style.left = 100 * logSpan / 24 + "%";
+  $("rulerMarker").title = "Reference span · " + span;
+  return position;
+}
+
 stages.forEach(([title],i)=>{
   const button=document.createElement("button");button.textContent=title;
-  button.onclick=()=>select(i);$("stops").append(button);
+  button.onclick=()=>scrollToStop(i);$("stops").append(button);
 });
 for(let i=0;i<=24;i+=3){
   const tick=document.createElement("span");tick.textContent=i===0?"1 km":`10${String(i).split("").map(n=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[n]).join("")}`;
@@ -199,7 +257,7 @@ function pauseState() {
 }
 $("pause").onclick=()=>{paused=!paused;pauseState();};
 $("reset").onclick=()=>{yaw=0;pitch=.65;sceneTime=0;};
-$("next").onclick=()=>select((stop+1)%stages.length);
+$("next").onclick=()=>scrollToStop((stop+1)%stages.length);
 $("methodButton").onclick=()=>$("methods").showModal();
 scene.onpointerdown=(event)=>{if(event.button!==0)return;scene.setPointerCapture(event.pointerId);drag=[event.clientX,event.clientY];};
 scene.onpointermove=(event)=>{if(!drag)return;yaw+=(event.clientX-drag[0])*.007;pitch=Math.max(-1.1,Math.min(1.4,pitch+(event.clientY-drag[1])*.006));drag=[event.clientX,event.clientY];};
@@ -269,8 +327,10 @@ function frame(now){
   const dt=previous===undefined?0:Math.min(.035,(now-previous)/1000);
   previous=now;
   if(!paused)sceneTime+=dt;
-  transition=Math.min(1,transition+dt*2.3);
-  drawSky();drawLab(dt);
+  const position = updateJourney();
+  const frameBounds = stage.getBoundingClientRect();
+  if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) drawSky(position);
+  drawLab(dt);
   requestAnimationFrame(frame);
 }
-select(0);pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
+updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
