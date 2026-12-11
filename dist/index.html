@@ -10,6 +10,7 @@
   <script src="planets.js" defer></script>
   <script src="destinations.js" defer></script>
   <script src="galaxies.js" defer></script>
+  <script src="free-fall.js" defer></script>
   <script src="black-hole.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
@@ -41,7 +42,31 @@
             <div class="lensModes" aria-label="View mode">
               <button type="button" id="lensSky" aria-pressed="true">Lensed sky</button>
               <button type="button" id="lensRays" aria-pressed="false">Trace light</button>
+              <button type="button" id="lensFall" aria-pressed="false">Fall in</button>
             </div>
+            <div id="fallPanel" hidden>
+              <div class="fallActions"><button type="button" id="fallPlay">Play fall</button><button type="button" id="fallReplay">Reset</button></div>
+              <label class="lensLabel" for="fallProgress">Fall progress <output id="fallRadius"></output></label>
+              <input type="range" id="fallProgress" min="0" max="1000" step="1" value="0" aria-describedby="fallPace">
+              <p id="fallPace" class="lensDisclosure">The timeline stretches the final moments for inspection.</p>
+              <div id="fallJumps" aria-label="Jump to a moment">
+                <button type="button" data-fall-position="440">Horizon crossing</button>
+                <button type="button" data-fall-position="800">Strong tides</button>
+              </div>
+              <div class="lensStats">
+                <div><span>Your clock</span><strong id="fallClock"></strong><small id="fallClockCaption"></small></div>
+                <div><span>Tidal stretch across 2 m</span><strong id="fallTide"></strong><small>difference in acceleration</small></div>
+              </div>
+              <figure class="fallObservers">
+                <figcaption>Two views of the same fall</figcaption>
+                <div><span class="observerDot"></span><div><strong>What you see</strong><p id="fallLocal"></p></div></div>
+                <div><span class="observerDot distantDot"></span><div><strong>What a distant observer sees</strong><p id="fallDistant"></p><span id="fallSignal"></span><div class="signalTrack" aria-hidden="true"><div id="fallSignalBar"></div></div></div></div>
+              </figure>
+              <p class="lensResult" id="fallTidalNote"></p>
+              <p class="lensDisclosure">Radial free fall in a non-spinning, 4-million-solar-mass model. The sky is schematic. A 1 g difference across 2 m is a comparison point for strong tidal stretch.</p>
+              <a class="lensSource" href="https://science.nasa.gov/universe/black-holes/supermassive-black-holes/new-nasa-black-hole-visualization-takes-viewers-beyond-the-brink/">NASA · Visualizing a plunge</a>
+            </div>
+            <div id="hoverPanel">
             <label class="lensLabel" for="lensDistance">Observer distance <output id="lensRadius"></output></label>
             <input type="range" id="lensDistance" min="0" max="1000" step="1" value="1000" aria-describedby="lensUnits">
             <p id="lensUnits">Distance from the centre. One horizon radius (1 Rₛ) is about 12 million km in this model.</p>
@@ -68,6 +93,7 @@
             <p id="lensApproach" class="lensResult"></p>
             <p class="lensDisclosure">The sky is illustrative. The angular shadow, clocks and traced rays use a spherical, non-spinning black hole and a stationary observer outside the horizon.</p>
             <a class="lensSource" href="https://science.nasa.gov/universe/black-holes/anatomy/">NASA · Anatomy of a black hole</a>
+            </div>
           </section>
           <dl id="objectFacts">
             <div><dt id="factLabel1"></dt><dd id="planetDiameter"></dd></div>
@@ -153,12 +179,14 @@
     <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
     <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
-    <p>The Sagittarius A* lab traces light in a Schwarzschild spacetime. The observer hovers at a fixed distance; the model leaves out rotation and the motion of an infalling camera.</p>
+    <p>Lensed sky and Trace light use a hovering observer in a Schwarzschild spacetime. The model leaves out black hole rotation.</p>
+    <p>In Fall in, a separate camera follows a radial geodesic from rest at infinity. The model computes its proper time and tidal stretching. The inside view ends before the classical singularity.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL mean planetary radii and orbital periods</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/sats/phys_par/">JPL mean moon radii</a> and <a href="https://ssd.jpl.nasa.gov/sats/elem/">moon orbital elements</a></li>
     <li><a href="https://science.nasa.gov/universe/black-holes/anatomy/">NASA black hole anatomy</a> and <a href="https://arxiv.org/abs/2105.07101">theory of black hole shadows</a></li>
+    <li><a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html">NASA Saturn ring dimensions</a></li>
     <li>Planetary maps by <a href="https://play.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted here for lighting and spherical projection. Colors and unmapped terrain may be illustrative.</li>
     <li><a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/">NASA Milky Way scale</a></li>
     <li><a href="https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/">NASA observable universe scale</a></li></ul>

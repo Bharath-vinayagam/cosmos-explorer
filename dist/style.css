@@ -114,6 +114,18 @@ dialog::backdrop{background:#050610c9}dialog p{margin:.7rem 0}dialog a{text-deco
 .lensKey .lensHorizon{border-color:#ed7e66}.lensKey .lensPhoton{border-color:#edc495;border-style:dashed}.lensKey .lensShadow{border-color:#8b75dd;background:#080914}
 .lensResult{padding-left:.55rem;border-left:2px solid var(--accent);color:#e6dcff;margin:.55rem 0}
 .lensSource{display:inline-block;text-decoration:underline;color:var(--accent);margin-top:.4rem}
+.fallActions,#fallJumps{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem}
+.fallActions button,#fallJumps button{font-size:.83rem;padding:.35rem .57rem}
+#fallPlay{background:#bcabff;color:#141122;font-weight:700}
+.fallObservers{display:grid;grid-template-columns:1fr 1fr;gap:.42rem;margin:.7rem 0}
+.fallObservers figcaption{grid-column:1/-1;font-weight:650}
+.fallObservers>div{display:grid;grid-template-columns:.63rem 1fr;gap:.28rem;padding:.46rem;border:1px solid var(--line);border-radius:7px;background:#0b1020}
+.fallObservers p{font-size:.8rem;color:var(--muted);margin-top:.18rem}
+.observerDot{width:.58rem;height:.58rem;margin-top:.35rem;border-radius:50%;background:#b6a1ff}
+.distantDot{background:#f6aa83}
+#fallSignal{display:block;font:500 .73rem var(--mono);color:#f0c5ae;margin-top:.35rem}
+.signalTrack{height:.24rem;margin-top:.4rem;background:#30283d;border-radius:3px}
+#fallSignalBar{height:100%;transform-origin:left;border-radius:3px;background:linear-gradient(90deg,#dc704e,#ffd49f)}
 .lightJourney{margin:.75rem 0 0;padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:#0c1020}
 .lightJourney figcaption,.lightEnds{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;color:var(--muted)}
 .lightJourney strong{color:#e7d8ff;font-size:.8rem;text-align:right}

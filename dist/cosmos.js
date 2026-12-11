@@ -379,6 +379,7 @@ function finishFlight(restoreFocus=false) {
 
 function returnToSystem() {
   if(!flight || flight.leaving) return;
+  if(flight.planet.type==="blackhole") pauseFreeFall();
   if(reduced.matches){finishFlight(true);return;}
   flight.leaving=true;
   planetDetails.hidden=true;
@@ -812,6 +813,9 @@ function frame(now){
   if(!paused && flight && !flight.parent && !flight.leaving) companionTime+=dt;
   const position = updateJourney();
   if(flight) moveFlight(Math.min(.18,elapsed));
+  if(flight?.planet.type==="blackhole" && !flight.leaving && holeView.mode==="fall" && freeFall.playing){
+    setFallPosition(freeFall.position+Math.min(.18,elapsed)*68);
+  }
   const frameBounds = stage.getBoundingClientRect();
   if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) {
     drawSky(position);
@@ -821,4 +825,4 @@ function frame(now){
   drawLab(dt);
   requestAnimationFrame(frame);
 }
-bindBlackHoleLab();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
+bindFreeFall();bindBlackHoleLab();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);

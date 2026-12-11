@@ -61,6 +61,11 @@ function updateLensing() {
 }
 
 function changeBlackHoleDistance(factor) {
+  if(holeView.mode==="fall"){
+    pauseFreeFall();
+    setFallPosition(freeFall.position+Math.sign(factor-1)*65);
+    return;
+  }
   holeView.distance=Math.min(lensMaximum,Math.max(lensMinimum,holeView.distance/factor));
   updateLensing();
 }
@@ -81,19 +86,34 @@ function updateRayOffset(value) {
 
 function setLensMode(mode) {
   holeView.mode=mode;
+  const falling=mode==="fall";
+  pauseFreeFall();
   $("lensSky").setAttribute("aria-pressed",String(mode==="sky"));
   $("lensRays").setAttribute("aria-pressed",String(mode==="rays"));
+  $("lensFall").setAttribute("aria-pressed",String(falling));
+  $("fallPanel").hidden=!falling;
+  $("hoverPanel").hidden=falling;
   $("lensTracePanel").hidden=mode!=="rays";
-  $("flightHelp").textContent=mode==="rays"
+  $("zoomIn").setAttribute("aria-label",falling?"Advance fall":"Move closer");
+  $("zoomOut").setAttribute("aria-label",falling?"Rewind fall":"Move farther away");
+  $("zoomAmount").setAttribute("aria-label",falling?"Free-fall radius":"Observer distance");
+  $("flightHelp").textContent=falling
+    ? "Drag to look around · Scroll or use + and − to scrub"
+    : mode==="rays"
     ? "Dotted line shows the path without gravity"
     : "Drag to look around · Scroll or use + and − to approach";
-  scene.setAttribute("aria-label",mode==="rays"
+  scene.setAttribute("aria-label",falling
+    ? "Illustrative view from the free-fall camera. Drag to look around. Plus and minus scrub the fall."
+    : mode==="rays"
     ? "Light path diagram. Controls adjust observer distance and incoming ray offset."
     : "Illustrative lensed sky around Sagittarius A*. Drag to look around or use plus and minus to approach.");
+  if(falling) updateFallPanel();
+  else updateLensing();
 }
 
 function openBlackHoleLab() {
   holeView.distance=12;
+  freeFall.position=0;
   setLensMode("sky");
   updateRayOffset(3.2);
   updateLensing();
@@ -108,6 +128,7 @@ function bindBlackHoleLab() {
   $("lensOffset").oninput=()=>updateRayOffset(Number($("lensOffset").value));
   $("lensSky").onclick=()=>setLensMode("sky");
   $("lensRays").onclick=()=>setLensMode("rays");
+  $("lensFall").onclick=()=>setLensMode("fall");
   document.querySelectorAll("[data-ray-offset]").forEach(button=>{
     button.onclick=()=>updateRayOffset(Number(button.dataset.rayOffset));
   });
@@ -197,6 +218,7 @@ function drawLensedSky(x,y,span,longitude,latitude) {
 }
 
 function drawBlackHoleLab(w,h,longitude,latitude) {
+  if(holeView.mode==="fall"){drawFreeFall(w,h,longitude,latitude);return;}
   const mobile=w<=750;
   const x=w*(mobile?.50:.36),y=h*(mobile?.27:.46);
   const span=Math.min(w*(mobile?.44:.302),h*(mobile?.19:.36));

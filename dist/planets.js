@@ -103,15 +103,38 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   context.restore();
 }
 
+// A radial profile based on the main-ring boundaries in NASA's fact sheet.
+// The fine ringlets are illustrated, while the wide Cassini Division is preserved.
+const ringBands=[
+  {inner:74658,outer:91975,color:[163,143,126],opacity:.43},
+  {inner:91975,outer:117507,color:[218,193,154],opacity:.88},
+  {inner:117507,outer:122340,color:[145,129,111],opacity:.14},
+  {inner:122340,outer:136780,color:[196,174,151],opacity:.73},
+  {inner:140180,outer:140780,color:[209,191,159],opacity:.45},
+];
+
 function drawRings(context, radius, opening, start, end) {
-  for(const [distance,width,color] of [
-    [1.36,.14,"#9f836374"],[1.50,.16,"#c6aa86af"],[1.67,.2,"#e0c59bc9"],
-    [1.86,.11,"#a78e7099"],[1.98,.13,"#d2b991b2"],[2.10,.07,"#8f786a8f"],
-  ]){
-    context.beginPath();
-    context.ellipse(0,0,radius*distance,radius*distance*opening,0,start,end);
-    context.lineWidth=Math.max(.45,radius*width);
-    context.strokeStyle=color;
-    context.stroke();
+  const equator=60268, near=start===0;
+  const step=radius>65?460:radius>25?1050:2450;
+  for(const {inner,outer,color,opacity} of ringBands){
+    const stripes=Math.ceil((outer-inner)/step);
+    const width=(outer-inner)/stripes;
+    for(let i=0;i<stripes;i++){
+      const km=inner+width*(i+.5);
+      const distance=km/equator;
+      const pattern=Math.sin(km*.012)*.075+Math.cos(km*.0034)*.09+Math.sin(km*.00081)*.085;
+      const encke=Math.abs(km-133589)<210?.16:1;
+      const alpha=Math.max(.04,(opacity+pattern)*encke)*(near?1:.78);
+      const tint=color.map(value=>Math.round(value*(near?1:.94)));
+      // Scale the whole annulus in projection so its thickness foreshortens too.
+      context.save();
+      context.scale(1,opening);
+      context.beginPath();
+      context.arc(0,0,radius*distance,start,end);
+      context.lineWidth=Math.max(.42,radius*width/equator*1.15);
+      context.strokeStyle=`rgba(${tint.join(",")},${alpha})`;
+      context.stroke();
+      context.restore();
+    }
   }
 }
