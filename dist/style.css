@@ -79,12 +79,35 @@ dialog::backdrop{background:#050610c9}dialog p{margin:.7rem 0}dialog a{text-deco
 .flightZoom button{min-width:2.55rem}.flightZoom output{min-width:3.2rem;text-align:center}
 .planetFacts{position:absolute;top:50%;right:max(5vw,1.25rem);transform:translateY(-50%);width:min(36%,24rem);max-height:calc(100% - 7rem);overflow:auto;overscroll-behavior:contain;padding:1.3rem;border:1px solid var(--line);border-radius:14px;background:#111321f2}
 .planetFacts h2{margin-bottom:1.2rem}
+#planetDetails[data-kind="galaxy"] .planetFacts{padding:1rem 1.15rem}
+#planetDetails[data-kind="galaxy"] h2{font:400 clamp(1.5rem,3vw,2.6rem)/1.05 Georgia,serif;margin:.3rem 0 .65rem}
+#planetDetails[data-kind="galaxy"] .planetFacts dl div{padding:.42rem 0}
+#planetDetails[data-kind="galaxy"] .planetFacts label{margin-top:.65rem}
 .planetFacts dl{margin:0}
 .planetFacts dl div{padding:.6rem 0;border-bottom:1px solid var(--line)}
 .planetFacts dt,.planetFacts label,.planetNote{font-size:.875rem;color:var(--muted)}
 .planetFacts dd{text-align:left;font-size:1rem;margin-top:.16rem}
 .planetFacts label{display:block;margin-top:1.1rem}
 .planetNote{margin-top:.7rem}
+.lightJourney{margin:.75rem 0 0;padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:#0c1020}
+.lightJourney figcaption,.lightEnds{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;color:var(--muted)}
+.lightJourney strong{color:#e7d8ff;font-size:.8rem;text-align:right}
+.lightTrack{height:4px;margin:.65rem 0 .4rem;border-radius:3px;background:linear-gradient(90deg,#d7a5e5,#776af0)}
+.lightEnds span:last-child{text-align:right}
+.galaxyGuide{padding:clamp(2.5rem,6vw,5.4rem) max(5vw,1.25rem);border-top:1px solid var(--line);background:radial-gradient(ellipse at 73% 40%,#221931,#0c0e19 68%)}
+.galaxyGuide h2{font:400 clamp(2rem,4.2vw,3.5rem)/1.12 Georgia,serif;margin:.5rem 0 .75rem}
+.galaxyGuide p{color:var(--muted);max-width:66ch}
+.galaxyChart{margin:1.4rem 0;padding:clamp(.85rem,3vw,1.7rem);max-width:64rem;background:#101324e8;border:1px solid var(--line);border-radius:14px}
+.galaxyChart figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.45rem;margin-bottom:1rem;font-weight:650}
+.galaxyChart figcaption span,.galaxyTicks{color:var(--muted);font-size:.875rem;font-weight:400}
+.galaxyTicks{display:flex;justify-content:space-between;margin:0 0 .45rem}
+#galaxyRows{display:grid;gap:.55rem}
+.galaxyRow{display:grid;gap:.45rem;width:100%;text-align:left;padding:.6rem .7rem;background:#171a2b}
+.galaxyRowLabel{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.galaxyRowLabel strong{font-weight:650}.galaxyRowLabel span{font:normal .84rem var(--mono);text-align:right;color:#e3d5ff}
+.galaxyRowTrack{position:relative;display:block;height:6px;border-radius:4px;background:linear-gradient(90deg,#282b42 49.7%,#6e6389 49.7%,#6e6389 50.3%,#282b42 50.3%)}
+.galaxyRowTrack::after{content:"";display:block;width:var(--distance);height:100%;border-radius:4px;background:var(--galaxy-color);box-shadow:0 0 12px color-mix(in srgb,var(--galaxy-color),transparent 58%)}
+.galaxyTakeaway{border-left:2px solid var(--accent);padding-left:.85rem}
 #companionHeading{font-size:.875rem;color:var(--muted);margin:.85rem 0 .4rem}
 #companionButtons{display:flex;flex-wrap:wrap;gap:.35rem}
 #companionButtons button{padding:.33rem .56rem;font-size:.875rem}

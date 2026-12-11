@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="style.css">
   <script src="planets.js" defer></script>
   <script src="destinations.js" defer></script>
+  <script src="galaxies.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
   <header class="top">
     <a href="#" class="wordmark" aria-label="COSMOS home"><span aria-hidden="true">✳</span> COSMOS</a>
-    <nav aria-label="Sections"><a href="#explore">Explore</a><a href="#laboratory">Orbit lab</a></nav>
+    <nav aria-label="Sections"><a href="#explore">Explore</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a></nav>
     <button id="methodButton" class="outline">Model &amp; sources</button>
   </header>
   <main>
@@ -39,6 +40,11 @@
             <div><dt id="factLabel2"></dt><dd id="planetDistance"></dd></div>
             <div><dt id="factLabel3"></dt><dd id="planetPeriod"></dd></div>
           </dl>
+          <figure id="lightJourney" class="lightJourney" hidden>
+            <figcaption>Light travel time <strong id="lightTime"></strong></figcaption>
+            <div class="lightTrack" aria-hidden="true"></div>
+            <div class="lightEnds"><span id="lightOrigin"></span><span>Earth today</span></div>
+          </figure>
           <p class="planetNote" id="planetNote"></p>
           <div id="companionList" hidden>
             <p id="companionHeading">Orbiting this planet</p>
@@ -79,6 +85,17 @@
       <div><div class="eyebrow">DISTANCE &amp; SIZE</div><h2 id="scaleTitle">How big is space?</h2><p>Each step on this ruler multiplies distance by 1,000. Select any stop to compare its size or distance.</p></div>
       <div class="ruler"><div id="rulerMarker"></div><div id="ticks"></div></div>
     </section>
+    <section id="galaxyGuide" class="galaxyGuide" aria-labelledby="galaxyGuideTitle">
+      <div class="eyebrow">THE LOCAL GROUP</div>
+      <h2 id="galaxyGuideTitle">How far are our galactic neighbours?</h2>
+      <p>Select a galaxy to fly there from the Milky Way. Each interval on the ruler represents ten times the distance.</p>
+      <figure class="galaxyChart" aria-labelledby="galaxyChartTitle">
+        <figcaption id="galaxyChartTitle">Distance from Earth <span>Logarithmic scale · light-years</span></figcaption>
+        <div class="galaxyTicks" aria-hidden="true"><span>100,000</span><span>1 million</span><span>10 million</span></div>
+        <div id="galaxyRows"></div>
+      </figure>
+      <p class="galaxyTakeaway">Light from Andromeda has been travelling for about 2.5 million years. Looking at it today means looking that far into its past.</p>
+    </section>
     <section id="laboratory" class="lab" aria-labelledby="labTitle">
       <div><div class="eyebrow">ORBIT LAB</div><h2 id="labTitle">What keeps Earth in orbit?</h2><p>Start at 1 AU from a Sun-mass star. Change the sideways launch speed and watch gravity bend the trajectory.</p></div>
       <div class="labGrid">
@@ -100,7 +117,7 @@
     <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
     <h2>Model &amp; sources</h2>
     <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
-    <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Deep-sky marker positions and close-ups are illustrations.</p>
+    <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
