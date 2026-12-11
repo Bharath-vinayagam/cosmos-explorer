@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
+  <script src="planets.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
@@ -25,6 +26,7 @@
         <p id="description"></p>
         <div class="measure"><strong id="measure"></strong><span id="measureLabel"></span></div>
         <button id="next" class="primary"></button>
+        <button id="browsePlanets" class="outline" type="button" hidden>Explore planets</button>
         <span class="scrollCue" aria-hidden="true"><span></span>Scroll to zoom out</span>
       </div>
       <aside class="sceneTools" aria-label="View options">
@@ -64,14 +66,34 @@
     </section>
   </main>
   <footer><a href="#explore" class="wordmark"><span aria-hidden="true">✳</span> COSMOS</a><span>An interactive guide to our place in space</span></footer>
+  <dialog id="planetDetails" aria-labelledby="planetName">
+    <form method="dialog"><button class="outline close" aria-label="Close planet details">Close</button></form>
+    <div class="inspection">
+      <canvas id="portrait" role="img"></canvas>
+      <div class="planetFacts">
+        <div class="eyebrow" id="planetClass"></div>
+        <h2 id="planetName"></h2>
+        <dl>
+          <div><dt>Mean diameter</dt><dd id="planetDiameter"></dd></div>
+          <div><dt>Typical distance from the Sun</dt><dd id="planetDistance"></dd></div>
+          <div><dt>Time to orbit the Sun</dt><dd id="planetPeriod"></dd></div>
+        </dl>
+        <p class="planetNote" id="planetNote"></p>
+        <label for="planetPicker">Explore another planet</label>
+        <select id="planetPicker"></select>
+      </div>
+    </div>
+  </dialog>
   <dialog id="methods">
     <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
     <h2>Model &amp; sources</h2>
-    <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures and planetary surfaces are illustrated.</p>
+    <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
     <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Starting positions and orbital planes are illustrative.</p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
+    <li><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL mean planetary radii and orbital periods</a></li>
+    <li>Planetary maps by <a href="https://play.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted here for lighting and spherical projection. Colors and unmapped terrain may be illustrative.</li>
     <li><a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/">NASA Milky Way scale</a></li>
     <li><a href="https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/">NASA observable universe scale</a></li></ul>
   </dialog>

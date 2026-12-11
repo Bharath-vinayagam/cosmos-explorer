@@ -12,20 +12,18 @@ const stages = [
   ["Milky Way", "OUR GALAXY", "Our Sun lies in a small spur of a barred spiral galaxy. Light would take about 100,000 years to cross the galaxy’s stellar disk.", "≈ 100,000 light-years", "Stellar disk diameter", 1e5 * LY, "Illustrated galaxy"],
   ["Observable Universe", "THE COSMIC HORIZON", "Space expanded while the light was travelling. The observable universe spans about 92 billion light-years in today’s distance measure, with a radius of about 46 billion light-years.", "≈ 92 billion light-years", "Present-day observable diameter", 92e9 * LY, "Illustrated cosmic web"],
 ];
-const planets = [
-  ["Mercury", .387, .206, 88, "#a79e94"], ["Venus", .723, .007, 224.7, "#f3c99a"],
-  ["Earth", 1, .017, 365.26, "#80bcff"], ["Mars", 1.524, .093, 687, "#ef9578"],
-  ["Jupiter", 5.203, .048, 4332.6, "#e5ad7e"], ["Saturn", 9.537, .054, 10759, "#f5d59a"],
-  ["Uranus", 19.19, .047, 30688, "#c4f6ef"], ["Neptune", 30.07, .009, 60182, "#8597ff"],
-];
 const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
+const portrait = $("portrait"), portraitContext = portrait.getContext("2d"), planetDialog = $("planetDetails");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const journey = $("explore"), stage = journey.querySelector(".explore");
 const lastStop = stages.length - 1;
 const logSpans = stages.map((entry) => Math.log10(entry[5]));
 const scaleFormat = new Intl.NumberFormat("en", {maximumSignificantDigits: 5});
+const diameterFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 0});
+const periodFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 2});
 let stop = -1, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
 let day = 0, previous, drag, journeyPosition = -1, labPaused = reduced.matches;
+let planetTargets = [], inspectedPlanet, portraitSpin = 0;
 
 function random(seed) {
   return () => {
@@ -43,31 +41,6 @@ const web = Array.from({length: 1550}, (_,i) => {
   const t = rng()*TAU, a = i%9, r = .5+.45*Math.cos(3*t+a);
   return [Math.cos(t+a)*r+(rng()-.5)*.12, Math.sin(2*t+a)*.58+(rng()-.5)*.12, Math.sin(t+a)*r, rng()];
 });
-const paint = document.createElement("canvas");
-paint.width = paint.height = 300;
-const texture = paint.getContext("2d"), pixels = texture.createImageData(300,300);
-let lastTexture = "";
-
-function globe(rotation, moon) {
-  const key = Math.round(rotation*90) + ":" + moon;
-  if (key === lastTexture) return;
-  lastTexture = key;
-  for(let j=0;j<300;j++) for(let i=0;i<300;i++) {
-    const x=(i-149.5)/148, y=(j-149.5)/148, rr=x*x+y*y, off=4*(j*300+i);
-    if(rr>=1) continue;
-    const z=Math.sqrt(1-rr), lat=Math.asin(y), lon=Math.atan2(x,z)+rotation;
-    const n=Math.sin(lon*3+Math.sin(lat*4))*Math.cos(lat*3) + .5*Math.sin(lon*7-lat*6)+.26*Math.sin(lon*17+lat*14)+.14*Math.cos(lon*51-lat*38);
-    const cloud=Math.max(0,Math.sin(lon*8+lat*21+Math.sin(lat*13))*Math.cos(lon*13-lat*11)-.43);
-    const light=Math.max(.07,-.59*x-.36*y+.72*z), rim=Math.pow(1-z,2)*light;
-    const color=moon ? [132+n*34,127+n*32,137+n*29] : (Math.abs(y)>.94 ? [182,210,224] : n>.36 ? [64+n*39,120+n*35,106+n*17] : [28,86,168]);
-    pixels.data[off]=(color[0]+(moon?0:cloud*170))*light+rim*35;
-    pixels.data[off+1]=(color[1]+(moon?0:cloud*165))*light+rim*85;
-    pixels.data[off+2]=(color[2]+(moon?0:cloud*110))*light+rim*160;
-    pixels.data[off+3]=255;
-  }
-  texture.putImageData(pixels,0,0);
-}
-
 function size(canvas, ctx) {
   const {width:w,height:h}=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio,2);
   const width=Math.round(w*d), height=Math.round(h*d);
@@ -106,31 +79,44 @@ function kepler(mean,e) {
 function drawStage(index,cx,cy,s) {
   if(index===0){
     const r=s*.81;
-    glow(cx,cy,r*1.48,"#5741b796");
-    glow(cx,cy,r*1.08,"#426aeaab");
-    globe(yaw+sceneTime*.24,false);
-    sky.save();sky.translate(cx,cy);sky.rotate(-.17+(.65-pitch)*.4);
-    sky.drawImage(paint,-r,-r,r*2,r*2);sky.restore();
+    glow(cx,cy,r*1.4,"#243eaf7a");
+    drawPlanetSphere(sky,"Earth",cx,cy,r,yaw/TAU+sceneTime*.075+.1,[-.53,-.4,.75],{slot:"hero",resolution:300,tilt:-.17+(.65-pitch)*.4});
     return;
   }
   if(index===1 || index===2){
     const moon=index===1;
-    const bodies=moon ? [["Moon",1,.0549,27.322,"#c7c4d0"]] : planets;
-    const factor=moon ? 1 : (linear ? 31 : Math.log1p(31));
-    const position=(a,e,E)=>{
+    const bodies=moon ? [{name:"Moon",a:1,e:.0549,days:27.322,diameter:3475,inclination:5.1,color:"#c7c4d0"}] : planetCatalog;
+    const factor=moon ? 1 : (linear ? 31 : Math.log1p(62));
+    const position=({a,e,inclination},E)=>{
       let x=a*(Math.cos(E)-e),z=a*Math.sqrt(1-e*e)*Math.sin(E);
-      const r=Math.hypot(x,z), c=moon||linear ? 1 : Math.log1p(r)/r;
-      return project(x*c/factor,0,z*c/factor,cx,cy,s);
+      const r=Math.hypot(x,z), c=moon||linear ? 1 : Math.log1p(2*r)/r;
+      const tilt=inclination*Math.PI/180;
+      return project(x*c/factor,Math.sin(tilt)*z*c/factor,Math.cos(tilt)*z*c/factor,cx,cy,s);
     };
-    const markers=bodies.map(([name,a,e,period,color],i)=>{
-      const points=Array.from({length:145},(_,j)=>position(a,e,j*TAU/144));
-      line(points,moon ? "#b4bdff80" : "#aaa2f265");
-      return {name,color,p:position(a,e,kepler((sceneTime*(moon?3:120)*TAU/period+i*1.6)%TAU,e)),radius:moon?9:3+(i>=4?3:0)};
+    const markers=bodies.map((planet,i)=>{
+      const points=Array.from({length:145},(_,j)=>position(planet,j*TAU/144));
+      line(points,moon ? "#b4bdff80" : planet===inspectedPlanet ? "#ccbafaad" : "#aaa2f25c");
+      const E=kepler((sceneTime*(moon?3:32)*TAU/planet.days+i*1.6+.65)%TAU,planet.e);
+      return {planet,p:position(planet,E)};
     });
-    glow(cx,cy,moon?48:72,moon?"#7799ffb8":"#ff9a44b8");
-    dot(sky,cx,cy,moon?13:11,moon?"#81b9ff":"#ffe0a0");
+    markers.push({planet:{name:moon?"Earth":"Sun",center:true},p:[cx,cy,1]});
+    markers.sort((a,b)=>a.p[2]-b.p[2]);
+    glow(cx,cy,moon?44:75,moon?"#537dca80":"#ff9a44ab");
+    for(const {planet,p:[x,y,depth]} of markers){
+      const {name,color,diameter,flatten,center}=planet;
+      const sizeFactor=Math.max(.7,Math.min(1.12,s/240));
+      const radius=center ? (moon?15:16)*sizeFactor : (moon?9:5+9*Math.sqrt(diameter/139822))*depth*sizeFactor;
+      const direction=[cx-x,cy-y,(1-depth)*s*2.6];
+      const magnitude=Math.hypot(...direction) || 1;
+      const light=center?[-.55,-.4,.75]:direction.map(value=>value/magnitude);
+      drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{flatten,tilt:name==="Saturn"?-.28:0});
+      if(!center){
+        const labelX=x+radius+5,labelY=y-radius-3;
+        label(name,labelX,labelY,color);
+        if(!moon && stop===2) planetTargets.push({planet,x,y,radius,labelX,labelY,width:sky.measureText(name).width});
+      }
+    }
     label(moon?"Earth":"Sun",cx+15,cy-12);
-    for(const {name,color,p:[x,y],radius} of markers){dot(sky,x,y,radius,color);label(name,x+8,y-8,color);}
     return;
   }
   if(index===3) {
@@ -155,6 +141,7 @@ function drawStage(index,cx,cy,s) {
 }
 
 function drawSky(position) {
+  planetTargets = [];
   const [w,h]=size(scene,sky);
   if(w<1||h<1) return;
   const mobile=w<=750,cx=w*(mobile?.52:.68),cy=mobile?h*.19:h*.46;
@@ -198,6 +185,8 @@ function select(index) {
   $("next").textContent=stop===5?"Return to Earth":"Explore "+stages[stop+1][0];
   journey.dataset.chapter = String(stop);
   toggleScale.hidden=stop!==2;updateScaleMode();
+  $("browsePlanets").hidden=stop!==2;
+  $("hint").textContent=stop===2?"Select a planet · Drag to rotate":"Drag to rotate · Arrow keys when focused";
   Array.from($("stops").children).forEach((button,i)=>{
     if(i===stop) button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
   });
@@ -259,8 +248,75 @@ $("pause").onclick=()=>{paused=!paused;pauseState();};
 $("reset").onclick=()=>{yaw=0;pitch=.65;sceneTime=0;};
 $("next").onclick=()=>scrollToStop((stop+1)%stages.length);
 $("methodButton").onclick=()=>$("methods").showModal();
-scene.onpointerdown=(event)=>{if(event.button!==0)return;scene.setPointerCapture(event.pointerId);drag=[event.clientX,event.clientY];};
-scene.onpointermove=(event)=>{if(!drag)return;yaw+=(event.clientX-drag[0])*.007;pitch=Math.max(-1.1,Math.min(1.4,pitch+(event.clientY-drag[1])*.006));drag=[event.clientX,event.clientY];};
+
+const planetPicker = $("planetPicker");
+for (const {name} of planetCatalog) planetPicker.add(new Option(name,name));
+
+function showPlanet(planet) {
+  inspectedPlanet=planet;
+  portraitSpin=planet.name==="Earth"?.1:0;
+  $("planetName").textContent=planet.name;
+  $("planetClass").textContent=planet.kind ?? "Rocky planet";
+  $("planetDiameter").textContent=diameterFormat.format(planet.diameter)+" km";
+  const millionKm=scaleFormat.format(planet.a*AU/1e6);
+  $("planetDistance").textContent=scaleFormat.format(planet.a)+" AU · "+millionKm+" million km";
+  const years=planet.days/365.25;
+  $("planetPeriod").textContent=planet.days < 730
+    ? periodFormat.format(planet.days)+" Earth days"
+    : periodFormat.format(years)+" Earth years";
+  $("planetNote").textContent="Distance uses the orbit’s semimajor axis. The planet’s actual distance varies along its orbit.";
+  planetPicker.value=planet.name;
+  portrait.setAttribute("aria-label", "Rotating textured model of "+planet.name);
+  if(!planetDialog.open) planetDialog.showModal();
+}
+
+function drawPortrait(dt) {
+  if(!planetDialog.open) return;
+  const [w,h]=size(portrait,portraitContext);
+  if(!reduced.matches && !paused) portraitSpin+=dt*.07;
+  const {name,flatten}=inspectedPlanet;
+  const radius=Math.min(w,h)*(name==="Saturn"?.212:.39);
+  portraitContext.clearRect(0,0,w,h);
+  if(radius>0) drawPlanetSphere(portraitContext,name,w/2,h/2,radius,portraitSpin,[-.48,-.36,.8],{resolution:230,slot:"portrait",flatten,tilt:name==="Saturn"?-.31:-.12});
+}
+
+function hitPlanet(event) {
+  if(stop!==2) return null;
+  const bounds=scene.getBoundingClientRect(), x=event.clientX-bounds.left, y=event.clientY-bounds.top;
+  let hit=null, best=Infinity;
+  for(const marker of planetTargets){
+    const distance=Math.hypot(x-marker.x,y-marker.y);
+    const textHit=x>=marker.labelX-2 && x<=marker.labelX+marker.width+2 && y>=marker.labelY-12 && y<=marker.labelY+4;
+    const score=textHit ? 0 : distance;
+    if((textHit || distance<=Math.max(13,marker.radius+5)) && score<=best){
+      hit=marker.planet;best=score;
+    }
+  }
+  return hit;
+}
+
+planetPicker.onchange=()=>showPlanet(planetCatalog.find(planet=>planet.name===planetPicker.value));
+$("browsePlanets").onclick=()=>showPlanet(inspectedPlanet ?? planetCatalog[0]);
+scene.onpointerdown=(event)=>{
+  if(event.button!==0) return;
+  scene.setPointerCapture(event.pointerId);
+  drag={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,planet:hitPlanet(event),moved:false};
+};
+scene.onpointermove=(event)=>{
+  if(!drag){scene.style.cursor=hitPlanet(event)?"pointer":"grab";return;}
+  if(!drag.moved && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>5) drag.moved=true;
+  if(!drag.moved) return;
+  yaw+=(event.clientX-drag.x)*.007;
+  pitch=Math.max(-1.1,Math.min(1.4,pitch+(event.clientY-drag.y)*.006));
+  drag.x=event.clientX;drag.y=event.clientY;
+};
+scene.onpointerup=()=>{
+  if(drag?.planet && !drag.moved && stop===2){
+    scene.focus({preventScroll:true});
+    showPlanet(drag.planet);
+  }
+  drag=null;
+};
 scene.onlostpointercapture=()=>{drag=null;};
 scene.onkeydown=(event)=>{
   const changes={ArrowLeft:[-.09,0],ArrowRight:[.09,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[event.key];
@@ -331,6 +387,7 @@ function frame(now){
   const frameBounds = stage.getBoundingClientRect();
   if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) drawSky(position);
   drawLab(dt);
+  drawPortrait(dt);
   requestAnimationFrame(frame);
 }
 updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);

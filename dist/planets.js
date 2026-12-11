@@ -1,0 +1,113 @@
+"use strict";
+
+const planetCatalog = [
+  {name:"Mercury", a:.387, e:.206, days:87.97, diameter:4879, inclination:7.00, color:"#a79e94"},
+  {name:"Venus", a:.723, e:.007, days:224.70, diameter:12104, inclination:3.39, color:"#e1bf8f", map:"venus_atmosphere"},
+  {name:"Earth", a:1, e:.017, days:365.26, diameter:12742, inclination:0, color:"#538cba", map:"earth_daymap"},
+  {name:"Mars", a:1.524, e:.093, days:686.98, diameter:6779, inclination:1.85, color:"#c97854"},
+  {name:"Jupiter", a:5.203, e:.048, days:11.862615*365.25, diameter:139822, inclination:1.30, color:"#d7ae91", kind:"Gas giant", flatten:.935},
+  {name:"Saturn", a:9.537, e:.054, days:29.447498*365.25, diameter:116464, inclination:2.49, color:"#e3c18f", kind:"Gas giant", flatten:.902},
+  {name:"Uranus", a:19.19, e:.047, days:84.016846*365.25, diameter:50724, inclination:.77, color:"#9ccacb", kind:"Ice giant", flatten:.977},
+  {name:"Neptune", a:30.07, e:.009, days:164.79132*365.25, diameter:49244, inclination:1.77, color:"#628ab9", kind:"Ice giant", flatten:.983},
+];
+
+const planetMaps = new Map();
+const sphereBuffers = new Map();
+const sphereGeometry = new Map();
+const worldColors = new Map(planetCatalog.map(({name,color})=>[name,color]));
+worldColors.set("Sun","#ffab48");
+worldColors.set("Moon","#a5a3a0");
+
+function loadPlanetMap(name, file) {
+  const image = new Image();
+  image.onload = () => {
+    const map = document.createElement("canvas");
+    map.width = Math.min(1024, image.naturalWidth);
+    map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
+    const context = map.getContext("2d");
+    context.drawImage(image,0,0,map.width,map.height);
+    planetMaps.set(name,context.getImageData(0,0,map.width,map.height));
+  };
+  image.src = "2k_" + file + ".jpg";
+}
+
+for (const planet of planetCatalog) loadPlanetMap(planet.name,planet.map ?? planet.name.toLowerCase());
+loadPlanetMap("Clouds","earth_clouds");
+loadPlanetMap("Sun","sun");
+loadPlanetMap("Moon","moon");
+
+function normals(resolution) {
+  if (!sphereGeometry.has(resolution)) {
+    const points = [];
+    const half = resolution/2;
+    for(let row=0;row<resolution;row++) for(let column=0;column<resolution;column++){
+      const x=(column+.5-half)/half, y=(row+.5-half)/half;
+      const squared=x*x+y*y;
+      if(squared>1) continue;
+      const z=Math.sqrt(1-squared);
+      points.push(4*(row*resolution+column), x, y, z, .5+Math.atan2(x,z)/(2*Math.PI), .5+Math.asin(y)/Math.PI);
+    }
+    sphereGeometry.set(resolution,new Float32Array(points));
+  }
+  return sphereGeometry.get(resolution);
+}
+
+function mappedPixel(map,u,v) {
+  return 4*(Math.min(map.height-1,Math.floor(v*map.height))*map.width+Math.floor((u-Math.floor(u))*map.width));
+}
+
+function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
+  const {resolution=48, flatten=1, tilt=0, slot="orbit"}=options;
+  const source=planetMaps.get(name);
+  const clouds=name==="Earth" && planetMaps.get("Clouds");
+  const id=name+":"+slot;
+  if(!sphereBuffers.has(id)){
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=resolution;
+    const scratch=canvas.getContext("2d");
+    sphereBuffers.set(id,{canvas,scratch,pixels:scratch.createImageData(resolution,resolution),key:""});
+  }
+  const sprite=sphereBuffers.get(id);
+  const key=[Math.round(rotation*75),...light.map(component=>Math.round(component*32)),!!source,!!clouds].join("/");
+  if(key!==sprite.key){
+    const geometry=normals(resolution);
+    const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));
+    for(let i=0;i<geometry.length;i+=6){
+      const p=geometry[i], nx=geometry[i+1], ny=geometry[i+2], nz=geometry[i+3];
+      const u=geometry[i+4]+rotation, v=geometry[i+5];
+      const index=source ? mappedPixel(source,u,v) : 0;
+      const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
+      const cosine=nx*light[0]+ny*light[1]+nz*light[2];
+      const sunlight=name==="Sun" ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
+      const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
+      for(let channel=0;channel<3;channel++){
+        const base=source ? source.data[index+channel] : fallback[channel];
+        sprite.pixels.data[p+channel]=(base+(238-base)*cloud)*sunlight+rim*[22,65,134][channel];
+      }
+      sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);
+    }
+    sprite.scratch.putImageData(sprite.pixels,0,0);
+    sprite.key=key;
+  }
+  context.save();
+  context.translate(x,y);
+  context.rotate(tilt);
+  const rings=name==="Saturn";
+  if(rings) drawRings(context,radius,Math.PI,2*Math.PI);
+  context.drawImage(sprite.canvas,-radius,-radius*flatten,radius*2,radius*2*flatten);
+  if(rings) drawRings(context,radius,0,Math.PI);
+  context.restore();
+}
+
+function drawRings(context, radius, start, end) {
+  for(const [distance,width,color] of [
+    [1.36,.14,"#9f836374"],[1.50,.16,"#c6aa86af"],[1.67,.2,"#e0c59bc9"],
+    [1.86,.11,"#a78e7099"],[1.98,.13,"#d2b991b2"],[2.10,.07,"#8f786a8f"],
+  ]){
+    context.beginPath();
+    context.ellipse(0,0,radius*distance,radius*distance*.34,0,start,end);
+    context.lineWidth=Math.max(.45,radius*width);
+    context.strokeStyle=color;
+    context.stroke();
+  }
+}
