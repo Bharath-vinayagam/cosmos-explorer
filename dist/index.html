@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore astronomy in 3D, compare cosmic distances and experiment with orbital mechanics.">
+  <meta name="theme-color" content="#090a13">
+  <title>COSMOS — A journey through scale</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="cosmos.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a href="#" class="wordmark" aria-label="COSMOS home"><span aria-hidden="true">✳</span> COSMOS</a>
+    <nav aria-label="Sections"><a href="#explore">Explore</a><a href="#laboratory">Orbit lab</a></nav>
+    <button id="methodButton" class="outline">Model &amp; sources</button>
+  </header>
+  <main>
+    <section class="explore" id="explore" aria-labelledby="sceneTitle">
+      <canvas id="scene" tabindex="0" aria-label="3D space view. Drag or use the arrow keys to rotate the camera."></canvas>
+      <div class="story">
+        <div class="eyebrow" id="category"></div>
+        <h1 id="sceneTitle"></h1>
+        <p id="description"></p>
+        <div class="measure"><strong id="measure"></strong><span id="measureLabel"></span></div>
+        <button id="next" class="primary"></button>
+      </div>
+      <aside class="sceneTools" aria-label="View options">
+        <span id="mode">Illustrated globe</span>
+        <button id="pause" class="outline" aria-pressed="false">Pause motion</button>
+        <button id="reset" class="outline">Reset view</button>
+      </aside>
+      <div id="hint" class="hint">Drag to rotate · Arrow keys when focused</div>
+      <div class="route">
+        <div class="routeHead"><h2>Journey through scale</h2><span>EARTH TO THE OBSERVABLE UNIVERSE</span></div>
+        <div id="stops" class="stops" aria-label="Journey stops"></div>
+      </div>
+    </section>
+    <section class="scale" aria-labelledby="scaleTitle">
+      <div><div class="eyebrow">DISTANCE &amp; SIZE</div><h2 id="scaleTitle">How big is space?</h2><p>Each step on this ruler multiplies distance by 1,000. Select any stop to compare its size or distance.</p></div>
+      <div class="ruler"><div id="rulerMarker"></div><div id="ticks"></div></div>
+    </section>
+    <section id="laboratory" class="lab" aria-labelledby="labTitle">
+      <div><div class="eyebrow">ORBIT LAB</div><h2 id="labTitle">What keeps Earth in orbit?</h2><p>Start at 1 AU from a Sun-mass star. Change the sideways launch speed and watch gravity bend the trajectory.</p></div>
+      <div class="labGrid">
+        <div class="plot"><canvas id="orbit" role="img" aria-label="Sun-centered orbital trajectory"></canvas><div class="plotLegend">● Star <span>● Probe</span></div></div>
+        <div class="labControls">
+          <label for="speed">Launch speed <output id="speedOut"></output></label>
+          <input type="range" id="speed" min="55" max="175" value="100">
+          <div class="presets"><button data-speed="78">Elliptical</button><button data-speed="100">Circular</button><button data-speed="155">Escape</button></div>
+          <dl><div><dt>Orbit type</dt><dd id="orbitType"></dd></div><div><dt>Escape speed at launch</dt><dd>42.12 km/s</dd></div><div><dt>Gravity at probe</dt><dd id="gravity"></dd></div></dl>
+          <button class="outline" id="replay">Replay launch</button>
+          <button class="outline" id="labPause" aria-pressed="false">Pause probe</button>
+          <p class="small">Idealized Newtonian two-body model. The probe has negligible mass. Time is accelerated.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer><a href="#explore" class="wordmark"><span aria-hidden="true">✳</span> COSMOS</a><span>An interactive guide to our place in space</span></footer>
+  <dialog id="methods">
+    <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
+    <h2>Model &amp; sources</h2>
+    <p>The journey uses separate 3D scenes. Large-scale structures and planetary surfaces are illustrated. The logarithmic ruler compares the labeled physical distances and diameters in kilometres.</p>
+    <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Starting positions and orbital planes are illustrative.</p>
+    <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
+    <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
+    <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
+    <li><a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/">NASA Milky Way scale</a></li>
+    <li><a href="https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/">NASA observable universe scale</a></li></ul>
+  </dialog>
+</body>
+</html>
