@@ -10,6 +10,7 @@
   <script src="planets.js" defer></script>
   <script src="destinations.js" defer></script>
   <script src="galaxies.js" defer></script>
+  <script src="black-hole.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
@@ -35,7 +36,40 @@
         <div class="planetFacts">
           <div class="eyebrow" id="planetClass"></div>
           <h2 id="planetName"></h2>
-          <dl>
+          <section id="lensingPanel" aria-label="Black hole lensing controls" hidden>
+            <p class="lensContext">About 4 million Sun masses · 26,000 light-years from Earth</p>
+            <div class="lensModes" aria-label="View mode">
+              <button type="button" id="lensSky" aria-pressed="true">Lensed sky</button>
+              <button type="button" id="lensRays" aria-pressed="false">Trace light</button>
+            </div>
+            <label class="lensLabel" for="lensDistance">Observer distance <output id="lensRadius"></output></label>
+            <input type="range" id="lensDistance" min="0" max="1000" step="1" value="1000" aria-describedby="lensUnits">
+            <p id="lensUnits">Distance from the centre. One horizon radius (1 Rₛ) is about 12 million km in this model.</p>
+            <div class="lensStats">
+              <div><span>Shadow across</span><strong id="lensShadow"></strong></div>
+              <div><span>Local clock rate</span><strong id="lensClock"></strong><small>relative to far away</small></div>
+            </div>
+            <div id="lensTracePanel" hidden>
+              <label class="lensLabel" for="lensOffset">Ray offset far away <output id="lensOffsetValue"></output></label>
+              <input type="range" id="lensOffset" min="0.65" max="6.5" step="0.01" value="3.2">
+              <div class="lensModes">
+                <button type="button" data-ray-offset="1.7">Captured</button>
+                <button type="button" data-ray-offset="2.64">Near miss</button>
+                <button type="button" data-ray-offset="5.3">Flyby</button>
+              </div>
+              <p id="lensRayResult" class="lensResult" aria-live="polite"></p>
+            </div>
+            <figure class="lensInfographic">
+              <figcaption>Horizon, photon sphere and shadow</figcaption>
+              <div class="lensKey"><span class="lensHorizon"></span><div><strong>Event horizon · 1 Rₛ</strong><small>Once light crosses this boundary, it cannot escape.</small></div></div>
+              <div class="lensKey"><span class="lensPhoton"></span><div><strong>Photon sphere · 1.5 Rₛ</strong><small>Light can circle here on an unstable orbit.</small></div></div>
+              <div class="lensKey"><span class="lensShadow"></span><div><strong>Shadow · an apparent dark region</strong><small>Light bending makes the shadow appear larger than the horizon.</small></div></div>
+            </figure>
+            <p id="lensApproach" class="lensResult"></p>
+            <p class="lensDisclosure">The sky is illustrative. The angular shadow, clocks and traced rays use a spherical, non-spinning black hole and a stationary observer outside the horizon.</p>
+            <a class="lensSource" href="https://science.nasa.gov/universe/black-holes/anatomy/">NASA · Anatomy of a black hole</a>
+          </section>
+          <dl id="objectFacts">
             <div><dt id="factLabel1"></dt><dd id="planetDiameter"></dd></div>
             <div><dt id="factLabel2"></dt><dd id="planetDistance"></dd></div>
             <div><dt id="factLabel3"></dt><dd id="planetPeriod"></dd></div>
@@ -119,10 +153,12 @@
     <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
     <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
+    <p>The Sagittarius A* lab traces light in a Schwarzschild spacetime. The observer hovers at a fixed distance; the model leaves out rotation and the motion of an infalling camera.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL mean planetary radii and orbital periods</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/sats/phys_par/">JPL mean moon radii</a> and <a href="https://ssd.jpl.nasa.gov/sats/elem/">moon orbital elements</a></li>
+    <li><a href="https://science.nasa.gov/universe/black-holes/anatomy/">NASA black hole anatomy</a> and <a href="https://arxiv.org/abs/2105.07101">theory of black hole shadows</a></li>
     <li>Planetary maps by <a href="https://play.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, adapted here for lighting and spherical projection. Colors and unmapped terrain may be illustrative.</li>
     <li><a href="https://science.nasa.gov/universe/exoplanets/our-milky-way-galaxy-how-big-is-space/">NASA Milky Way scale</a></li>
     <li><a href="https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/">NASA observable universe scale</a></li></ul>

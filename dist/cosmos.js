@@ -155,6 +155,7 @@ function drawStage(index,cx,cy,s) {
 
 function drawSky(position) {
   planetTargets = [];
+  sky.lineWidth=1;
   const [w,h]=size(scene,sky);
   if(w<1||h<1) return;
   const mobile=w<=750,cx=w*(mobile?.52:.68),cy=mobile?h*.19:h*.46;
@@ -297,7 +298,15 @@ function showPlanet(planet) {
 
 function presentFlight() {
   const {planet,chapter,parent}=flight;
+  const blackHole=planet.type==="blackhole";
   planetDetails.dataset.kind=planet.type ?? "planet";
+  $("lensingPanel").hidden=!blackHole;
+  $("objectFacts").hidden=blackHole;
+  $("planetNote").hidden=blackHole;
+  $("zoomOut").setAttribute("aria-label",blackHole?"Move farther away":"Zoom out");
+  $("zoomIn").setAttribute("aria-label",blackHole?"Move closer":"Zoom in");
+  $("zoomAmount").setAttribute("aria-label",blackHole?"Observer distance":"View magnification");
+  $("flightHelp").textContent="Drag to orbit · Scroll or use + and − to zoom";
   $("planetName").textContent=planet.name;
   $("planetClass").textContent=planet.kind ?? "Rocky planet";
   const days=planet.days;
@@ -335,7 +344,7 @@ function presentFlight() {
     button.type="button";button.textContent=object.name;button.onclick=()=>showPlanet(object);
     return button;
   }));
-  const options=parent ? [] : chapterObjects(chapter);
+  const options=parent || blackHole ? [] : chapterObjects(chapter);
   planetPicker.hidden=$("pickerLabel").hidden=options.length<2;
   if(options.length>=2){
     $("pickerLabel").textContent=chapter>=3?"Fly to another object":"Fly to another planet";
@@ -348,7 +357,8 @@ function presentFlight() {
   planetDetails.querySelector(".planetFacts").scrollTop=0;
   scene.style.cursor="grab";
   scene.setAttribute("aria-label", "3D view of "+planet.name+". Arrow keys rotate. Plus and minus zoom. Escape returns to the previous view.");
-  updateMagnification();
+  if(blackHole) openBlackHoleLab();
+  else updateMagnification();
 }
 
 function finishFlight(restoreFocus=false) {
@@ -383,6 +393,7 @@ function updateMagnification() {
 
 function zoomPlanet(factor) {
   if(!flight || flight.leaving) return;
+  if(flight.planet.type==="blackhole"){changeBlackHoleDistance(factor);return;}
   flight.magnification=Math.min(1.85,Math.max(.65,flight.magnification*factor));
   updateMagnification();
 }
@@ -568,6 +579,11 @@ function drawFlight() {
   const {width:w,height:h}=scene.getBoundingClientRect();
   if(w<1 || h<1) return;
   companionTargets=[];
+  if(flight.planet.type==="blackhole" && flight.progress===1 && !flight.leaving){
+    sky.fillStyle="#070a14";sky.fillRect(0,0,w,h);
+    drawBlackHoleLab(w,h,flight.longitude,flight.latitude);
+    return;
+  }
   if(flight.parent && flight.progress<1) drawFocus(flight.parent,w,h,false);
   drawFocus(flight,w,h,true);
 }
@@ -805,4 +821,4 @@ function frame(now){
   drawLab(dt);
   requestAnimationFrame(frame);
 }
-updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
+bindBlackHoleLab();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
