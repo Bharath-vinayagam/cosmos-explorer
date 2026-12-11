@@ -29,7 +29,7 @@ const deepSky = [
     note:"Proxima Centauri is the closest star to the Sun.",source:"https://science.nasa.gov/exoplanet-catalog/proxima-centauri-b/"},
   {name:"Sirius", kind:"Binary star system", type:"star", chapter:3, xyz:[.47,.45,.23], color:"#cee8ff",
     facts:[["Distance from Earth","About 8.6 light-years"],["Constellation","Canis Major"],["Companion","Sirius B, a white dwarf"]],
-    note:"Sirius is the brightest star in Earth’s night sky.",source:"https://science.nasa.gov/asset/hubble/sirius-a-and-b/"},
+    note:"Sirius is the brightest star in Earth’s night sky.",source:"https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/"},
   {name:"Pleiades", kind:"Open star cluster", type:"cluster", chapter:3, xyz:[.6,-.51,.04], color:"#a8bfff",
     facts:[["Distance from Earth","About 445 light-years"],["Constellation","Taurus"],["Catalog name","Messier 45"]],
     note:"The brightest members give the cluster its nickname, the Seven Sisters.",source:"https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-45/"},
