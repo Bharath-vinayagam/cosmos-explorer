@@ -13,7 +13,7 @@ const stages = [
   ["Observable Universe", "THE COSMIC HORIZON", "Space expanded while the light was travelling. The observable universe spans about 92 billion light-years in today’s distance measure, with a radius of about 46 billion light-years.", "≈ 92 billion light-years", "Present-day observable diameter", 92e9 * LY, "Illustrated cosmic web"],
 ];
 const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
-const portrait = $("portrait"), portraitContext = portrait.getContext("2d"), planetDialog = $("planetDetails");
+const planetDetails = $("planetDetails");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const journey = $("explore"), stage = journey.querySelector(".explore");
 const lastStop = stages.length - 1;
@@ -23,7 +23,7 @@ const diameterFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 0});
 const periodFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 2});
 let stop = -1, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
 let day = 0, previous, drag, journeyPosition = -1, labPaused = reduced.matches;
-let planetTargets = [], inspectedPlanet, portraitSpin = 0;
+let planetTargets = [], inspectedPlanet, flight;
 
 function random(seed) {
   return () => {
@@ -109,11 +109,12 @@ function drawStage(index,cx,cy,s) {
       const direction=[cx-x,cy-y,(1-depth)*s*2.6];
       const magnitude=Math.hypot(...direction) || 1;
       const light=center?[-.55,-.4,.75]:direction.map(value=>value/magnitude);
-      drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{flatten,tilt:name==="Saturn"?-.28:0});
-      if(!center){
+      const isFlyingTarget=!moon && flight?.planet===planet;
+      if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{flatten,tilt:name==="Saturn"?-.28:0});
+      if(!center && !isFlyingTarget){
         const labelX=x+radius+5,labelY=y-radius-3;
         label(name,labelX,labelY,color);
-        if(!moon && stop===2) planetTargets.push({planet,x,y,radius,labelX,labelY,width:sky.measureText(name).width});
+        if(!moon && stop===2) planetTargets.push({planet,x,y,radius,light,labelX,labelY,width:sky.measureText(name).width});
       }
     }
     label(moon?"Earth":"Sun",cx+15,cy-12);
@@ -152,6 +153,7 @@ function drawSky(position) {
   for(const [x,y,r,b] of stars) {
     dot(sky,cx+(x*w-cx)*depth,cy+(y*h-cy)*depth,.23+r*1.16,`rgba(204,204,253,${.14+b*.58})`);
   }
+  if(flight?.progress===1) return;
   if (reduced.matches) {
     drawStage(stop,cx,cy,s);
     return;
@@ -178,6 +180,7 @@ function updateScaleMode(){
   $("mode").textContent=stop===2&&linear?"Linear orbital distances":stages[stop][6];
 }
 function select(index) {
+  if(flight && index!==2) finishFlight();
   stop=index;
   const [title,category,description,measure,labelText]=stages[stop];
   $("sceneTitle").textContent=title;$("category").textContent=category;$("description").textContent=description;
@@ -253,8 +256,11 @@ const planetPicker = $("planetPicker");
 for (const {name} of planetCatalog) planetPicker.add(new Option(name,name));
 
 function showPlanet(planet) {
+  if(stop!==2) return;
+  const origins=flight?.origins ?? new Map(planetTargets.map(target=>[target.planet,target]));
+  const trigger=flight?.trigger ?? document.activeElement;
+  flight={planet,origins,trigger,progress:reduced.matches?1:0,leaving:false,longitude:sceneTime*.055+yaw/TAU,latitude:0,zoom:1,magnification:1};
   inspectedPlanet=planet;
-  portraitSpin=planet.name==="Earth"?.1:0;
   $("planetName").textContent=planet.name;
   $("planetClass").textContent=planet.kind ?? "Rocky planet";
   $("planetDiameter").textContent=diameterFormat.format(planet.diameter)+" km";
@@ -264,24 +270,80 @@ function showPlanet(planet) {
   $("planetPeriod").textContent=planet.days < 730
     ? periodFormat.format(planet.days)+" Earth days"
     : periodFormat.format(years)+" Earth years";
-  $("planetNote").textContent="Distance uses the orbit’s semimajor axis. The planet’s actual distance varies along its orbit.";
   planetPicker.value=planet.name;
-  portrait.setAttribute("aria-label", "Rotating textured model of "+planet.name);
-  if(!planetDialog.open) planetDialog.showModal();
+  stage.classList.add("inspecting");
+  planetDetails.hidden=false;
+  scene.style.cursor="grab";
+  scene.setAttribute("aria-label", "3D view of "+planet.name+". Arrow keys rotate. Plus and minus zoom. Escape returns to the Solar System.");
+  updateMagnification();
+  if(document.activeElement!==planetPicker) scene.focus({preventScroll:true});
 }
 
-function drawPortrait(dt) {
-  if(!planetDialog.open) return;
-  const [w,h]=size(portrait,portraitContext);
-  if(!reduced.matches && !paused) portraitSpin+=dt*.07;
-  const {name,flatten}=inspectedPlanet;
-  const radius=Math.min(w,h)*(name==="Saturn"?.212:.39);
-  portraitContext.clearRect(0,0,w,h);
-  if(radius>0) drawPlanetSphere(portraitContext,name,w/2,h/2,radius,portraitSpin,[-.48,-.36,.8],{resolution:230,slot:"portrait",flatten,tilt:name==="Saturn"?-.31:-.12});
+function finishFlight(restoreFocus=false) {
+  const trigger=flight?.trigger;
+  flight=null;
+  stage.classList.remove("inspecting");
+  planetDetails.hidden=true;
+  scene.style.cursor="grab";
+  scene.setAttribute("aria-label","3D space view. Drag or use the arrow keys to rotate the camera.");
+  if(restoreFocus) (trigger instanceof HTMLElement ? trigger : scene).focus({preventScroll:true});
+}
+
+function returnToSystem() {
+  if(!flight || flight.leaving) return;
+  if(reduced.matches){finishFlight(true);return;}
+  flight.leaving=true;
+  planetDetails.hidden=true;
+  scene.focus({preventScroll:true});
+}
+
+function updateMagnification() {
+  $("zoomAmount").textContent=flight.magnification.toFixed(1)+"×";
+  $("zoomOut").disabled=flight.magnification<=.65;
+  $("zoomIn").disabled=flight.magnification>=1.85;
+}
+
+function zoomPlanet(factor) {
+  if(!flight || flight.leaving) return;
+  flight.magnification=Math.min(1.85,Math.max(.65,flight.magnification*factor));
+  updateMagnification();
+}
+
+function moveFlight(dt) {
+  flight.progress=Math.min(1,Math.max(0,flight.progress+dt*(flight.leaving?-1:1)/.85));
+  flight.zoom+=(flight.magnification-flight.zoom)*(reduced.matches?1:1-Math.exp(-dt*15));
+  if(flight.leaving && flight.progress===0) finishFlight(true);
+}
+
+function drawFlight() {
+  if(!flight) return;
+  const {width:w,height:h}=scene.getBoundingClientRect();
+  if(w<1 || h<1) return;
+  const {planet,progress,zoom,longitude,latitude}=flight;
+  const {name,flatten}=planet;
+  const mobile=w<=750;
+  const origin=flight.origins.get(planet) ?? {x:w*.67,y:h*.44,radius:9,light:[-.48,-.36,.8]};
+  const t=progress*progress*(3-2*progress);
+  const x=origin.x+(w*(mobile?.50:.39)-origin.x)*t;
+  const y=origin.y+(h*(mobile?.29:.47)-origin.y)*t-Math.sin(Math.PI*t)*Math.min(40,h*.07);
+  const radiusLimit=name==="Saturn"
+    ? Math.min(w*(mobile?.195:.13),h*.21)
+    : Math.min(w*(mobile?.36:.23),h*(mobile?.205:.36));
+  const radius=origin.radius*(radiusLimit*zoom/origin.radius)**t;
+  const portraitLight=[-.48,-.36,.8];
+  const light=origin.light.map((value,i)=>value+(portraitLight[i]-value)*t);
+  sky.fillStyle=`rgba(5,8,17,${.86*t})`;
+  sky.fillRect(0,0,w,h);
+  glow(x,y,Math.max(20,radius*2.1),`rgba(71,84,151,${.27*t})`);
+  drawPlanetSphere(sky,name,x,y,radius,longitude,light,{
+    resolution:320,slot:"flyby",flatten,latitude,
+    tilt:name==="Saturn"?-.28-.06*t:-.12*t,
+    ringOpening:Math.max(.07,Math.min(.9,.34+latitude*.56)),
+  });
 }
 
 function hitPlanet(event) {
-  if(stop!==2) return null;
+  if(stop!==2 || flight) return null;
   const bounds=scene.getBoundingClientRect(), x=event.clientX-bounds.left, y=event.clientY-bounds.top;
   let hit=null, best=Infinity;
   for(const marker of planetTargets){
@@ -297,6 +359,15 @@ function hitPlanet(event) {
 
 planetPicker.onchange=()=>showPlanet(planetCatalog.find(planet=>planet.name===planetPicker.value));
 $("browsePlanets").onclick=()=>showPlanet(inspectedPlanet ?? planetCatalog[0]);
+$("backToSystem").onclick=returnToSystem;
+$("zoomIn").onclick=()=>zoomPlanet(1.22);
+$("zoomOut").onclick=()=>zoomPlanet(1/1.22);
+scene.addEventListener("wheel",(event)=>{
+  if(!flight) return;
+  event.preventDefault();
+  const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?240:1);
+  zoomPlanet(Math.exp(-Math.max(-220,Math.min(220,delta))*.0017));
+},{passive:false});
 scene.onpointerdown=(event)=>{
   if(event.button!==0) return;
   scene.setPointerCapture(event.pointerId);
@@ -306,8 +377,7 @@ scene.onpointermove=(event)=>{
   if(!drag){scene.style.cursor=hitPlanet(event)?"pointer":"grab";return;}
   if(!drag.moved && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>5) drag.moved=true;
   if(!drag.moved) return;
-  yaw+=(event.clientX-drag.x)*.007;
-  pitch=Math.max(-1.1,Math.min(1.4,pitch+(event.clientY-drag.y)*.006));
+  rotateCamera(event.clientX-drag.x,event.clientY-drag.y);
   drag.x=event.clientX;drag.y=event.clientY;
 };
 scene.onpointerup=()=>{
@@ -318,11 +388,31 @@ scene.onpointerup=()=>{
   drag=null;
 };
 scene.onlostpointercapture=()=>{drag=null;};
+function rotateCamera(dx,dy) {
+  if(flight){
+    if(!flight.leaving){
+      flight.longitude-=dx*.0025;
+      flight.latitude=Math.max(-1.3,Math.min(1.3,flight.latitude+dy*.007));
+    }
+  } else {
+    yaw+=dx*.007;
+    pitch=Math.max(-1.1,Math.min(1.4,pitch+dy*.006));
+  }
+}
 scene.onkeydown=(event)=>{
-  const changes={ArrowLeft:[-.09,0],ArrowRight:[.09,0],ArrowUp:[0,-.08],ArrowDown:[0,.08]}[event.key];
+  if(flight && ["+","=","-","_"].includes(event.key)){
+    event.preventDefault();
+    zoomPlanet(["+","="].includes(event.key)?1.22:1/1.22);
+    return;
+  }
+  const changes={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowUp:[0,-14],ArrowDown:[0,14]}[event.key];
   if(!changes)return;
-  event.preventDefault();yaw+=changes[0];pitch=Math.max(-1.1,Math.min(1.4,pitch+changes[1]));
+  event.preventDefault();
+  rotateCamera(...changes);
 };
+document.addEventListener("keydown",event=>{
+  if(flight && event.key==="Escape"){event.preventDefault();returnToSystem();}
+});
 
 const solarMu=1.32712440018e20;
 const circular=Math.sqrt(solarMu/(AU*1000))/1000;
@@ -382,12 +472,15 @@ function drawLab(dt) {
 function frame(now){
   const dt=previous===undefined?0:Math.min(.035,(now-previous)/1000);
   previous=now;
-  if(!paused)sceneTime+=dt;
+  if(!paused && !flight)sceneTime+=dt;
   const position = updateJourney();
+  if(flight) moveFlight(dt);
   const frameBounds = stage.getBoundingClientRect();
-  if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) drawSky(position);
+  if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) {
+    drawSky(position);
+    drawFlight();
+  }
   drawLab(dt);
-  drawPortrait(dt);
   requestAnimationFrame(frame);
 }
 updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);

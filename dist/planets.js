@@ -57,7 +57,7 @@ function mappedPixel(map,u,v) {
 }
 
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
-  const {resolution=48, flatten=1, tilt=0, slot="orbit"}=options;
+  const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit"}=options;
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
@@ -68,13 +68,16 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
     sphereBuffers.set(id,{canvas,scratch,pixels:scratch.createImageData(resolution,resolution),key:""});
   }
   const sprite=sphereBuffers.get(id);
-  const key=[Math.round(rotation*75),...light.map(component=>Math.round(component*32)),!!source,!!clouds].join("/");
+  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds].join("/");
   if(key!==sprite.key){
     const geometry=normals(resolution);
     const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));
+    const sin=Math.sin(latitude), cos=Math.cos(latitude), shifted=latitude!==0;
     for(let i=0;i<geometry.length;i+=6){
       const p=geometry[i], nx=geometry[i+1], ny=geometry[i+2], nz=geometry[i+3];
-      const u=geometry[i+4]+rotation, v=geometry[i+5];
+      const viewY=ny*cos-nz*sin, viewZ=ny*sin+nz*cos;
+      const u=(shifted ? .5+Math.atan2(nx,viewZ)/(2*Math.PI) : geometry[i+4])+rotation;
+      const v=shifted ? .5+Math.asin(Math.max(-1,Math.min(1,viewY)))/Math.PI : geometry[i+5];
       const index=source ? mappedPixel(source,u,v) : 0;
       const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
       const cosine=nx*light[0]+ny*light[1]+nz*light[2];
@@ -93,19 +96,19 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   context.translate(x,y);
   context.rotate(tilt);
   const rings=name==="Saturn";
-  if(rings) drawRings(context,radius,Math.PI,2*Math.PI);
+  if(rings) drawRings(context,radius,ringOpening,Math.PI,2*Math.PI);
   context.drawImage(sprite.canvas,-radius,-radius*flatten,radius*2,radius*2*flatten);
-  if(rings) drawRings(context,radius,0,Math.PI);
+  if(rings) drawRings(context,radius,ringOpening,0,Math.PI);
   context.restore();
 }
 
-function drawRings(context, radius, start, end) {
+function drawRings(context, radius, opening, start, end) {
   for(const [distance,width,color] of [
     [1.36,.14,"#9f836374"],[1.50,.16,"#c6aa86af"],[1.67,.2,"#e0c59bc9"],
     [1.86,.11,"#a78e7099"],[1.98,.13,"#d2b991b2"],[2.10,.07,"#8f786a8f"],
   ]){
     context.beginPath();
-    context.ellipse(0,0,radius*distance,radius*distance*.34,0,start,end);
+    context.ellipse(0,0,radius*distance,radius*distance*opening,0,start,end);
     context.lineWidth=Math.max(.45,radius*width);
     context.strokeStyle=color;
     context.stroke();

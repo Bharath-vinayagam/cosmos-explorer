@@ -20,6 +20,29 @@
     <section id="explore" aria-labelledby="sceneTitle">
       <div class="explore">
       <canvas id="scene" tabindex="0" aria-label="3D space view. Drag or use the arrow keys to rotate the camera."></canvas>
+      <section id="planetDetails" aria-labelledby="planetName" hidden>
+        <div class="flightBar">
+          <button id="backToSystem" class="outline" type="button">Back to Solar System</button>
+          <div class="flightZoom" aria-label="Planet zoom">
+            <button id="zoomOut" class="outline" type="button" aria-label="Zoom out">−</button>
+            <output id="zoomAmount" aria-label="View magnification">1.0×</output>
+            <button id="zoomIn" class="outline" type="button" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="planetFacts">
+          <div class="eyebrow" id="planetClass"></div>
+          <h2 id="planetName"></h2>
+          <dl>
+            <div><dt>Mean diameter</dt><dd id="planetDiameter"></dd></div>
+            <div><dt>Typical distance from the Sun</dt><dd id="planetDistance"></dd></div>
+            <div><dt>Time to orbit the Sun</dt><dd id="planetPeriod"></dd></div>
+          </dl>
+          <p class="planetNote">Distance uses the orbit’s semimajor axis. The planet’s actual distance varies along its orbit.</p>
+          <label for="planetPicker">Fly to another planet</label>
+          <select id="planetPicker"></select>
+        </div>
+        <p id="flightHelp">Drag to orbit · Scroll or use + and − to zoom</p>
+      </section>
       <div class="story">
         <div class="eyebrow" id="category"></div>
         <h1 id="sceneTitle"></h1>
@@ -66,24 +89,6 @@
     </section>
   </main>
   <footer><a href="#explore" class="wordmark"><span aria-hidden="true">✳</span> COSMOS</a><span>An interactive guide to our place in space</span></footer>
-  <dialog id="planetDetails" aria-labelledby="planetName">
-    <form method="dialog"><button class="outline close" aria-label="Close planet details">Close</button></form>
-    <div class="inspection">
-      <canvas id="portrait" role="img"></canvas>
-      <div class="planetFacts">
-        <div class="eyebrow" id="planetClass"></div>
-        <h2 id="planetName"></h2>
-        <dl>
-          <div><dt>Mean diameter</dt><dd id="planetDiameter"></dd></div>
-          <div><dt>Typical distance from the Sun</dt><dd id="planetDistance"></dd></div>
-          <div><dt>Time to orbit the Sun</dt><dd id="planetPeriod"></dd></div>
-        </dl>
-        <p class="planetNote" id="planetNote"></p>
-        <label for="planetPicker">Explore another planet</label>
-        <select id="planetPicker"></select>
-      </div>
-    </div>
-  </dialog>
   <dialog id="methods">
     <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
     <h2>Model &amp; sources</h2>

@@ -65,20 +65,30 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:1rem 0}.presets{d
 footer{border-top:1px solid var(--line);color:var(--muted);flex-wrap:wrap}
 dialog{width:min(90%,42rem);max-height:90vh;overflow:auto;background:#151627;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:1.5rem}
 dialog::backdrop{background:#050610c9}dialog p{margin:.7rem 0}dialog a{text-decoration:underline;color:#d1bfff}.close{float:right}
-#planetDetails{width:min(92%,55rem);background:radial-gradient(ellipse at 23% 48%,#222843 0%,#10121f 54%);padding:1.2rem}
-#planetDetails form{display:flow-root}
-.inspection{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;align-items:center;padding:0 .7rem .7rem}
-#portrait{display:block;width:100%;aspect-ratio:1.1}
+#planetDetails{position:absolute;inset:0;pointer-events:none}
+#planetDetails .flightBar,#planetDetails .planetFacts{pointer-events:auto}
+.explore.inspecting #scene{touch-action:none}
+.explore.inspecting .story,.explore.inspecting .sceneTools,.explore.inspecting .hint,.explore.inspecting .route{visibility:hidden}
+.flightBar{position:absolute;left:max(5vw,1.25rem);right:max(5vw,1.25rem);top:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.flightZoom{display:flex;align-items:center;gap:.5rem}
+.flightZoom button{min-width:2.55rem}.flightZoom output{min-width:3.2rem;text-align:center}
+.planetFacts{position:absolute;top:50%;right:max(5vw,1.25rem);transform:translateY(-50%);width:min(36%,24rem);max-height:calc(100% - 7rem);overflow:auto;overscroll-behavior:contain;padding:1.3rem;border:1px solid var(--line);border-radius:14px;background:#111321f2}
 .planetFacts h2{margin-bottom:1.2rem}
 .planetFacts dl{margin:0}
 .planetFacts dl div{padding:.6rem 0;border-bottom:1px solid var(--line)}
 .planetFacts dt,.planetFacts label,.planetNote{font-size:.875rem;color:var(--muted)}
 .planetFacts dd{text-align:left;font-size:1rem;margin-top:.16rem}
 .planetFacts label{display:block;margin-top:1.1rem}
+.planetNote{margin-top:.7rem}
 #planetPicker{max-width:100%;margin-top:.4rem;padding:.55rem .75rem;border:1px solid var(--line);border-radius:8px;background:#17182a;color:var(--ink);font:inherit}
-@media(max-width:650px){
-  .inspection{grid-template-columns:1fr;gap:.25rem}
-  #portrait{height:150px;aspect-ratio:auto}
+#flightHelp{position:absolute;bottom:1.4rem;left:max(5vw,1.25rem);color:var(--muted);font-size:.875rem}
+@media(max-width:750px){
+  .flightBar{top:.6rem;left:.6rem;right:.6rem}.flightBar button{padding:.5rem}
+  .flightZoom{gap:.2rem}.flightZoom output{min-width:2.6rem}
+  .planetFacts{top:auto;bottom:.65rem;left:.65rem;right:.65rem;width:auto;max-height:43%;transform:none;padding:.75rem}
+  .planetFacts h2{font-size:2rem;margin:.2rem 0 .3rem}
+  .planetFacts dl div{padding:.35rem 0}
+  #flightHelp{bottom:calc(43% + 1rem);left:.7rem;font-size:.8rem}
 }
 @media(max-width:750px){
   .top{flex-wrap:wrap}.top nav{order:3;width:100%;justify-content:center}
