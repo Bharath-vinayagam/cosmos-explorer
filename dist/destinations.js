@@ -41,4 +41,22 @@ const deepSky = [
     note:"The glowing region in this illustration represents hot material around the black hole.",source:"https://science.nasa.gov/svs/swift-catches-x-ray-activity-at-the-galaxys-center/"},
 ];
 
+const destinationVisuals = {
+  ISS: ["3D model", "https://science.nasa.gov/3d-resources/international-space-station-iss-b/", "NASA / Michael D. Carbajal · illustrated solar cells"],
+  Hubble: ["3D model", "https://science.nasa.gov/3d-resources/hubble-space-telescope-a/", "DigitalSpace Corporation via NASA"],
+  Phobos: ["3D model", "https://science.nasa.gov/resource/phobos-mars-moon-3d-model/", "NASA / JPL-Caltech"],
+  Deimos: ["3D model", "https://science.nasa.gov/resource/deimos-mars-moon-3d-model/", "NASA / JPL-Caltech"],
+  Enceladus: ["Surface map", "https://science.nasa.gov/photojournal/map-of-enceladus/", "NASA / JPL / Space Science Institute · Cassini and Voyager"],
+  Titan: ["Haze reference", "https://science.nasa.gov/resource/cassinis-view-of-titan-natural-color-composite/", "Illustrated atmosphere based on Cassini natural-color imagery"],
+};
+for (const name of ["Io","Europa","Ganymede","Callisto"]) {
+  destinationVisuals[name] = ["Surface map","https://maps.jpl.nasa.gov/tmaps/jupiter.html","JPL Solar System Simulator"];
+}
+for (const [name,planet] of [["Titania","uranus"],["Triton","neptune"]]) {
+  destinationVisuals[name] = ["Voyager surface map","https://maps.jpl.nasa.gov/tmaps/"+planet+".html","Caltech / JPL / USGS · incomplete coverage"];
+}
+for (const name of ["Phobos","Deimos","Io","Europa","Ganymede","Callisto","Enceladus","Titania","Triton"]) {
+  loadPlanetMap(name,name.toLowerCase());
+}
+
 for (const object of [...companions,...deepSky]) worldColors.set(object.name,object.color);

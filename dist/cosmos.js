@@ -347,6 +347,13 @@ function presentFlight() {
   }
   $("objectSource").hidden=!planet.source || supernova;
   if(planet.source) $("objectSource").href=planet.source;
+  const asset=destinationVisuals[planet.name];
+  $("visualAsset").hidden=!asset;
+  if(asset){
+    $("visualAssetLink").textContent=asset[0];
+    $("visualAssetLink").href=asset[1];
+    $("visualAssetCredit").textContent=" · "+asset[2];
+  }
   const family=[...companions,...galaxyLandmarks].filter(item=>item.center===planet.name);
   $("companionList").hidden=family.length===0;
   $("companionHeading").textContent=planet.type==="galaxy"?"Landmarks in this galaxy":"Orbiting this planet";
@@ -516,6 +523,17 @@ function drawCompanionOrbits(family,x,y,radius,zoom,latitude,view,w,h) {
   });
 }
 
+let destinationRenderer, destinationRendererLoading;
+function drawDestinationModel(name,x,y,r,rotation,latitude) {
+  if(destinationRenderer) return destinationRenderer.drawModel(sky,name,x,y,r,rotation,latitude);
+  if(destinationRendererLoading===undefined){
+    destinationRendererLoading=import("./spacecraft-view.js").then(module=>{
+      destinationRenderer=module;
+    }).catch(()=>{destinationRendererLoading=null;});
+  }
+  return destinationRendererLoading ? "loading" : "unavailable";
+}
+
 function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
   const {type,name,color}=object;
   if(type==="galaxy"){
@@ -540,25 +558,18 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     }
     sky.restore();return;
   }
-  if(type==="spacecraft"){
-    sky.save();
-    sky.translate(x,y);sky.rotate((rotation-.15)*TAU);
-    sky.scale(1,Math.max(.25,Math.cos(latitude)));
-    const hubble=name==="Hubble";
-    sky.fillStyle="#dbe4ed";sky.fillRect(-r*.25,-r*.30,r*.50,r*.60);
-    sky.fillStyle="#899eb3";sky.fillRect(-r*.25,r*.06,r*.50,r*.24);
-    if(hubble) dot(sky,0,-r*.3,r*.25,"#253143");
-    sky.strokeStyle="#c2c8d3";sky.lineWidth=Math.max(1,r*.045);
-    sky.beginPath();sky.moveTo(-r,0);sky.lineTo(r,0);sky.stroke();
-    for(const side of [-1,1]){
-      const wing=side<0?-r:r*.36;
-      sky.fillStyle=hubble?"#34578f":"#4d689c";
-      sky.fillRect(wing,-r*.19,r*.64,r*.38);
-      sky.strokeStyle="#91aed088";sky.lineWidth=Math.max(.5,r*.012);
-      for(let i=1;i<6;i++){const lineX=wing+r*.64*i/6;sky.beginPath();sky.moveTo(lineX,-r*.19);sky.lineTo(lineX,r*.19);sky.stroke();}
+  if(type==="spacecraft" || name==="Phobos" || name==="Deimos"){
+    const model=slot==="flyby" ? drawDestinationModel(name,x,y,r*1.12,rotation,latitude) : null;
+    if(model==="ready") return;
+    if(type==="spacecraft"){
+      if(model) {
+        sky.save();
+        sky.textAlign="center";
+        label(model==="loading"?"Loading 3D model…":"3D view unavailable · Model source in the facts panel",x,y,"#d6e5ff");
+        sky.restore();
+      } else dot(sky,x,y,r*.55,color);
+      return;
     }
-    sky.restore();
-    return;
   }
   if(type==="star"){
     const radius=r*.70;
@@ -595,8 +606,10 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     }
     return;
   }
+  if(name==="Titan" && slot==="flyby") glow(x,y,r*1.065,"#b1cfff80");
   drawPlanetSphere(sky,name,x,y,r,rotation,light,{
-    latitude,slot,resolution:slot==="marker"?48:320,grained:type==="moon" && name!=="Moon",...options,
+    latitude,slot,resolution:slot==="marker"?48:320,...options,
+    ...(name==="Phobos" || name==="Deimos" ? {flatten:.81} : {}),
   });
 }
 

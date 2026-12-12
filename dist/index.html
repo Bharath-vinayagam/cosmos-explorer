@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script src="planets.js" defer></script>
   <script src="destinations.js" defer></script>
   <script src="galaxies.js" defer></script>
@@ -142,6 +143,7 @@
             <div id="companionButtons"></div>
           </div>
           <a id="objectSource" hidden>Source</a>
+          <p class="observationNote" id="visualAsset" hidden><a id="visualAssetLink"></a><span id="visualAssetCredit"></span></p>
           <label for="planetPicker" id="pickerLabel">Fly to another planet</label>
           <select id="planetPicker"></select>
         </div>

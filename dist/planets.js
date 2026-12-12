@@ -22,7 +22,7 @@ function loadPlanetMap(name, file) {
   const image = new Image();
   image.onload = () => {
     const map = document.createElement("canvas");
-    map.width = Math.min(1024, image.naturalWidth);
+    map.width = Math.min(name==="Enceladus" ? 2048 : 1024, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
@@ -96,7 +96,7 @@ function makeStellarSurface(name) {
 }
 
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
-  const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",grained=false,emissive=false}=options;
+  const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",emissive=false}=options;
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
@@ -121,11 +121,12 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
       const cosine=nx*light[0]+ny*light[1]+nz*light[2];
       const sunlight=emissive ? .35+.65*Math.sqrt(nz) : name==="Sun" ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
-      const grain=grained ? .89+.10*Math.sin(76*u+5*Math.sin(34*v))*Math.cos(52*v)+.1*Math.cos(180*u-92*v) : 1;
+      const haze=name==="Titan" ? Math.pow(1-nz,4)*(.28+.65*Math.max(0,cosine)) : 0;
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
       for(let channel=0;channel<3;channel++){
         const base=source ? source.data[index+channel] : fallback[channel];
-        sprite.pixels.data[p+channel]=(base+(238-base)*cloud)*sunlight*grain+rim*[22,65,134][channel];
+        const reflectance=name==="Enceladus" ? Math.min(250,base*1.38) : base;
+        sprite.pixels.data[p+channel]=(reflectance+(238-reflectance)*cloud)*sunlight+rim*[22,65,134][channel]+haze*[77,139,210][channel];
       }
       sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);
     }
