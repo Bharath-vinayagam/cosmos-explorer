@@ -644,7 +644,7 @@ function drawFocus(view,w,h,interactive) {
     if(interactive && !view.leaving && (front || Math.hypot(marker.x-x,marker.y-y)>radius)) companionTargets.push(marker);
   });
   drawMarkers(false);
-  const usesRelief=drawDeepRelief(planet,x,y,radius,longitude-view.initialLongitude,latitude);
+  const usesRelief=drawDeepRelief(planet,x,y,radius,longitude-view.initialLongitude,latitude,zoom);
   if(!usesRelief) renderObject(planet,x,y,radius,longitude,light,latitude,"flyby",{
     resolution:320,slot:"flyby",flatten,latitude,
     tilt:name==="Saturn"?-.28-.06*t:-.12*t,
