@@ -15,6 +15,7 @@
   <script src="supernova.js" defer></script>
   <script src="deep-relief.js" defer></script>
   <script src="orbit-lab.js" defer></script>
+  <script src="spacetime-scenes.js" defer></script>
   <script src="spacetime.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
@@ -227,16 +228,24 @@
     <section id="spacetime" class="spacetime" aria-labelledby="spacetimeTitle">
       <div class="eyebrow">SPACETIME LAB</div>
       <h2 id="spacetimeTitle">Where and when</h2>
-      <p class="spacetimeIntro">Three coordinates tell you where something happens. Time tells you when. Together they locate an <strong>event</strong> in four-dimensional spacetime. Put those dimensions to work by sending a light signal, comparing clocks, and shrinking a hidden direction.</p>
+      <p class="spacetimeIntro">Three coordinates tell you where something happens. Time tells you when. Together they locate an <strong>event</strong> in four-dimensional spacetime. Start with a grid around the Sun and Earth, then see what changes when you add time and light.</p>
       <div class="spacetimeModes" role="group" aria-label="Select an experiment">
-        <button type="button" data-spacetime-mode="light" aria-pressed="true">Light &amp; causality</button>
+        <button type="button" data-spacetime-mode="curvature" aria-pressed="true">Curved spacetime</button>
+        <button type="button" data-spacetime-mode="light" aria-pressed="false">Light &amp; causality</button>
         <button type="button" data-spacetime-mode="motion" aria-pressed="false">Motion &amp; clocks</button>
         <button type="button" data-spacetime-mode="gravity" aria-pressed="false">Gravity &amp; clocks</button>
         <button type="button" data-spacetime-mode="extra" aria-pressed="false">Extra dimensions</button>
       </div>
       <div class="spacetimeGrid">
         <figure class="spacetimeFigure">
-          <canvas id="spacetimePlot" role="img" aria-label="Diagram of events and light in spacetime"></canvas>
+          <div class="spacetimeViewport">
+            <canvas id="spacetimePlot" role="img" aria-label="Diagram of spacetime"></canvas>
+            <div id="spacetimeCamera" role="group" aria-label="Diagram view">
+              <button type="button" id="spacetimeViewToggle" aria-pressed="false">Flat grid</button>
+              <button type="button" id="spacetimeRotate" aria-label="Rotate diagram">Rotate</button>
+              <button type="button" id="spacetimeReset">Reset view</button>
+            </div>
+          </div>
           <figcaption id="spacetimeCaption"></figcaption>
         </figure>
         <div class="spacetimeControls">

@@ -7,11 +7,23 @@
   const ctx = canvas.getContext("2d");
   const inputs = [find("spacetimeInput"), find("spacetimeSecond")];
   const yellow = "#ffd083", blue = "#82ddff", violet = "#bea9ff", muted = "#b8b9d1";
+  const initialView = {yaw:-.24,tilt:.43};
+  const view = {...initialView};
+  const camera = find("spacetimeCamera");
+  const toggle = find("spacetimeViewToggle");
+  let flat = false, coneSlice = false, drag;
   const modes = {
+    curvature: {
+      title: "How mass shapes spacetime",
+      description: "Drag to look around the Sun and Earth. Change the Sun’s mass or Earth’s distance. Turn on Flat grid to compare the two shapes from the same angle.",
+      caption: "The grid represents two spatial directions. Its exaggerated dips illustrate curvature. Up and down on this picture are a drawing aid. Time and the third spatial direction are omitted. Body sizes and distances are illustrated.",
+      source: "https://einstein.stanford.edu/SPACETIME/spacetime2",
+      controls: [["Sun’s mass",0,2,.05,1,"solar masses"],["Earth’s distance",.5,2,.05,1,"AU"]]
+    },
     light: {
       title: "Can a flash reach this event?",
       description: "Imagine a flash at the origin. Move a second event left or right in space and later or earlier in time. Light covers one light-second each second.",
-      caption: "A slice through spacetime showing one spatial direction. The diagonal rays mark where light can travel from the central event.",
+      caption: "The upright axis is time. The plane shows two spatial directions. The widening cone marks the expanding circle of places a light signal can reach. Use 2D slice to see one spatial direction.",
       source: "https://www.einstein-online.info/en/spacetime/",
       controls: [["Position", -5, 5, .1, 3, "light-seconds"], ["Time from flash", -5, 5, .1, 2, "seconds"]]
     },
@@ -37,7 +49,7 @@
       controls: [["Circular direction", 0, 100, 1, 72, "%"], ["Walk around the cable", 0, 360, 1, 45, "°"]]
     }
   };
-  let active = "light";
+  let active = "curvature";
   const selections = Object.fromEntries(Object.entries(modes).map(([key, mode]) => [key, mode.controls.map(rule => rule[4])]));
 
   function line(a, b, color, dashed = false) {
@@ -153,7 +165,9 @@
   function render() {
     const [a,b] = selections[active], mode = modes[active];
     for (let i=0; i<mode.controls.length; i++) {
-      const unit = mode.controls[i][5], value = selections[active][i];
+      let unit = mode.controls[i][5];
+      const value = selections[active][i];
+      if (unit === "solar masses" && value === 1) unit = "solar mass";
       const formatted = (unit === "c" ? value.toFixed(2) : String(value)) + (unit === "°" || unit === "%" ? "" : " ") + unit;
       inputs[i].parentElement.querySelector("output").textContent = formatted;
       inputs[i].setAttribute("aria-valuetext", formatted);
@@ -165,7 +179,13 @@
     const glow = ctx.createRadialGradient(260,155,10,260,155,290);
     glow.addColorStop(0,"#171c3a"); glow.addColorStop(1,"#090c19");
     ctx.fillStyle = glow; ctx.fillRect(0,0,520,310);
-    if (active === "light") {
+    if (active === "curvature") {
+      const gravity = 1.32712440018e20*a/(149597870700*b)**2;
+      readout = gravity.toFixed(5) + " m/s² toward the Sun";
+      detail = flat ? "The flat grid is a visual reference. The readout still uses your selected mass and distance." :
+        "In the weak-field model, twice the mass gives twice the acceleration. Twice the distance gives one quarter. The grid’s depth illustrates the idea without measuring the acceleration.";
+      drawCurvatureScene(ctx,line,label,view,a,b,flat);
+    } else if (active === "light") {
       const distance = Math.abs(a), time = Math.abs(b);
       if (!distance && !time) {
         readout = "Same event"; detail = "Both markers coincide in space and time.";
@@ -177,7 +197,8 @@
       } else {
         readout = "Outside the light cone"; detail = "Connecting these events directly would require a signal to travel faster than light.";
       }
-      lightPlot(a,b);
+      if (coneSlice) lightPlot(a,b);
+      else drawLightConeScene(ctx,line,dot,label,view,a,b);
     } else if (active === "motion") {
       const elapsed = b*Math.sqrt(1-a*a);
       readout = elapsed.toFixed(2) + " years on the ship";
@@ -195,7 +216,10 @@
     }
     find("spacetimeReadout").textContent = readout;
     find("spacetimeDetail").textContent = detail;
-    canvas.setAttribute("aria-label", mode.caption + " " + readout + ".");
+    const caption = active === "light" && coneSlice ?
+      "One spatial direction and time. The diagonal rays show the paths of light through the central event." : mode.caption;
+    find("spacetimeCaption").textContent = caption;
+    canvas.setAttribute("aria-label", caption + " " + readout + ".");
   }
   function select(key) {
     active = key;
@@ -203,7 +227,7 @@
     for (const button of section.querySelectorAll("[data-spacetime-mode]")) button.setAttribute("aria-pressed", String(button.dataset.spacetimeMode===key));
     find("spacetimeExperiment").textContent = mode.title;
     find("spacetimeDescription").textContent = mode.description;
-    find("spacetimeCaption").textContent = mode.caption;
+    camera.hidden = key !== "curvature" && key !== "light";
     const source = find("spacetimeSource");
     source.href = mode.source;
     source.textContent = "Read about the science";
@@ -213,8 +237,39 @@
       input.parentElement.querySelector("label").textContent = title;
       input.min = min; input.max = max; input.step = step; input.value = selections[key][i];
     });
+    updateCamera();
     render();
   }
+  function updateCamera() {
+    const slice = active === "light" && coneSlice;
+    canvas.toggleAttribute("data-orbit", active === "curvature" || (active === "light" && !slice));
+    toggle.textContent = active === "curvature" ? "Flat grid" : "2D slice";
+    toggle.setAttribute("aria-pressed", String(active === "curvature" ? flat : slice));
+    find("spacetimeRotate").hidden = slice;
+    find("spacetimeReset").hidden = slice;
+  }
+  toggle.addEventListener("click", () => {
+    if (active === "curvature") flat = !flat;
+    else coneSlice = !coneSlice;
+    updateCamera();
+    render();
+  });
+  find("spacetimeRotate").addEventListener("click", () => { view.yaw += Math.PI/8; render(); });
+  find("spacetimeReset").addEventListener("click", () => { Object.assign(view,initialView); render(); });
+  canvas.addEventListener("pointerdown", event => {
+    if (!canvas.hasAttribute("data-orbit") || !event.isPrimary || event.button !== 0) return;
+    drag = {x:event.clientX, y:event.clientY, id:event.pointerId};
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    view.yaw += (event.clientX-drag.x)*.008;
+    view.tilt = Math.min(1.12,Math.max(.16,view.tilt+(event.clientY-drag.y)*.006));
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    render();
+  });
+  canvas.addEventListener("lostpointercapture", () => {drag = undefined;});
   section.querySelector(".spacetimeModes").addEventListener("click", event => {
     const button = event.target.closest("[data-spacetime-mode]");
     if (button) select(button.dataset.spacetimeMode);
@@ -224,5 +279,6 @@
     render();
   }));
   new ResizeObserver(render).observe(canvas);
+  window.addEventListener("load", render, {once:true});
   select(active);
 }

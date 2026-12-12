@@ -60,6 +60,13 @@ h1{font:400 clamp(3.3rem,7vw,7.5rem)/.94 Georgia,serif;letter-spacing:-.067em;ma
 .spacetimeGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:1rem}
 .spacetimeFigure,.spacetimeControls{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
 .spacetimeFigure canvas{width:100%;height:auto;aspect-ratio:52/31;display:block}
+.spacetimeViewport{position:relative}
+.spacetimeViewport canvas[data-orbit]{cursor:grab;touch-action:pan-y}
+.spacetimeViewport canvas[data-orbit]:active{cursor:grabbing}
+#spacetimeCamera{display:flex;flex-wrap:wrap;gap:.4rem;padding:.65rem .8rem;background:#0c1020;border-top:1px solid var(--line)}
+#spacetimeCamera[hidden]{display:none}
+#spacetimeCamera button{font-size:.9rem;padding:.32rem .6rem}
+#spacetimeCamera [aria-pressed="true"]{border-color:var(--accent);background:#392d60}
 .spacetimeFigure figcaption{padding:.9rem 1.15rem;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
 .spacetimeControls{padding:clamp(1rem,2vw,1.5rem)}
 .spacetimeControls h3{margin:0 0 .55rem;font-size:1.35rem;line-height:1.2}
