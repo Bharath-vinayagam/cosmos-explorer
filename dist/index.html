@@ -12,6 +12,8 @@
   <script src="galaxies.js" defer></script>
   <script src="free-fall.js" defer></script>
   <script src="black-hole.js" defer></script>
+  <script src="supernova.js" defer></script>
+  <script src="deep-relief.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
@@ -37,6 +39,26 @@
         <div class="planetFacts">
           <div class="eyebrow" id="planetClass"></div>
           <h2 id="planetName"></h2>
+          <section id="supernovaPanel" aria-label="SN 1987A timeline" hidden>
+            <p class="snContext">Large Magellanic Cloud · about 168,000 light-years away</p>
+            <div class="snActions"><button id="snPlay" type="button">Play explosion</button><button id="snReset" type="button">Reset</button></div>
+            <label id="snSliderLabel" for="snProgress">Timeline <output id="snYear"></output></label>
+            <input id="snProgress" type="range" min="0" max="1000" value="0" step="1">
+            <div id="snMilestones" aria-label="Jump to an observed stage"></div>
+            <figure class="snStage">
+              <figcaption><span id="snStageEra"></span><strong id="snStageTitle"></strong></figcaption>
+              <p id="snStageStory"></p>
+            </figure>
+            <figure class="snDiagram">
+              <figcaption>What lights up the ring?</figcaption>
+              <div class="snDiagramRow"><span class="snSwatch snFlash"></span><div><strong>Flash of light</strong><small>Radiation reaches the pre-existing gas first.</small></div></div>
+              <div class="snDiagramRow"><span class="snSwatch snShock"></span><div><strong>Shock front</strong><small>Expanding debris drives a shock outward over years.</small></div></div>
+              <div class="snDiagramRow"><span class="snSwatch snHot"></span><div><strong>Hot spots</strong><small>Dense knots brighten as the shock reaches them.</small></div></div>
+            </figure>
+            <p class="snContext">The 3D reconstruction uses illustrative colours, geometry and playback speed. The timeline follows observation milestones.</p>
+            <a class="lensSource" href="https://science.nasa.gov/asset/hubble/sn-1987a-debris-sequence-1994-2006-annotated/">Hubble’s observed sequence</a>
+            <a class="lensSource" href="https://science.nasa.gov/asset/webb/supernova-1987a-nircam-image/">Webb’s annotated image</a>
+          </section>
           <section id="lensingPanel" aria-label="Black hole lensing controls" hidden>
             <p class="lensContext">About 4 million Sun masses · 26,000 light-years from Earth</p>
             <div class="lensModes" aria-label="View mode">
@@ -106,6 +128,7 @@
             <div class="lightEnds"><span id="lightOrigin"></span><span>Earth today</span></div>
           </figure>
           <p class="planetNote" id="planetNote"></p>
+          <p class="observationNote" id="observationCredit" hidden><a id="observationLink"></a> <span id="observationTeam"></span> The depth is illustrative.</p>
           <div id="companionList" hidden>
             <p id="companionHeading">Orbiting this planet</p>
             <div id="companionButtons"></div>
@@ -181,6 +204,7 @@
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <p>Lensed sky and Trace light use a hovering observer in a Schwarzschild spacetime. The model leaves out black hole rotation.</p>
     <p>In Fall in, a separate camera follows a radial geodesic from rest at infinity. The model computes its proper time and tidal stretching. The inside view ends before the classical singularity.</p>
+    <p>The SN 1987A lesson illustrates the pre-existing gas rings, the flash of ionizing radiation and later heating by the blast wave. The particle motion is schematic, with dates based on Hubble and Webb observations.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL mean planetary radii and orbital periods</a></li>

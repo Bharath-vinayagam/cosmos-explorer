@@ -273,8 +273,9 @@ const chapterObjects = (chapter) => chapter>=3
   : chapter===1 ? [planetCatalog[2]] : planetCatalog;
 
 function newFlight(planet,origins,trigger,parent=null) {
+  const longitude=sceneTime*.055+yaw/TAU;
   return {planet,origins,trigger,parent,chapter:stop,progress:reduced.matches?1:0,leaving:false,
-    longitude:sceneTime*.055+yaw/TAU,latitude:0,zoom:1,magnification:1};
+    longitude,initialLongitude:longitude,latitude:0,zoom:1,magnification:1};
 }
 
 function showPlanet(planet) {
@@ -299,10 +300,12 @@ function showPlanet(planet) {
 function presentFlight() {
   const {planet,chapter,parent}=flight;
   const blackHole=planet.type==="blackhole";
+  const supernova=planet.name==="SN 1987A";
   planetDetails.dataset.kind=planet.type ?? "planet";
   $("lensingPanel").hidden=!blackHole;
-  $("objectFacts").hidden=blackHole;
-  $("planetNote").hidden=blackHole;
+  $("supernovaPanel").hidden=!supernova;
+  $("objectFacts").hidden=blackHole || supernova;
+  $("planetNote").hidden=blackHole || supernova;
   $("zoomOut").setAttribute("aria-label",blackHole?"Move farther away":"Zoom out");
   $("zoomIn").setAttribute("aria-label",blackHole?"Move closer":"Zoom in");
   $("zoomAmount").setAttribute("aria-label",blackHole?"Observer distance":"View magnification");
@@ -329,7 +332,14 @@ function presentFlight() {
     $([ "planetDiameter","planetDistance","planetPeriod" ][index]).textContent=value;
   });
   $("planetNote").textContent=planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
-  $("objectSource").hidden=!planet.source;
+  const observation=loadRelief(planet.name);
+  $("observationCredit").hidden=!observation;
+  if(observation){
+    $("observationLink").href=observation.imageSource;
+    $("observationLink").textContent=observation.instrument+" image";
+    $("observationTeam").textContent="Credit: "+observation.credit+".";
+  }
+  $("objectSource").hidden=!planet.source || supernova;
   if(planet.source) $("objectSource").href=planet.source;
   const family=[...companions,...galaxyLandmarks].filter(item=>item.center===planet.name);
   $("companionList").hidden=family.length===0;
@@ -358,7 +368,10 @@ function presentFlight() {
   scene.style.cursor="grab";
   scene.setAttribute("aria-label", "3D view of "+planet.name+". Arrow keys rotate. Plus and minus zoom. Escape returns to the previous view.");
   if(blackHole) openBlackHoleLab();
-  else updateMagnification();
+  else {
+    updateMagnification();
+    if(supernova) openSupernova();
+  }
 }
 
 function finishFlight(restoreFocus=false) {
@@ -380,6 +393,7 @@ function finishFlight(restoreFocus=false) {
 function returnToSystem() {
   if(!flight || flight.leaving) return;
   if(flight.planet.type==="blackhole") pauseFreeFall();
+  if(flight.planet.name==="SN 1987A") pauseSupernova();
   if(reduced.matches){finishFlight(true);return;}
   flight.leaving=true;
   planetDetails.hidden=true;
@@ -557,6 +571,7 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
   }
   if(type==="cluster" || type==="nebula"){
     const cluster=type==="cluster";
+    if(cluster){drawResolvedCluster(object,x,y,r,rotation,latitude);return;}
     const roll=rotation*TAU, cos=Math.cos(roll), sin=Math.sin(roll);
     const samples=cluster?140:330;
     glow(x,y,r*1.3,color+"50");
@@ -583,6 +598,10 @@ function drawFlight() {
   if(flight.planet.type==="blackhole" && flight.progress===1 && !flight.leaving){
     sky.fillStyle="#070a14";sky.fillRect(0,0,w,h);
     drawBlackHoleLab(w,h,flight.longitude,flight.latitude);
+    return;
+  }
+  if(flight.planet.name==="SN 1987A" && flight.progress===1 && !flight.leaving){
+    drawSupernova(w,h,flight);
     return;
   }
   if(flight.parent && flight.progress<1) drawFocus(flight.parent,w,h,false);
@@ -625,7 +644,8 @@ function drawFocus(view,w,h,interactive) {
     if(interactive && !view.leaving && (front || Math.hypot(marker.x-x,marker.y-y)>radius)) companionTargets.push(marker);
   });
   drawMarkers(false);
-  renderObject(planet,x,y,radius,longitude,light,latitude,"flyby",{
+  const usesRelief=drawDeepRelief(planet,x,y,radius,longitude-view.initialLongitude,latitude);
+  if(!usesRelief) renderObject(planet,x,y,radius,longitude,light,latitude,"flyby",{
     resolution:320,slot:"flyby",flatten,latitude,
     tilt:name==="Saturn"?-.28-.06*t:-.12*t,
     ringOpening:Math.max(.07,Math.min(.9,.34+latitude*.56)),
@@ -816,6 +836,9 @@ function frame(now){
   if(flight?.planet.type==="blackhole" && !flight.leaving && holeView.mode==="fall" && freeFall.playing){
     setFallPosition(freeFall.position+Math.min(.18,elapsed)*68);
   }
+  if(flight?.planet.name==="SN 1987A" && !flight.leaving && snTimeline.playing){
+    setSupernovaPosition(snTimeline.position+Math.min(.18,elapsed)*54);
+  }
   const frameBounds = stage.getBoundingClientRect();
   if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) {
     drawSky(position);
@@ -825,4 +848,4 @@ function frame(now){
   drawLab(dt);
   requestAnimationFrame(frame);
 }
-bindFreeFall();bindBlackHoleLab();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
+bindFreeFall();bindBlackHoleLab();bindSupernova();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);

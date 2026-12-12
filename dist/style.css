@@ -89,6 +89,8 @@ dialog::backdrop{background:#050610c9}dialog p{margin:.7rem 0}dialog a{text-deco
 .planetFacts dd{text-align:left;font-size:1rem;margin-top:.16rem}
 .planetFacts label{display:block;margin-top:1.1rem}
 .planetNote{margin-top:.7rem}
+.observationNote{color:var(--muted);font-size:.78rem;margin-top:.7rem}
+.observationNote a{color:var(--accent);text-decoration:underline}
 #planetDetails[data-kind="blackhole"] .planetFacts{padding:1rem 1.1rem}
 #planetDetails[data-kind="blackhole"] h2{font:400 clamp(1.7rem,3vw,2.65rem)/1.05 Georgia,serif;margin:.3rem 0 .65rem}
 #lensingPanel{font-size:.875rem}
@@ -126,6 +128,24 @@ dialog::backdrop{background:#050610c9}dialog p{margin:.7rem 0}dialog a{text-deco
 #fallSignal{display:block;font:500 .73rem var(--mono);color:#f0c5ae;margin-top:.35rem}
 .signalTrack{height:.24rem;margin-top:.4rem;background:#30283d;border-radius:3px}
 #fallSignalBar{height:100%;transform-origin:left;border-radius:3px;background:linear-gradient(90deg,#dc704e,#ffd49f)}
+#planetDetails[data-kind="remnant"] h2{font:400 clamp(1.75rem,3vw,2.7rem)/1.05 Georgia,serif;margin:.3rem 0 .55rem}
+#supernovaPanel{font-size:.875rem}
+.snContext{color:var(--muted);font-size:.8rem;margin:.5rem 0}
+.snActions,#snMilestones{display:flex;flex-wrap:wrap;gap:.35rem;margin:.55rem 0}
+.snActions button,#snMilestones button{font-size:.79rem;padding:.32rem .52rem}
+#snPlay{background:#e1ac97;color:#20121c;font-weight:700}
+#snSliderLabel{display:flex;justify-content:space-between;margin:.55rem 0 .15rem}
+#snProgress{accent-color:#e7ad98;margin:.45rem 0}
+#snMilestones button[aria-current="step"]{background:#432b40;border-color:#b9828e}
+.snStage,.snDiagram{margin:.65rem 0;padding:.65rem;border:1px solid var(--line);border-radius:9px;background:#0c1020}
+.snStage figcaption{display:grid;gap:.16rem}.snStage figcaption span{font:.76rem var(--mono);color:#f2b39e}
+.snStage figcaption strong{font-size:1rem;color:var(--ink)}.snStage p{font-size:.82rem;color:var(--muted);margin-top:.35rem}
+.snDiagram figcaption{margin-bottom:.45rem;font-weight:650}
+.snDiagramRow{display:grid;grid-template-columns:.8rem 1fr;gap:.4rem;margin:.4rem 0}
+.snDiagramRow small{display:block;color:var(--muted);font-size:.75rem}
+.snSwatch{width:.66rem;height:.66rem;margin-top:.28rem;border-radius:50%;border:1.5px solid #8ad6ff}
+.snShock{border-color:#e899ca;border-style:dashed}.snHot{border-color:#ffc88c;background:#ffc88c;box-shadow:0 0 8px #ff9f76}
+#supernovaPanel .lensSource{margin-right:.6rem}
 .lightJourney{margin:.75rem 0 0;padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:#0c1020}
 .lightJourney figcaption,.lightEnds{display:flex;justify-content:space-between;gap:.5rem;font-size:.8rem;color:var(--muted)}
 .lightJourney strong{color:#e7d8ff;font-size:.8rem;text-align:right}
