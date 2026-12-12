@@ -64,6 +64,37 @@ h1{font:400 clamp(3.3rem,7vw,7.5rem)/.94 Georgia,serif;letter-spacing:-.067em;ma
 .plotLegend{position:absolute;bottom:.9rem;left:1rem;color:#ffca88;font-size:.875rem}
 .plotLegend span{color:#cabaff;margin-left:.8rem}
 .labControls{padding:1.3rem}.labControls label,.labControls dl div{display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.labVisual{display:flex;min-width:0;flex-direction:column;gap:.65rem}
+.labVisual .plot{flex:1;min-height:390px;background:#080c17}
+#orbit{cursor:grab;touch-action:pan-y}
+#orbit:active{cursor:grabbing}
+#orbit:focus-visible{outline-offset:-4px}
+.labViewBar{position:absolute;inset:.8rem .8rem auto;display:flex;justify-content:space-between;gap:.4rem;pointer-events:none}
+.labViewBar>div{display:flex;gap:.35rem;pointer-events:auto}
+.labViewBar button,.labPlayback button{font-size:.8rem;padding:.35rem .55rem;background:#111727e8}
+.labViewBar button[aria-pressed="true"],.presets button[aria-pressed="true"]{border-color:#a491ef;background:#33284b}
+.orbitHint{position:absolute;right:.8rem;bottom:.8rem;font-size:.75rem;color:#c9c5dc;pointer-events:none}
+.plotLegend{font-size:.76rem;pointer-events:none}
+.plotLegend .labLegendPlane{color:#a2b6d8}
+.labPlayback{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.75rem .9rem}
+.labPlayback>div,.labPlayback>label{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.labPlayback>label{justify-content:space-between;margin-top:.55rem;font-size:.85rem}
+.labPlayback select{background:#171a2b;color:inherit;border:1px solid var(--line);border-radius:5px;padding:.2rem .35rem}
+.labPlayback input[type=range],.labControls input[type=range]{margin:.38rem 0 .72rem}
+.labControls>.presets{margin-bottom:.85rem}
+.labControls>label{font-size:.9rem}
+.labSwitches{display:flex;gap:.7rem;flex-wrap:wrap;font-size:.81rem;color:#c8cce2}
+.labSwitches label{justify-content:flex-start}
+.labSwitches input{accent-color:#bda8ff}
+.labControls .labStats{margin:.4rem 0 0;font-size:.86rem}
+.labFootnote{margin-top:.8rem;font-size:.86rem}.labFootnote a{color:var(--accent);text-decoration:underline}
+.stellarActivity{margin:.75rem 0;padding:.65rem;border:1px solid var(--line);background:#0b1020;border-radius:9px}
+.stellarActivity h3{margin:0;font-size:.92rem}.stellarActivity p{font-size:.84rem;color:var(--muted);margin:.3rem 0 .55rem}
+.stellarActivity a{color:var(--accent);text-decoration:underline}
+.stellarActivity button{font-size:.82rem;padding:.35rem .6rem}
+@media(max-width:620px){
+  .labVisual .plot{min-height:310px}.orbitHint,.plotLegend .labLegendPlane{display:none}
+}
 output,dd{color:#e2d7ff;font-family:var(--mono);margin:0;text-align:right}
 input[type=range]{width:100%;accent-color:var(--accent);margin:1rem 0}.presets{display:flex;gap:.45rem;flex-wrap:wrap}
 .presets button{font-size:.875rem}.labControls dl div{border-bottom:1px solid var(--line);padding:.5rem 0}.labControls .small{font-size:.875rem;margin-top:.85rem}

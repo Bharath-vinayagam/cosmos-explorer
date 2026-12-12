@@ -56,6 +56,45 @@ function mappedPixel(map,u,v) {
   return 4*(Math.min(map.height-1,Math.floor(v*map.height))*map.width+Math.floor((u-Math.floor(u))*map.width));
 }
 
+function stellarNoise(x,y,z,seed) {
+  const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
+  const fade=t=>t*t*(3-2*t);
+  const tx=fade(x-ix),ty=fade(y-iy),tz=fade(z-iz);
+  const coefficient=(a,b,c)=>{
+    let n=Math.imul(a+seed,374761393)^Math.imul(b,668265263)^Math.imul(c,1274126177);
+    n=Math.imul(n^(n>>>13),1274126177);
+    return ((n^(n>>>16))>>>0)/4294967295;
+  };
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const layer=k=>mix(
+    mix(coefficient(ix,iy,k),coefficient(ix+1,iy,k),tx),
+    mix(coefficient(ix,iy+1,k),coefficient(ix+1,iy+1,k),tx),ty);
+  return mix(layer(iz),layer(iz+1),tz);
+}
+
+function makeStellarSurface(name) {
+  if(planetMaps.has(name)) return;
+  const width=512,height=256,data=new Uint8ClampedArray(width*height*4);
+  const warm=name==="Proxima Centauri",seed=warm?417:238;
+  const colors=warm ? [[87,25,20],[228,94,48],[255,194,131]] : [[68,93,146],[173,200,241],[238,245,255]];
+  for(let row=0;row<height;row++){
+    const lat=(row/height-.5)*Math.PI,flat=Math.cos(lat),y=Math.sin(lat);
+    for(let col=0;col<width;col++){
+      const lon=col/width*2*Math.PI,x=flat*Math.cos(lon),z=flat*Math.sin(lon);
+      const groups=stellarNoise(x*4,y*4,z*4,seed),patch=stellarNoise(x*10,y*10,z*10,seed+14);
+      const texture=stellarNoise(x*30+patch*2,y*30+groups,z*30,seed+71);
+      const fine=stellarNoise(x*58,y*58,z*58,seed+31);
+      const active=groups>.63 && patch<.42 ? .25 : 0;
+      const energy=Math.max(0,Math.min(.999,.13+groups*.29+patch*.24+texture*.29+fine*.15-active));
+      const bin=energy<.5?0:1,t=energy*2-bin;
+      const i=(row*width+col)*4;
+      for(let c=0;c<3;c++) data[i+c]=colors[bin][c]+(colors[bin+1][c]-colors[bin][c])*t;
+      data[i+3]=255;
+    }
+  }
+  planetMaps.set(name,{width,height,data});
+}
+
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",grained=false,emissive=false}=options;
   const source=planetMaps.get(name);
@@ -81,7 +120,7 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const index=source ? mappedPixel(source,u,v) : 0;
       const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
       const cosine=nx*light[0]+ny*light[1]+nz*light[2];
-      const sunlight=name==="Sun" || emissive ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
+      const sunlight=emissive ? .35+.65*Math.sqrt(nz) : name==="Sun" ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
       const grain=grained ? .89+.10*Math.sin(76*u+5*Math.sin(34*v))*Math.cos(52*v)+.1*Math.cos(180*u-92*v) : 1;
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
       for(let channel=0;channel<3;channel++){

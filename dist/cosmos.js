@@ -24,7 +24,7 @@ const scaleFormat = new Intl.NumberFormat("en", {maximumSignificantDigits: 5});
 const diameterFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 0});
 const periodFormat = new Intl.NumberFormat("en", {maximumFractionDigits: 2});
 let stop = -1, paused = reduced.matches, linear = false, yaw = 0, pitch = .65, sceneTime = 0;
-let day = 0, previous, drag, journeyPosition = -1, labPaused = reduced.matches;
+let previous, drag, journeyPosition = -1, stellarFlareStart = -Infinity;
 let planetTargets = [], companionTargets = [], inspectedPlanet, flight, companionTime=0;
 
 function random(seed) {
@@ -299,6 +299,12 @@ function showPlanet(planet) {
 
 function presentFlight() {
   const {planet,chapter,parent}=flight;
+  const proxima=planet.name==="Proxima Centauri";
+  $("stellarActivity").hidden=!proxima;
+  if(proxima){
+    stellarFlareStart=-Infinity;
+    $("starFlare").textContent="Show a flare";
+  }
   const blackHole=planet.type==="blackhole";
   const supernova=planet.name==="SN 1987A";
   planetDetails.dataset.kind=planet.type ?? "planet";
@@ -555,8 +561,12 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     return;
   }
   if(type==="star"){
-    glow(x,y,r*1.75,color+"ac");
-    drawPlanetSphere(sky,name,x,y,r*.63,rotation,[0,-.22,.98],{resolution:256,slot,latitude,grained:true,emissive:true});
+    const radius=r*.70;
+    makeStellarSurface(name);
+    glow(x,y,radius*2.06,color+"50");
+    glow(x,y,radius*1.31,color+"69");
+    drawPlanetSphere(sky,name,x,y,radius,rotation,[0,-.22,.98],{resolution:310,slot,latitude,emissive:true});
+    if(name==="Proxima Centauri") drawStellarFlare(x,y,radius);
     return;
   }
   if(type==="blackhole"){
@@ -589,6 +599,27 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     latitude,slot,resolution:slot==="marker"?48:320,grained:type==="moon" && name!=="Moon",...options,
   });
 }
+
+function drawStellarFlare(x,y,r) {
+  const elapsed=(performance.now()-stellarFlareStart)/1000;
+  if(elapsed<0 || elapsed>3.1) return;
+  const strength=Math.sin(Math.PI*elapsed/3.1)**.55, px=x+r*.8,py=y-r*.56;
+  glow(px,py,r*.48*strength+.1,`rgba(255,127,60,${.75*strength})`);
+  glow(px,py,r*.17*strength+.1,`rgba(255,224,176,${.93*strength})`);
+  sky.save();sky.translate(px,py);sky.rotate(-.55);
+  for(let i=0;i<4;i++){
+    sky.beginPath();sky.moveTo(-r*.16,r*.02);
+    sky.quadraticCurveTo(r*.02,-r*(.24+i*.06)*strength,r*(.18+i*.024),r*.01);
+    sky.strokeStyle=`rgba(255,${153+i*17},106,${strength*(.76-i*.10)})`;
+    sky.lineWidth=1.05;sky.stroke();
+  }
+  sky.restore();
+}
+
+$("starFlare").onclick=()=>{
+  stellarFlareStart=performance.now();
+  $("starFlare").textContent="Replay flare";
+};
 
 function drawFlight() {
   if(!flight) return;
@@ -770,61 +801,6 @@ document.addEventListener("keydown",event=>{
   if(flight && event.key==="Escape"){event.preventDefault();returnToSystem();}
 });
 
-const solarMu=1.32712440018e20;
-const circular=Math.sqrt(solarMu/(AU*1000))/1000;
-let speed=1;
-function updateLab(){
-  speed=Number($("speed").value)/100;day=0;
-  $("speedOut").textContent=(speed*circular).toFixed(2)+" km/s";
-  $("orbitType").textContent=speed===1?"Circular":speed>Math.SQRT2?"Hyperbolic escape":"Elliptical";
-}
-$("speed").oninput=updateLab;
-function labPauseState(){
-  $("labPause").textContent=labPaused?"Play probe":"Pause probe";
-  $("labPause").setAttribute("aria-pressed",String(labPaused));
-}
-$("labPause").onclick=()=>{labPaused=!labPaused;labPauseState();};
-$("replay").onclick=()=>{day=0;labPaused=false;labPauseState();};
-document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{$("speed").value=b.dataset.speed;updateLab();});
-
-function radius(theta) {
-  return speed*speed/(1+(speed*speed-1)*Math.cos(theta));
-}
-function drawLab(dt) {
-  const [w,h]=size(orbit,graph),cx=w/2,cy=h/2;
-  if(w<1||h<1)return;
-  const escape=speed>Math.SQRT2;
-  const maxAngle=escape?Math.acos(-1/(speed*speed-1)):TAU;
-  const extent=escape?4:Math.max(1.16,speed*speed/(1-Math.abs(speed*speed-1)));
-  const scale=Math.min(w,h)*.41/extent;
-  const coords=(theta)=>[cx+radius(theta)*Math.cos(theta)*scale,cy-radius(theta)*Math.sin(theta)*scale];
-  graph.clearRect(0,0,w,h);
-  graph.strokeStyle="#ffffff11";graph.beginPath();
-  for(let x=cx%28;x<w;x+=28){graph.moveTo(x,0);graph.lineTo(x,h);}
-  for(let y=cy%28;y<h;y+=28){graph.moveTo(0,y);graph.lineTo(w,y);}
-  graph.stroke();
-  graph.strokeStyle="#a78aef";graph.beginPath();
-  for(let i=0;i<=360;i++){
-    const t=maxAngle*i/360;
-    if(escape&&radius(t)>extent*1.27)break;
-    const [x,y]=coords(t);if(i===0)graph.moveTo(x,y);else graph.lineTo(x,y);
-  }
-  graph.stroke();
-  // Equal areas in equal times: dθ/dt = h/r², with h in AU² per day.
-  if(!labPaused) {
-    const rate=(circular*86400/AU)*speed;
-    for(let i=0;i<6;i++){
-      const step=dt*10,r=radius(day),mid=day+step*rate/(2*r*r);
-      day+=step*rate/Math.pow(radius(mid),2);
-      if(escape && radius(day)>extent*1.24){day=0;break;}
-    }
-    if(!escape)day%=TAU;
-  }
-  dot(graph,cx,cy,8,"#ffcb8a");
-  const [x,y]=coords(day);dot(graph,x,y,5.5,"#ddceff");
-  const acceleration=solarMu/Math.pow(radius(day)*AU*1000,2);
-  $("gravity").textContent=acceleration.toFixed(5)+" m/s²";
-}
 function frame(now){
   const elapsed=previous===undefined?0:(now-previous)/1000;
   const dt=Math.min(.035,elapsed);
@@ -845,7 +821,7 @@ function frame(now){
     drawFlight();
     syncDestinationButtons();
   }
-  drawLab(dt);
+  drawOrbitLab(dt,now);
   requestAnimationFrame(frame);
 }
-bindFreeFall();bindBlackHoleLab();bindSupernova();updateJourney();pauseState();updateLab();labPauseState();requestAnimationFrame(frame);
+bindFreeFall();bindBlackHoleLab();bindSupernova();bindOrbitLab();updateJourney();pauseState();requestAnimationFrame(frame);

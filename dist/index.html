@@ -14,6 +14,7 @@
   <script src="black-hole.js" defer></script>
   <script src="supernova.js" defer></script>
   <script src="deep-relief.js" defer></script>
+  <script src="orbit-lab.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
@@ -128,6 +129,11 @@
             <div class="lightEnds"><span id="lightOrigin"></span><span>Earth today</span></div>
           </figure>
           <p class="planetNote" id="planetNote"></p>
+          <section id="stellarActivity" class="stellarActivity" aria-label="Proxima Centauri flare demonstration" hidden>
+            <h3>Stellar activity</h3>
+            <p>Proxima can brighten suddenly during a flare. The surface and outburst are illustrated. <a href="https://science.nasa.gov/asset/hubble/proxima-centauri/">NASA on Proxima</a></p>
+            <button id="starFlare" type="button">Show a flare</button>
+          </section>
           <p class="observationNote" id="observationCredit" hidden><a id="observationLink"></a> <span id="observationTeam"></span> The cloud depth and foreground star positions are illustrative.</p>
           <div id="companionList" hidden>
             <p id="companionHeading">Orbiting this planet</p>
@@ -180,19 +186,42 @@
       <p class="galaxyTakeaway">Light from Andromeda has been travelling for about 2.5 million years. Looking at it today means looking that far into its past.</p>
     </section>
     <section id="laboratory" class="lab" aria-labelledby="labTitle">
-      <div><div class="eyebrow">ORBIT LAB</div><h2 id="labTitle">What keeps Earth in orbit?</h2><p>Start at 1 AU from a Sun-mass star. Change the sideways launch speed and watch gravity bend the trajectory.</p></div>
+      <div><div class="eyebrow">ORBIT LAB</div><h2 id="labTitle">What keeps Earth in orbit?</h2><p>Launch sideways around a star, then rotate the scene to see the orbital plane in three dimensions. Try changing the star’s mass, your starting distance, or your speed.</p></div>
       <div class="labGrid">
-        <div class="plot"><canvas id="orbit" role="img" aria-label="Sun-centered orbital trajectory"></canvas><div class="plotLegend">● Star <span>● Probe</span></div></div>
+        <div class="labVisual">
+          <div class="plot">
+            <canvas id="orbit" tabindex="0" aria-label="Interactive three-dimensional orbit. Use arrow keys to rotate, plus and minus to zoom, or space to pause."></canvas>
+            <div class="labViewBar" aria-label="Orbit camera">
+              <div><button type="button" id="labTop">Top view</button><button type="button" id="labResetView">Reset camera</button></div>
+              <div><button type="button" id="labZoomOut" aria-label="Zoom out of orbit">−</button><button type="button" id="labZoomIn" aria-label="Zoom in on orbit">+</button></div>
+            </div>
+            <div class="plotLegend">● Star <span>● Probe</span><span class="labLegendPlane">┄ Reference plane</span></div>
+            <div class="orbitHint">Drag to rotate · + / − to zoom</div>
+          </div>
+          <div class="labPlayback">
+            <div><button class="outline" id="replay">Replay launch</button><button class="outline" id="labPause" aria-pressed="false">Pause probe</button><label for="labRate">Playback <select id="labRate"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+            <label for="labTime">Time since launch <output id="labElapsed">0 days</output></label>
+            <input type="range" id="labTime" min="0" max="1000" value="0" aria-label="Time since launch">
+          </div>
+        </div>
         <div class="labControls">
-          <label for="speed">Launch speed <output id="speedOut"></output></label>
-          <input type="range" id="speed" min="55" max="175" value="100">
-          <div class="presets"><button data-speed="78">Elliptical</button><button data-speed="100">Circular</button><button data-speed="155">Escape</button></div>
-          <dl><div><dt>Orbit type</dt><dd id="orbitType"></dd></div><div><dt>Escape speed at launch</dt><dd>42.12 km/s</dd></div><div><dt>Gravity at probe</dt><dd id="gravity"></dd></div></dl>
-          <button class="outline" id="replay">Replay launch</button>
-          <button class="outline" id="labPause" aria-pressed="false">Pause probe</button>
-          <p class="small">Idealized Newtonian two-body model. The probe has negligible mass. Time is accelerated.</p>
+          <div class="presets" aria-label="Orbit presets"><button data-speed="78" type="button">Elliptical</button><button data-speed="100" type="button">Circular</button><button data-speed="155" type="button">Escape</button></div>
+          <label for="speed">Launch speed <output id="speedOut"></output></label><input type="range" id="speed" min="55" max="175" value="100" aria-describedby="labFootnote">
+          <label for="labDistance">Launch distance <output id="labDistanceOut"></output></label><input type="range" id="labDistance" min=".30" max="3" value="1" step=".05">
+          <label for="labMass">Star mass <output id="labMassOut"></output></label><input type="range" id="labMass" min=".25" max="3" value="1" step=".05">
+          <label for="labTilt">Orbital tilt <output id="labTiltOut"></output></label><input type="range" id="labTilt" min="0" max="85" value="24" step="1">
+          <div class="labSwitches"><label><input type="checkbox" id="labVectors" checked> Velocity and gravity</label><label><input type="checkbox" id="labTrueSize"> True star size</label></div>
+          <dl class="labStats">
+            <div><dt>Orbit type</dt><dd id="orbitType"></dd></div>
+            <div><dt>Period</dt><dd id="labPeriod"></dd></div>
+            <div><dt>Distance now</dt><dd id="labRange"></dd></div>
+            <div><dt>Speed now</dt><dd id="labVelocity"></dd></div>
+            <div><dt>Escape speed at launch</dt><dd id="labEscapeSpeed"></dd></div>
+            <div><dt>Gravity at probe</dt><dd id="gravity"></dd></div>
+          </dl>
         </div>
       </div>
+      <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. Launch speed is set relative to circular speed at your chosen mass and distance. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
     </section>
   </main>
   <footer><a href="#explore" class="wordmark"><span aria-hidden="true">✳</span> COSMOS</a><span>An interactive guide to our place in space</span></footer>
