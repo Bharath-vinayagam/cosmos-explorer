@@ -246,6 +246,19 @@
               <button type="button" id="spacetimeReset">Reset view</button>
             </div>
           </div>
+          <div id="solarComparison" class="solarComparison">
+            <div class="solarLegend"><span><i></i>Bent light ray</span><span><i></i>Straight reference</span></div>
+            <div class="solarClocks">
+              <div><span>Near clock</span><output id="solarNearTime" aria-live="off">0 d 00:00:00</output></div>
+              <div><span>Far clock</span><output id="solarFarTime" aria-live="off">0 d 00:00:00</output></div>
+              <div><span>Near clock behind by</span><output id="solarClockGap" aria-live="off">0.000 ms</output></div>
+            </div>
+            <div class="solarPlayback" role="group" aria-label="Light and clock playback">
+              <button id="solarPause" type="button">Pause</button>
+              <button id="solarRestart" type="button">Restart</button>
+              <span>4 seconds here ≈ 1 simulated day</span>
+            </div>
+          </div>
           <figcaption id="spacetimeCaption"></figcaption>
         </figure>
         <div class="spacetimeControls">
@@ -258,6 +271,22 @@
           <div class="spacetimeSetting" id="spacetimeSecondSetting">
             <label for="spacetimeSecond"></label><output id="spacetimeSecondValue" for="spacetimeSecond"></output>
             <input id="spacetimeSecond" type="range">
+          </div>
+          <div id="solarSettings">
+            <div class="spacetimeSetting">
+              <label for="solarRayPass">Light ray pass distance</label><output id="solarRayPassValue" for="solarRayPass"></output>
+              <input id="solarRayPass" type="range" min="1" max="8" step=".25" value="1">
+            </div>
+            <div class="spacetimeSetting">
+              <label for="solarNearRadius">Near clock distance</label><output id="solarNearRadiusValue" for="solarNearRadius"></output>
+              <input id="solarNearRadius" type="range" min=".02" max=".4" step=".01" value=".1">
+            </div>
+            <dl class="solarFacts">
+              <div><dt>Total light deflection</dt><dd id="solarDeflection"></dd></div>
+              <div><dt>Near clock lag per far-clock day</dt><dd id="solarDailyLag"></dd></div>
+            </dl>
+            <p class="solarNote">Both clocks are held at rest relative to the Sun. The comparison uses solar gravity and ignores Earth’s gravity and orbital motion. The ray is in vacuum. Its bend and travel time are illustrated.</p>
+            <div class="solarSources"><a href="https://ntrs.nasa.gov/api/citations/19760011104/downloads/19760011104.pdf#page=27">Light deflection</a><a href="https://assets.press.princeton.edu/chapters/s4-10772.pdf#page=34">Clock rates</a></div>
           </div>
           <div class="spacetimeResult">
             <strong id="spacetimeReadout"></strong>

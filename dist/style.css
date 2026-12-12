@@ -77,6 +77,21 @@ h1{font:400 clamp(3.3rem,7vw,7.5rem)/.94 Georgia,serif;letter-spacing:-.067em;ma
 .spacetimeSetting input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent);min-height:1.4rem}
 .spacetimeResult{margin:1.3rem 0 .65rem;padding:.85rem 1rem;border-left:2px solid var(--accent);background:#af9aff0c}
 .spacetimeResult strong{display:block;color:#e1d7ff;margin-bottom:.25rem}
+.solarComparison{padding:.85rem 1rem;border-top:1px solid var(--line);display:grid;gap:.75rem}
+.solarComparison[hidden]{display:none}
+.solarLegend,.solarPlayback,.solarSources{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1rem;color:var(--muted);font-size:.875rem}
+.solarLegend span{display:inline-flex;align-items:center;gap:.42rem}
+.solarLegend i{width:1.25rem;border-top:2px solid #ffe4a3}
+.solarLegend span+span i{border-top:2px dashed #9eb6cf}
+.solarClocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:.45rem}
+.solarClocks>div{display:grid;gap:.15rem;padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:#0b1020;font-size:.85rem;color:var(--muted)}
+.solarClocks output,.solarFacts dd{font:500 .9rem/1.5 var(--mono);font-variant-numeric:tabular-nums;color:#c1eaff}
+.solarClocks>div:first-child output,.solarClocks>div:last-child output{color:#ffe4a3}
+.solarPlayback button{padding:.32rem .65rem;font-size:.9rem}
+.solarFacts{margin:1rem 0 .65rem}
+.solarFacts>div{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.2rem .65rem;padding:.42rem 0;border-bottom:1px solid var(--line)}
+.solarFacts dd{margin:0}
+.solarNote{font-size:.875rem;margin-bottom:.4rem}
 .spacetime a{color:#c8b7ff;text-decoration:underline;text-underline-offset:.2em}
 .spacetimeNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem;margin-top:1.15rem;align-items:start}
 .spacetimeNotes details{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:.85rem 1rem}

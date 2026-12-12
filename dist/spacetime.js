@@ -11,12 +11,19 @@
   const view = {...initialView};
   const camera = find("spacetimeCamera");
   const toggle = find("spacetimeViewToggle");
+  const solarComparison = find("solarComparison");
+  const solarSettings = find("solarSettings");
+  const solarPause = find("solarPause");
+  const solarInputs = [find("solarRayPass"),find("solarNearRadius")];
+  const solarTimes = [find("solarNearTime"),find("solarFarTime"),find("solarClockGap")];
+  let elapsed = 0, solarModel, playbackTimer, lastFrame;
+  let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   let flat = false, coneSlice = false, drag;
   const modes = {
     curvature: {
       title: "How mass shapes spacetime",
-      description: "Drag to look around the Sun and Earth. Change the Sun’s mass or Earth’s distance. Turn on Flat grid to compare the two shapes from the same angle.",
-      caption: "The grid represents two spatial directions. Its exaggerated dips illustrate curvature. Up and down on this picture are a drawing aid. Time and the third spatial direction are omitted. Body sizes and distances are illustrated.",
+      description: "Follow the gold ray past the Sun and compare the two clocks. Bring the ray or the near clock closer to see how the same solar gravity affects them. The far clock is at the selected Earth distance.",
+      caption: "Drag to look around the grid. The dips and light bend are exaggerated, and positions are illustrated. Clock faces step by half a simulated hour. Use the millisecond readout to see their tiny difference.",
       source: "https://einstein.stanford.edu/SPACETIME/spacetime2",
       controls: [["Sun’s mass",0,2,.05,1,"solar masses"],["Earth’s distance",.5,2,.05,1,"AU"]]
     },
@@ -162,6 +169,42 @@
     label("Along the cable", 303, 55, violet);
     label("Around the cable", 176, 275, blue);
   }
+  function clockText(time) {
+    const whole = Math.floor(time);
+    const day = Math.floor(whole/86400);
+    const face = [Math.floor(whole/3600)%24,Math.floor(whole/60)%60,whole%60];
+    return day+" d "+face.map(value => String(value).padStart(2,"0")).join(":");
+  }
+  function paintSolar() {
+    const [mass,distance] = selections.curvature;
+    const [impact,near] = solarInputs.map(input => input.valueAsNumber);
+    const gap = elapsed*solarModel.lagRate;
+    const nearElapsed = elapsed-gap;
+    drawCurvatureScene(ctx,line,label,view,mass,distance,flat,{impact,near,elapsed,nearElapsed});
+    const readings = [clockText(nearElapsed),clockText(elapsed),(gap*1000).toFixed(3)+" ms"];
+    solarTimes.forEach((node,i) => {
+      if (node.textContent !== readings[i]) node.textContent = readings[i];
+    });
+  }
+  function advanceSolar() {
+    const now = performance.now();
+    elapsed += Math.min(now-lastFrame,100)*21.6;
+    lastFrame = now;
+    paintSolar();
+  }
+  function updateSolarPlayback() {
+    solarPause.textContent = playing ? "Pause" : "Play";
+    const bounds = section.querySelector(".spacetimeGrid").getBoundingClientRect();
+    if (playing && active === "curvature" && !document.hidden && bounds.top<innerHeight && bounds.bottom>0) {
+      if (playbackTimer === undefined) {
+        lastFrame = performance.now();
+        playbackTimer = setInterval(advanceSolar,45);
+      }
+    } else {
+      clearInterval(playbackTimer);
+      playbackTimer = undefined;
+    }
+  }
   function render() {
     const [a,b] = selections[active], mode = modes[active];
     for (let i=0; i<mode.controls.length; i++) {
@@ -180,11 +223,18 @@
     glow.addColorStop(0,"#171c3a"); glow.addColorStop(1,"#090c19");
     ctx.fillStyle = glow; ctx.fillRect(0,0,520,310);
     if (active === "curvature") {
-      const gravity = 1.32712440018e20*a/(149597870700*b)**2;
-      readout = gravity.toFixed(5) + " m/s² toward the Sun";
-      detail = flat ? "The flat grid is a visual reference. The readout still uses your selected mass and distance." :
-        "In the weak-field model, twice the mass gives twice the acceleration. Twice the distance gives one quarter. The grid’s depth illustrates the idea without measuring the acceleration.";
-      drawCurvatureScene(ctx,line,label,view,a,b,flat);
+      const [impact,near] = solarInputs.map(input => input.valueAsNumber);
+      solarModel = solarRelativity(a,b,near,impact);
+      readout = solarModel.gravity.toFixed(5) + " m/s² toward the Sun at Earth’s distance";
+      detail = flat ? "The flat grid is a visual reference. The light and clocks still use the selected solar mass." :
+        "The closer clock ticks more slowly, and the light ray turns toward the Sun. The two readouts quantify these effects.";
+      find("solarRayPassValue").textContent = impact.toFixed(2) + " R☉";
+      find("solarNearRadiusValue").textContent = near.toFixed(2) + " AU";
+      solarInputs[0].setAttribute("aria-valuetext",impact+" solar radii");
+      solarInputs[1].setAttribute("aria-valuetext",near+" astronomical units");
+      find("solarDeflection").textContent = solarModel.deflection.toFixed(3) + " arcsec";
+      find("solarDailyLag").textContent = (86400000*solarModel.lagRate).toFixed(3) + " ms";
+      paintSolar();
     } else if (active === "light") {
       const distance = Math.abs(a), time = Math.abs(b);
       if (!distance && !time) {
@@ -224,6 +274,7 @@
   function select(key) {
     active = key;
     const mode = modes[key];
+    solarComparison.hidden = solarSettings.hidden = key !== "curvature";
     for (const button of section.querySelectorAll("[data-spacetime-mode]")) button.setAttribute("aria-pressed", String(button.dataset.spacetimeMode===key));
     find("spacetimeExperiment").textContent = mode.title;
     find("spacetimeDescription").textContent = mode.description;
@@ -239,6 +290,7 @@
     });
     updateCamera();
     render();
+    updateSolarPlayback();
   }
   function updateCamera() {
     const slice = active === "light" && coneSlice;
@@ -276,8 +328,25 @@
   });
   inputs.forEach((input,i) => input.addEventListener("input", () => {
     selections[active][i] = input.valueAsNumber;
+    if (active === "curvature") elapsed = 0;
     render();
   }));
+  solarInputs.forEach(input => input.addEventListener("input", () => {
+    if (input === solarInputs[1]) elapsed = 0;
+    render();
+  }));
+  solarPause.addEventListener("click", () => {
+    playing = !playing;
+    updateSolarPlayback();
+  });
+  find("solarRestart").addEventListener("click", () => {
+    elapsed = 0;
+    lastFrame = performance.now();
+    render();
+  });
+  window.addEventListener("scroll", updateSolarPlayback, {passive:true});
+  window.addEventListener("resize", updateSolarPlayback);
+  document.addEventListener("visibilitychange", updateSolarPlayback);
   new ResizeObserver(render).observe(canvas);
   window.addEventListener("load", render, {once:true});
   select(active);

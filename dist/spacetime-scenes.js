@@ -10,7 +10,58 @@ function spacetimeProjection(yaw, tilt, scale, center) {
   };
 }
 
-function drawCurvatureScene(ctx, line, label, view, mass, distance, flat) {
+function solarRelativity(mass, farAU, nearAU, rayPass) {
+  const mu = 1.32712440018e20*mass, au = 149597870700, lightSpeed = 299792458;
+  const rs = 2*mu/lightSpeed**2;
+  const nearRadius = au*nearAU, farRadius = au*farAU;
+  const nearRate = Math.sqrt(1-rs/nearRadius), farRate = Math.sqrt(1-rs/farRadius);
+  // Rationalized difference avoids loss of precision when both rates are near one.
+  const lagRate = rs*(1/nearRadius-1/farRadius)/((farRate+nearRate)*farRate);
+  return {
+    gravity:mu/farRadius**2,
+    deflection:2*rs/(rayPass*695700000)*648000/Math.PI,
+    lagRate
+  };
+}
+
+function drawSolarRay(ctx, line, project, sun, mass, impact, reportedTime) {
+  const start = -5.3, end = 4.85, span = end-start;
+  const xCenter = sun[0], closest = sun[1]+1.65+(impact-1)*.18;
+  const smooth = x => Math.hypot(x-xCenter,.9)+x-xCenter;
+  const curve = x => project(x,.15,closest-.28*mass/impact*(smooth(x)-smooth(start)));
+  line(project(start,.15,closest),project(end,.15,closest),"#9eb6cfa0",true);
+  ctx.beginPath();
+  for(let i=0;i<=80;i++){
+    const [x,y] = curve(start+span*i/80);
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle="#ffe4a3";
+  ctx.lineWidth=1.9;
+  ctx.stroke();
+  const [x,y] = curve(start+span*(reportedTime/86400%1));
+  const pulse = ctx.createRadialGradient(x,y,0,x,y,11);
+  pulse.addColorStop(0,"#fff4c1");pulse.addColorStop(.35,"#ffe294d9");pulse.addColorStop(1,"#ffe4a300");
+  ctx.fillStyle=pulse;ctx.fillRect(x-11,y-11,22,22);
+}
+
+function drawSolarClock(ctx, line, label, point, offset, name, color, elapsed) {
+  const [anchorX,anchorY] = point;
+  const x = Math.min(474,Math.max(46,anchorX+offset[0]));
+  const y = Math.min(263,Math.max(33,anchorY+offset[1]));
+  line([anchorX,anchorY],[x,y],color);
+  ctx.beginPath();ctx.arc(x,y,13,0,2*Math.PI);
+  ctx.fillStyle="#0d182a";ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle=color;ctx.stroke();
+  for(let i=0;i<4;i++){
+    const angle=i*Math.PI/2;
+    line([x+9*Math.sin(angle),y-9*Math.cos(angle)],[x+11*Math.sin(angle),y-11*Math.cos(angle)],color);
+  }
+  const tick=2*Math.PI*(Math.floor(elapsed/1800)%48)/48;
+  line([x,y],[x+8*Math.sin(tick),y-8*Math.cos(tick)],color);
+  label(name,x,y+32,color,"center");
+}
+
+function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, comparison) {
   const project = spacetimeProjection(view.yaw,view.tilt,47,[260,160]);
   const sun = [1.65,-.55], earth = [-.42-1.42*distance,.6];
   const controls = [
@@ -46,6 +97,7 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat) {
   for(let i=-18;i<=18;i++){
     trace(i*.37,true);trace(i*.37,false);
   }
+  drawSolarRay(ctx,line,project,sun,mass,comparison.impact,comparison.elapsed);
   const lightSide=project(sun[0],0,sun[1])[0]>project(earth[0],0,earth[1])[0] ? .84 : -.84;
   for(const body of controls.filter(b=>b.radius)){
     const [x,z]=body.position;
@@ -67,6 +119,9 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat) {
     line([textX,textY+5],[cx,cy-r-4],body.name==="Sun" ? "#ffd08399" : "#82ddff99");
     label(body.caption,textX,textY,body.name==="Sun" ? "#ffe2a7" : "#b3eeff","center");
   }
+  const nx=sun[0]+.7+comparison.near*4, nz=sun[1]+1.08+comparison.near*2;
+  drawSolarClock(ctx,line,label,project(nx,surface(nx,nz),nz),[25,29],"Near clock","#ffe4a3",comparison.nearElapsed);
+  drawSolarClock(ctx,line,label,project(earth[0],surface(...earth),earth[1]),[-43,32],"Far clock","#bdedff",comparison.elapsed);
 }
 
 function drawLightConeScene(ctx, line, dot, label, view, position, time) {
