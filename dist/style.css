@@ -51,6 +51,32 @@ h1{font:400 clamp(3.3rem,7vw,7.5rem)/.94 Georgia,serif;letter-spacing:-.067em;ma
 .stops button{background:#141626;color:#d7d4ee;padding:.65rem .45rem;font-size:.875rem}
 .stops button[aria-current]{border-color:var(--accent);color:white;background:#362754}
 .scale,.lab{padding:clamp(2.6rem,7vw,6rem) max(5vw,1.25rem);border-top:1px solid var(--line)}
+.spacetime{padding:clamp(2.6rem,7vw,6rem) max(5vw,1.25rem);border-top:1px solid var(--line);background:radial-gradient(ellipse at 15% 15%,#141630,var(--bg) 56%)}
+.spacetime h2{font:400 clamp(2.3rem,4.6vw,4.1rem)/1.06 Georgia,serif;margin:.55rem 0 .8rem}
+.spacetimeIntro{max-width:68ch;color:var(--muted)}
+.spacetimeIntro strong{color:var(--ink)}
+.spacetimeModes{display:flex;gap:.55rem;flex-wrap:wrap;margin:1.6rem 0 .85rem}
+.spacetimeModes button[aria-pressed="true"]{border-color:var(--accent);background:#392d60}
+.spacetimeGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:1rem}
+.spacetimeFigure,.spacetimeControls{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.spacetimeFigure canvas{width:100%;height:auto;aspect-ratio:52/31;display:block}
+.spacetimeFigure figcaption{padding:.9rem 1.15rem;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
+.spacetimeControls{padding:clamp(1rem,2vw,1.5rem)}
+.spacetimeControls h3{margin:0 0 .55rem;font-size:1.35rem;line-height:1.2}
+.spacetimeControls p,.spacetimeNotes p{color:var(--muted)}
+.spacetimeSetting{display:grid;grid-template-columns:1fr auto;gap:.35rem .6rem;margin-top:1.25rem}
+.spacetimeSetting[hidden]{display:none}
+.spacetimeSetting output{color:#decfff;font:500 .9rem/1.7 var(--mono);text-align:right}
+.spacetimeSetting input{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent);min-height:1.4rem}
+.spacetimeResult{margin:1.3rem 0 .65rem;padding:.85rem 1rem;border-left:2px solid var(--accent);background:#af9aff0c}
+.spacetimeResult strong{display:block;color:#e1d7ff;margin-bottom:.25rem}
+.spacetime a{color:#c8b7ff;text-decoration:underline;text-underline-offset:.2em}
+.spacetimeNotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem;margin-top:1.15rem;align-items:start}
+.spacetimeNotes details{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:.85rem 1rem}
+.spacetimeNotes summary{cursor:pointer;font-weight:600}
+.spacetimeNotes p{margin-top:.65rem;max-width:64ch}
+@media(max-width:840px){.spacetimeGrid{grid-template-columns:1fr}}
+@media(max-width:620px){.spacetimeNotes{grid-template-columns:1fr}.spacetimeModes button{font-size:.9rem}.top nav{flex-wrap:wrap;row-gap:.25rem}}
 .scale{display:grid;grid-template-columns:minmax(220px,1fr) 1.5fr;gap:2rem;align-items:center;background:#10111d}
 .scale h2,.lab h2,dialog h2{font:400 clamp(2rem,4vw,3.5rem)/1.12 Georgia,serif;margin:.55rem 0 .7rem}
 .scale p,.lab p,dialog p{color:var(--muted);max-width:58ch}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore astronomy in 3D, compare cosmic distances and experiment with orbital mechanics.">
+  <meta name="description" content="Explore astronomy in 3D, compare cosmic distances, and experiment with orbits and spacetime.">
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
@@ -15,12 +15,13 @@
   <script src="supernova.js" defer></script>
   <script src="deep-relief.js" defer></script>
   <script src="orbit-lab.js" defer></script>
+  <script src="spacetime.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
   <header class="top">
     <a href="#" class="wordmark" aria-label="COSMOS home"><span aria-hidden="true">✳</span> COSMOS</a>
-    <nav aria-label="Sections"><a href="#explore">Explore</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a></nav>
+    <nav aria-label="Sections"><a href="#explore">Explore</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a></nav>
     <button id="methodButton" class="outline">Model &amp; sources</button>
   </header>
   <main>
@@ -222,6 +223,69 @@
         </div>
       </div>
       <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. Launch speed is set relative to circular speed at your chosen mass and distance. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
+    </section>
+    <section id="spacetime" class="spacetime" aria-labelledby="spacetimeTitle">
+      <div class="eyebrow">SPACETIME LAB</div>
+      <h2 id="spacetimeTitle">Where and when</h2>
+      <p class="spacetimeIntro">Three coordinates tell you where something happens. Time tells you when. Together they locate an <strong>event</strong> in four-dimensional spacetime. Put those dimensions to work by sending a light signal, comparing clocks, and shrinking a hidden direction.</p>
+      <div class="spacetimeModes" role="group" aria-label="Select an experiment">
+        <button type="button" data-spacetime-mode="light" aria-pressed="true">Light &amp; causality</button>
+        <button type="button" data-spacetime-mode="motion" aria-pressed="false">Motion &amp; clocks</button>
+        <button type="button" data-spacetime-mode="gravity" aria-pressed="false">Gravity &amp; clocks</button>
+        <button type="button" data-spacetime-mode="extra" aria-pressed="false">Extra dimensions</button>
+      </div>
+      <div class="spacetimeGrid">
+        <figure class="spacetimeFigure">
+          <canvas id="spacetimePlot" role="img" aria-label="Diagram of events and light in spacetime"></canvas>
+          <figcaption id="spacetimeCaption"></figcaption>
+        </figure>
+        <div class="spacetimeControls">
+          <h3 id="spacetimeExperiment"></h3>
+          <p id="spacetimeDescription"></p>
+          <div class="spacetimeSetting">
+            <label for="spacetimeInput"></label><output id="spacetimeValue" for="spacetimeInput"></output>
+            <input id="spacetimeInput" type="range">
+          </div>
+          <div class="spacetimeSetting" id="spacetimeSecondSetting">
+            <label for="spacetimeSecond"></label><output id="spacetimeSecondValue" for="spacetimeSecond"></output>
+            <input id="spacetimeSecond" type="range">
+          </div>
+          <div class="spacetimeResult">
+            <strong id="spacetimeReadout"></strong>
+            <p id="spacetimeDetail"></p>
+          </div>
+          <a id="spacetimeSource"></a>
+        </div>
+      </div>
+      <div class="spacetimeNotes">
+        <details>
+          <summary>How do four dimensions describe one event?</summary>
+          <p>To describe a flash aboard a ship, give its position along three independent directions, usually named x, y and z, and a time t. A series of such events traces the ship’s worldline. Observers in relative motion can disagree on how far apart events are, how much coordinate time separates them, and whether distant events are simultaneous. They agree on the local speed of light and on which events can stand in a cause-and-effect relationship.</p>
+          <p><a href="https://www.einstein-online.info/en/relativity_space_time/">The relativity of space and time</a></p>
+        </details>
+        <details>
+          <summary>Why do orbits, light and gravity belong together?</summary>
+          <p>Mass and energy curve spacetime. An orbiting spacecraft in free fall follows the straightest possible path through that curved geometry. Its path through space can still be an ellipse. Light also follows the local geometry, so a galaxy can deflect light from another galaxy behind it and produce arcs or multiple images. Gravitational waves are traveling changes in spacetime geometry that stretch and squeeze distances as they pass.</p>
+          <p><a href="#laboratory">Try the Newtonian Orbit Lab</a></p>
+        </details>
+        <details>
+          <summary>What does a black hole do to time and light?</summary>
+          <p>A person falling through the horizon of a sufficiently large black hole crosses it in finite time on their own clock. To a distant observer, signals from just before the crossing arrive increasingly delayed, redshifted, and faint. Once inside the horizon, even a future-directed light signal cannot escape. Tidal forces come from differences in gravity across your body. How strong they are at the horizon depends on the black hole’s mass.</p>
+        </details>
+        <details>
+          <summary>How is looking across space like looking back in time?</summary>
+          <p>Light takes about 8 minutes and 19 seconds to reach Earth from the Sun across 1 AU. We see the Sun as it was when that light left. On cosmological scales, space expands while light travels. The age of the light, the distance when it was emitted, and the distance measured today describe different things.</p>
+        </details>
+        <details>
+          <summary>Why does time seem to flow in one direction?</summary>
+          <p>Relativity describes how much time a clock records along its path. The thermodynamic arrow concerns why familiar processes have a preferred direction. Ice melts into warmer water because there are vastly more microscopic arrangements for the mixed state. In an isolated macroscopic system, entropy overwhelmingly tends to increase. This statistical tendency helps explain why we see records of the past.</p>
+        </details>
+        <details>
+          <summary>Can we measure different clock rates on Earth?</summary>
+          <p>Yes. Clocks at higher elevation record slightly more time than clocks lower down when both are held still relative to Earth’s surface. NIST has measured the gravitational frequency shift across a height difference of about one millimetre using an optical atomic clock.</p>
+          <p><a href="https://www.nist.gov/physics/nists-quantum-research-highlights">NIST’s atomic clock measurements</a></p>
+        </details>
+      </div>
     </section>
   </main>
   <footer><a href="#explore" class="wordmark"><span aria-hidden="true">✳</span> COSMOS</a><span>An interactive guide to our place in space</span></footer>
