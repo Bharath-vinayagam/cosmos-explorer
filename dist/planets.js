@@ -22,7 +22,7 @@ function loadPlanetMap(name, file) {
   const image = new Image();
   image.onload = () => {
     const map = document.createElement("canvas");
-    map.width = Math.min(name==="Enceladus" ? 2048 : 1024, image.naturalWidth);
+    map.width = Math.min(["Earth","Clouds","Night","Enceladus"].includes(name) ? 2048 : 1024, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
@@ -32,6 +32,7 @@ function loadPlanetMap(name, file) {
 }
 
 for (const planet of planetCatalog) loadPlanetMap(planet.name,planet.map ?? planet.name.toLowerCase());
+loadPlanetMap("Night","earth_nightmap");
 loadPlanetMap("Clouds","earth_clouds");
 loadPlanetMap("Sun","sun");
 loadPlanetMap("Moon","moon");
@@ -107,7 +108,7 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
     sphereBuffers.set(id,{canvas,scratch,pixels:scratch.createImageData(resolution,resolution),key:""});
   }
   const sprite=sphereBuffers.get(id);
-  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds].join("/");
+  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds,planetMaps.has("Night")].join("/");
   if(key!==sprite.key){
     const geometry=normals(resolution);
     const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));

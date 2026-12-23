@@ -1,0 +1,179 @@
+:root{--bg:#030711;--panel:#0a1322;--ink:#f6faff;--muted:#abbcd2;--accent:#8fcaff;--line:#adccff30;--edge:5.4vw}
+body{font-family:"Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}
+.top{position:absolute;inset:0 0 auto;z-index:6;height:clamp(66px,11svh,102px);padding:0 var(--edge);border:0;background:linear-gradient(#01040b99,transparent);flex-wrap:nowrap}
+body:has(.inspecting) .top{display:none}
+.wordmark,.actions,.top button,.journeyActions{display:flex;align-items:center}
+.wordmark{gap:12px;font-size:19px;letter-spacing:.29em;font-weight:600}
+.top nav{position:absolute;left:50%;transform:translateX(-50%);gap:3vw;color:#c5d0e1;font-size:15px}
+.top nav a{padding:12px 0;white-space:nowrap}
+.top nav a:first-child{color:white;border-bottom:1px solid #94ceff}
+.actions{gap:18px}
+.top button{background:none;border:0;padding:8px;gap:10px;font-size:14px}
+#menuBtn{padding-right:0}
+#audioBtn[aria-pressed=true],.top button:hover,#menu a:hover{color:var(--accent)}
+#menu,.planetFacts,dialog{background:#07101ee8;backdrop-filter:blur(24px);box-shadow:0 18px 55px #0006;border:1px solid var(--line);border-radius:20px}
+#menu{position:absolute;right:var(--edge);top:90%;padding:12px;width:225px}
+#menu>*{display:block;width:100%;text-align:left;padding:10px;font-size:15px}
+.explore{background:#02050c}
+.explore .story,#explore[data-chapter="5"] .story{position:absolute;left:var(--edge);width:38%;top:46%;transform:translateY(-50%);padding:0;margin:0;background:none;z-index:2;text-shadow:0 2px 18px #020511}
+.eyebrow{font:600 12px/1.4 "Segoe UI",sans-serif;letter-spacing:.22em;color:#92ccff;text-transform:uppercase}
+.story .eyebrow{display:flex;align-items:center;gap:16px}
+.story .eyebrow:before{content:"";width:40px;height:1px;background:var(--accent)}
+.story h1,#explore[data-chapter="5"] h1{font:500 min(6.2vw,10vh)/1.02 "Segoe UI",Arial,sans-serif;margin:20px 0;max-width:10ch;letter-spacing:-.056em;text-wrap:balance}
+#explore[data-chapter="0"] h1{font-size:min(7.7vw,12svh);line-height:.99;max-width:8.8ch;font-weight:500}
+.story p{font-size:clamp(16px,1.32vw,21px);line-height:1.6;color:#c4d1e2;max-width:37ch}
+.measure{border-color:var(--accent);margin:20px 0}
+[data-chapter="0"] .measure,.routeHead>div,.hint,#mode{display:none}
+[data-chapter="0"] .journeyActions{margin-top:clamp(22px,4svh,44px)}
+.journeyActions{gap:10px;flex-wrap:wrap}
+button,.outline{background-color:#0c1729c9;border-radius:12px}
+.journeyActions button,.sceneTools button,.flightBar button,#fold{border-radius:50px;font-size:15px;padding:13px 21px;margin:0;white-space:nowrap}
+.journeyActions .primary{background:#f4f9ff;color:#051226;font-weight:600;display:flex;align-items:center;gap:22px;padding:14px 24px;box-shadow:0 0 28px #80c4ff2b;transition:background .22s,transform .22s}
+.primary:after{content:"";width:18px;height:16px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 18' fill='none' stroke='%23051226' stroke-width='1.8'%3E%3Cpath d='M0 9h20M12 1l8 8-8 8'/%3E%3C/svg%3E")}
+.primary:hover{background:#beddff;transform:translateY(-2px)}
+.scrollCue{margin-top:22px;letter-spacing:.03em;font-size:13px}
+#explore:not([data-chapter="0"]) .scrollCue{display:none}
+.sceneTools{top:auto;left:auto;bottom:17%;right:var(--edge);gap:9px;align-items:center}
+.sceneTools button{padding:9px 14px;font-size:13px}
+#pause,#reset{font-size:0;height:40px;width:40px;padding:0;display:grid;place-items:center;background:#050c187a}
+#pause:before{content:"";width:5px;height:13px;border-inline:2px solid currentColor}
+#pause[aria-pressed=true]:before{width:0;height:0;border:7px solid transparent;border-left:11px solid white;transform:translateX(5px)}
+#reset:before{content:"↺";font:22px Arial}
+.route{position:absolute;inset:auto var(--edge) 3.8% var(--edge);padding:0;margin:0;background:none;border:0;width:auto;transform:none}
+.routeHead{position:absolute;bottom:calc(13svh - 1px);margin:0;gap:15px;align-items:baseline}
+#zoomScale{font:500 16px/1.3 var(--mono);color:#eef7ff}
+#lightReadout{color:#afc3db;font-size:13px}
+.zoomTrack{position:absolute;top:15px;left:0;right:0;height:1px;background:#829bb168}
+#zoomFill{background:#99d5ff;box-shadow:0 0 14px #729eff}
+.stops{display:flex;justify-content:space-between;gap:0}
+.stops button,.stops button[aria-current]{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;background:none;border:none;padding:0;font-size:14px;color:#abbcd1;letter-spacing:.015em}
+.stops button:first-child{align-items:flex-start}
+.stops button:last-child{align-items:flex-end}
+.stops button:before{content:"";width:9px;height:9px;border-radius:100%;background:#90a7c2;margin:11px 0 10px;box-shadow:0 0 0 5px #061020}
+.stops button[aria-current],.stops button:hover{color:white}
+.stops button[aria-current]:before,.stops button:hover:before{background:#fff;box-shadow:0 0 0 6px #102134,0 0 0 7px #a3dfff,0 0 21px 6px #53baff91}
+#fold{display:none;position:absolute;bottom:16px;right:var(--edge);z-index:4;padding:7px 16px}
+.inspecting #fold{display:block}
+.folded .planetFacts{display:none}
+.scale h2,.lab h2,.spacetime h2,dialog h2,.planetFacts h2{font-family:"Segoe UI",Arial,sans-serif;font-weight:500;letter-spacing:-.04em}
+.scale,.lab,.spacetime{padding-inline:var(--edge);background:radial-gradient(ellipse at 80% 0%,#0b2039,transparent 65%)}
+.lab button[aria-pressed=true],.spacetime button[aria-pressed=true],.lensModes button[aria-pressed=true]{background:#173855;border-color:#88caff}
+input{accent-color:#8aceff}
+.planetFacts{scrollbar-width:thin;scrollbar-color:#52749a transparent}
+@media(max-width:960px){
+ .top nav{display:none}.journeyActions button,.journeyActions .primary,#browsePlanets{font-size:14px;padding:11px 14px;gap:10px}
+}
+@media(max-height:680px){
+ .story h1,#explore[data-chapter="5"] h1{font-size:min(5vw,8svh);margin:10px 0}
+ .measure{margin:12px 0}.story p{font-size:15px}.route{bottom:2%}.routeHead{bottom:12svh}
+ .stops button,.stops button[aria-current]{gap:4px}
+ .scrollCue{display:none}
+}
+@media(max-width:750px) and (min-aspect-ratio:100/93),(max-height:510px){
+ .top{height:48px}.wordmark{font-size:14px}.wordmark svg{width:30px}
+ .story .measure,.story p,.scrollCue,.routeHead{display:none}
+ .story .eyebrow{font-size:9px;letter-spacing:.12em}
+ .explore .story,#explore[data-chapter="5"] .story{width:45%;top:45%}
+ .story h1,#explore[data-chapter="5"] h1{font-size:min(7vw,11svh)}
+ .sceneTools{bottom:16%}.sceneTools button{padding:4px 9px}
+ .stops button,.stops button[aria-current]{font-size:11px}
+ .journeyActions button,.journeyActions .primary,#browsePlanets{font-size:12px;padding:8px 11px}
+ #flightHelp{display:none}
+}
+@media(max-width:750px) and (max-aspect-ratio:100/93){
+ .top{height:8svh;min-height:46px}.wordmark{font-size:15px;gap:8px}.wordmark svg{width:33px}
+ .actions{gap:6px}.actions button{min-height:44px}.actions span{font-size:12px}
+ .explore .story,#explore[data-chapter="5"] .story{width:89.2%;top:48%;transform:none;text-align:center}
+ .story .eyebrow{justify-content:center;font-size:10px;letter-spacing:.17em}
+ .story .eyebrow:before,.scrollCue{display:none}
+ .story h1,#explore[data-chapter="5"] h1,#explore[data-chapter="0"] h1{font-size:min(8.3vw,5.5svh);max-width:none;margin:1.2svh auto}
+ #explore[data-chapter="0"] h1{font-size:min(10vw,6.7svh)}
+ .story p{font-size:clamp(13px,1.85svh,17px);line-height:1.38;margin:auto;max-width:43ch}
+ .measure{display:none}
+ .journeyActions,[data-chapter="0"] .journeyActions{margin-top:2svh;justify-content:center;gap:7px}
+ .journeyActions button,.journeyActions .primary,#browsePlanets{font-size:14px;padding:11px 16px}
+ .sceneTools{bottom:auto;top:9%;right:4%;flex-direction:column;gap:6px}
+ .sceneTools button{font-size:11px;padding:7px}
+ #pause,#reset{width:36px;height:36px}
+ .route{bottom:2svh}
+ .routeHead{position:relative;bottom:auto;justify-content:center;gap:10px;margin-bottom:.5svh}
+ #zoomScale,#lightReadout{font-size:12px}
+ .stops{display:grid;grid-template-columns:repeat(6,1fr);margin-inline:-3vw}
+ .stops button,.stops button[aria-current],.stops button:first-child,.stops button:last-child{font-size:11px;gap:1px;line-height:1.2;align-items:center}
+ .zoomTrack{top:auto;bottom:42px;left:5%;right:5%}
+ .stops button{min-height:57px}
+ #flightHelp{display:none}
+ .inspecting #fold{bottom:45%;right:12px;font-size:12px}
+ .folded #fold{bottom:20px}
+ .flightBar button{padding:8px;font-size:13px}
+ .planetFacts{max-width:100%}
+}
+@media(max-width:750px) and (max-height:710px) and (max-aspect-ratio:100/93){
+ .story p{font-size:13px}.story .eyebrow{display:none}
+ .journeyActions button,.journeyActions .primary,#browsePlanets{font-size:12px;padding:9px 11px}
+ .routeHead{display:none}
+}
+@media(max-width:370px){.actions span{display:none}.stops button,.stops button[aria-current]{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.away:not(:has(.inspecting)) .top{position:fixed;inset:10px var(--edge) auto auto;height:auto;padding:0;background:none}
+.away .top nav,.away .wordmark{display:none}
+.away .actions{gap:0;border-radius:30px;background:#02081299;backdrop-filter:blur(10px);padding:0 12px}
+.away #menu{top:110%;right:0}
+.away #menuBtn{padding-right:4px}
+.away #audioBtn span{display:none}
+.away .sceneTools{bottom:17%}
+.galaxyGuide h2{font-family:"Segoe UI",Arial,sans-serif;letter-spacing:-.045em;font-weight:500}
+.galaxyGuide{background:radial-gradient(ellipse at 72% 40%,#112541,#060c16 75%);padding-inline:var(--edge)}
+.travelLab{min-width:0;padding:20px 0}
+.travelLab select{font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px;color:#c6e3ff;max-width:100%}
+.beam{height:2px;margin:0 10px 25px;background:linear-gradient(90deg,#5382ad,#ffce76);position:relative}
+.beam:before,.beam:after,#pulse{position:absolute;content:"";border-radius:100%;width:14px;height:14px;background:#639ce2;top:50%;transform:translate(-50%,-50%)}
+.beam:after{left:100%;background:#ffdb9c}
+#pulse{width:9px;height:9px;z-index:1;background:white;box-shadow:0 0 9px 4px #fcd788}
+.beamControls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#tripLegend{margin-top:14px;font-size:14px;color:var(--muted)}
+#sendLight{border-radius:24px;background:#173454}
+#tripTime{font-variant-numeric:tabular-nums;color:#c6e3ff}
+.routeHead{pointer-events:none}
+@media(max-width:750px) and (max-aspect-ratio:100/93){
+ .away .sceneTools{top:auto;bottom:17%;flex-direction:row;right:var(--edge)}
+ .away .actions{margin-right:-7px}
+ .route .zoomTrack{bottom:41px}
+ .stops button,.stops button[aria-current]{min-height:57px;overflow-wrap:anywhere}
+ .explore .story,#explore[data-chapter="5"] .story{top:50%}
+ .away .sceneTools{top:10%;bottom:auto}
+ .away .sceneTools button:not(#pause):not(#reset){position:absolute;top:44px;right:0;white-space:nowrap}
+ .travelLab{padding-block:6px}
+}
+@media(max-height:510px) and (min-aspect-ratio:100/93){
+ .away .sceneTools{bottom:16%}
+ .top nav,.sceneTools #reset{display:none}
+ .planetFacts{max-height:calc(100% - 114px);top:56px;bottom:auto;right:2%;left:auto;width:39%;transform:none}
+ .flightBar{top:6px;left:2%;right:2%}
+ .flightBar button,#fold{font-size:12px;padding:6px 12px}
+ .inspecting #fold{bottom:6px}
+ #menu{max-height:73svh;overflow:auto}
+}
+@media(max-width:480px){.travelLab .ruler{margin-inline:13px}#ticks span{font-size:10px}}
+body.away.inLabs .top{position:absolute;top:0}
+@media(max-width:750px) and (max-aspect-ratio:100/93){
+ .away .sceneTools{top:9%;left:var(--edge);right:auto;flex-direction:row}
+ .away .sceneTools button:not(#pause):not(#reset){position:static}
+ .away .sceneTools{top:12px}
+ .away .sceneTools button{min-height:36px}
+ .away #menuBtn,.away #audioBtn{min-height:40px}
+ .route .stops button{font-size:clamp(9px,2.8vw,12px)}
+ .route .zoomTrack{bottom:auto;top:calc(100% - 42px)}
+}
+@media(min-width:751px) and (max-height:560px){
+ .story .measure,.story p{display:none}
+}
+@media(max-width:750px) and (min-height:580px) and (max-height:710px) and (max-aspect-ratio:100/93){
+ .routeHead{display:flex}
+}
+#planetDetails .planetFacts #planetName{font-family:"Segoe UI",Arial,sans-serif;letter-spacing:-.035em}
+body.away.inLabs .top:has(#audioBtn[aria-pressed="true"]){position:fixed;top:6px}
+body.away.inLabs .top:has(#audioBtn[aria-pressed="true"]) #menuBtn{display:none}
+.labBack{float:right;margin:0 0 12px 12px;font-size:13px;color:#b6d9ff}
+@media(max-width:420px){.labBack{font-size:12px}}
