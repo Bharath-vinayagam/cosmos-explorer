@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="cinema.css">
   <script src="cinema.js" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script src="worlds.js" defer></script>
   <script src="planets.js" defer></script>
   <script src="destinations.js" defer></script>
   <script src="galaxies.js" defer></script>
@@ -137,6 +138,7 @@
             <div class="lightEnds"><span id="lightOrigin"></span><span>Earth today</span></div>
           </figure>
           <p class="planetNote" id="planetNote"></p>
+          <button id="survey" type="button" aria-pressed="false" hidden>Highlight reconstructed terrain</button>
           <section id="stellarActivity" class="stellarActivity" aria-label="Proxima Centauri flare demonstration" hidden>
             <h3>Stellar activity</h3>
             <p>Proxima can brighten suddenly during a flare. The surface and outburst are illustrated. <a href="https://science.nasa.gov/asset/hubble/proxima-centauri/">NASA on Proxima</a></p>

@@ -22,11 +22,13 @@ function loadPlanetMap(name, file) {
   const image = new Image();
   image.onload = () => {
     const map = document.createElement("canvas");
-    map.width = Math.min(["Earth","Clouds","Night","Enceladus"].includes(name) ? 2048 : 1024, image.naturalWidth);
+    map.width = Math.min(["Earth","Clouds","Night","Enceladus","Saturn","Uranus","Neptune","Titania","Triton"].includes(name) ? 2048 : 1024, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
-    planetMaps.set(name,context.getImageData(0,0,map.width,map.height));
+    const pixels=context.getImageData(0,0,map.width,map.height);
+    if(name==="Titania"||name==="Triton")completeTerrain(name,pixels);
+    planetMaps.set(name,pixels);
   };
   image.src = "2k_" + file + ".jpg";
 }
@@ -108,7 +110,7 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
     sphereBuffers.set(id,{canvas,scratch,pixels:scratch.createImageData(resolution,resolution),key:""});
   }
   const sprite=sphereBuffers.get(id);
-  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds,planetMaps.has("Night")].join("/");
+  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds,showSurvey,planetMaps.has("Night")].join("/");
   if(key!==sprite.key){
     const geometry=normals(resolution);
     const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));
@@ -126,7 +128,7 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
       for(let channel=0;channel<3;channel++){
         const base=source ? source.data[index+channel] : fallback[channel];
-        const reflectance=name==="Enceladus" ? Math.min(250,base*1.38) : base;
+        const reflectance=showSurvey&&coverage.has(name)&&coverage.get(name)[index/4]<35?[25,119,197][channel]:name==="Enceladus" ? Math.min(250,base*1.38) : base;
         sprite.pixels.data[p+channel]=(reflectance+(238-reflectance)*cloud)*sunlight+rim*[22,65,134][channel]+haze*[77,139,210][channel];
       }
       sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);

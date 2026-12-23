@@ -29,10 +29,10 @@ const deepSky = [
     note:"Proxima Centauri is the closest star to the Sun.",source:"https://science.nasa.gov/exoplanet-catalog/proxima-centauri-b/"},
   {name:"Sirius", kind:"Binary star system", type:"star", chapter:3, xyz:[.47,.45,.23], color:"#cee8ff",
     facts:[["Distance from Earth","About 8.6 light-years"],["Constellation","Canis Major"],["Companion","Sirius B, a white dwarf"]],
-    note:"Sirius is the brightest star in Earth’s night sky.",source:"https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/"},
+    note:"The small blue-white point is Sirius B. Its size, separation and motion are exaggerated. The stellar surfaces are illustrated.",source:"https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/"},
   {name:"Pleiades", kind:"Open star cluster", type:"cluster", chapter:3, xyz:[.6,-.51,.04], color:"#a8bfff",
     facts:[["Distance from Earth","About 445 light-years"],["Constellation","Taurus"],["Catalog name","Messier 45"]],
-    note:"The brightest members give the cluster its nickname, the Seven Sisters.",source:"https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-45/"},
+    note:"The brightest members give the cluster its nickname, the Seven Sisters. The blue dust and star positions are illustrated.",source:"https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-45/"},
   {name:"Orion Nebula", kind:"Star-forming nebula", type:"nebula", chapter:3, xyz:[-.2,.36,-.65], color:"#ef9ec5",
     facts:[["Distance from Earth","About 1,500 light-years"],["Constellation","Orion"],["Catalog name","Messier 42"]],
     note:"Gas and dust surround a stellar nursery lit by young stars.",source:"https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-42/"},
@@ -53,7 +53,7 @@ for (const name of ["Io","Europa","Ganymede","Callisto"]) {
   destinationVisuals[name] = ["Surface map","https://maps.jpl.nasa.gov/tmaps/jupiter.html","JPL Solar System Simulator"];
 }
 for (const [name,planet] of [["Titania","uranus"],["Triton","neptune"]]) {
-  destinationVisuals[name] = ["Voyager surface map","https://maps.jpl.nasa.gov/tmaps/"+planet+".html","Caltech / JPL / USGS · incomplete coverage"];
+  destinationVisuals[name] = ["Voyager surface map","https://maps.jpl.nasa.gov/tmaps/"+planet+".html","Caltech / JPL / USGS · Voyager coverage is incomplete. Unmapped terrain is illustrated."];
 }
 for (const name of ["Phobos","Deimos","Io","Europa","Ganymede","Callisto","Enceladus","Titania","Triton"]) {
   loadPlanetMap(name,name.toLowerCase());

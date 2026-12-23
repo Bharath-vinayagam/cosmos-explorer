@@ -177,3 +177,8 @@ body.away.inLabs .top:has(#audioBtn[aria-pressed="true"]){position:fixed;top:6px
 body.away.inLabs .top:has(#audioBtn[aria-pressed="true"]) #menuBtn{display:none}
 .labBack{float:right;margin:0 0 12px 12px;font-size:13px;color:#b6d9ff}
 @media(max-width:420px){.labBack{font-size:12px}}
+html:has(.explore.inspecting){overflow:hidden;overscroll-behavior:none}
+.inspecting #scene{touch-action:none}
+#survey{font-size:14px;margin:10px 0}
+#survey[aria-pressed=true]{background:#115388}
+.planetFacts{touch-action:pan-y}

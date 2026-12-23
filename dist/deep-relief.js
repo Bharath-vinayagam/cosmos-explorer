@@ -39,9 +39,20 @@ function reliefProgram(gl) {
     }
   `;
   const fragment=`
-    precision mediump float;
+    precision highp float;
     varying vec2 framePoint;
     uniform sampler2D image;
+    uniform sampler2D turbulence;
+    float gas(vec3 p){
+      vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      vec2 q=i.xy+vec2(39.,11.)*i.z+f.xy+.5;
+      return mix(texture2D(turbulence,q/256.).r,texture2D(turbulence,(q+vec2(39.,11.))/256.).r,f.z);
+    }
+    float filaments(vec3 p){
+      float coarse=gas(p);
+      vec3 w=p+coarse*.76;
+      return .42*coarse+.29*gas(w*2.17)+.17*gas(w*4.54)+.12*gas(w*10.1);
+    }
     uniform vec2 shape;
     uniform vec2 cameraCos;
     uniform vec2 cameraSin;
@@ -57,54 +68,52 @@ function reliefProgram(gl) {
       return vec2(.5)+point/shape*vec2(.5,-.5);
     }
 
-    float softEdge(vec2 uv) {
-      vec2 edge=abs(uv-.5)*2.0;
-      return (1.0-smoothstep(.66,1.0,max(edge.x,edge.y)))*
-        (1.0-smoothstep(.78,1.40,length(edge)));
-    }
-
-    void main() {
-      vec3 glow=vec3(0.0);
-      float reveal=1.0;
-      // Survey colour supplies the filaments. Multiple soft density lobes
-      // give foreground dust and deeper gas separate motion under perspective.
-      for (int i=0; i<30; i++) {
-        float depth=1.34-(float(i)+.5)*(.0893);
-        vec3 p=intoCloud(vec3(framePoint*(1.0-depth*perspective),depth));
-        float fadeZ=1.0-smoothstep(.48,.91,abs(p.z));
-        vec2 uv=textureAt(p.xy);
-        float taper=softEdge(uv);
-        if (taper*fadeZ<.004) continue;
-
-        vec3 rgb=texture2D(image,uv).rgb;
-        float energy=dot(rgb,vec3(.21,.72,.07));
-        float ridge=.10*sin(4.6*p.x+3.2*p.y)+.06*cos(6.6*p.y-2.9*p.x);
-        float different=clamp((rgb.r-rgb.b)*1.85+.5,0.0,1.0);
-        float fore=(p.z-.24-ridge)*9.2;
-        float back=(p.z+.31-ridge*.7)*8.6;
-        float middle=(p.z+.03+ridge)*12.0;
-        float width=exp(-fore*fore)*mix(.10,1.52,different)
-          +exp(-back*back)*mix(1.39,.10,different)+.65*exp(-middle*middle)+.105*fadeZ;
-        float density=smoothstep(.015,.25,energy)*taper*fadeZ*width;
-        float alpha=min(.44,density*.40);
-        vec3 emission=pow(rgb,vec3(.78))*mix(vec3(.89,.95,1.11),vec3(1.13,.97,.88),different);
-        glow+=reveal*alpha*emission;
-        reveal*=1.0-alpha;
-        if(reveal<.016) break;
+    // Integrate colour and extinction in a bounded 3D cloud. The survey
+    // supplies colour, with off-axis density reconstructed illustratively.
+    void main(){
+      vec3 light=vec3(0.);
+      float transmission=1.;
+      float jitter=.37+.26*fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+      for(int i=0;i<54;i++){
+        float z=1.22-(float(i)+jitter)*.0452;
+        vec3 p=intoCloud(vec3(framePoint*(1.-perspective*z),z));
+        float d=length(p*vec3(1.,1.04,1.15));
+        if(d>1.06)continue;
+        vec3 side=texture2D(image,.5+p.zy*vec2(.46,-.44)).rgb;
+        vec3 top=texture2D(image,.5+p.xz*vec2(.42,.43)).rgb;
+        vec2 coord=.5+p.xy*vec2(.46,-.46)/mix(vec2(1.),shape,.35);
+        coord+=p.z*(side.rb-top.bg)*.15;
+        vec3 front=texture2D(image,coord).rgb;
+        float field=side.g*.55+top.r*.45;
+        float cloud=filaments(p*5.4);
+        float envelope=1.-smoothstep(.32,1.,d+.72*(.52-cloud)+.42*(.37-field));
+        float ridge=.34*(front.r-front.b)+.37*(field-.43);
+        float layer=exp(-21.*(p.z-ridge)*(p.z-ridge));
+        vec3 pigment=mix(front,mix(side,top,.47),.67*(1.-layer));
+        float local=dot(pigment,vec3(.25,.62,.13));
+        float density=envelope*(.023+.34*layer+.21*field)*(.1+1.1*local);
+        float wisps=smoothstep(.39,.72,cloud);
+        float alpha=clamp(density*(.14+2.9*wisps),0.,.82);
+        vec3 emission=pow(pigment,vec3(1.15))*(.51+field*.65+.38*layer+.70*wisps);
+        light+=transmission*alpha*emission;
+        transmission*=1.-alpha;
+        if(transmission<.015)break;
       }
-      // Preserve the high-frequency telescope detail without giving the cloud
-      // a solid surface. Choose a depth per ray and fade the detail at its edges.
-      vec3 center=intoCloud(vec3(framePoint,0.0));
-      vec3 direction=intoCloud(vec3(-framePoint*perspective,1.0));
-      vec2 centerUv=textureAt(center.xy-center.z*direction.xy/direction.z);
-      vec3 pigment=texture2D(image,centerUv).rgb;
-      float detailDepth=clamp((pigment.r-pigment.b)*.53,-.22,.24);
-      vec2 detailUv=textureAt(center.xy+(detailDepth-center.z)*direction.xy/direction.z);
-      vec3 detail=texture2D(image,detailUv).rgb;
-      float detailAlpha=.77*softEdge(detailUv)*smoothstep(.012,.19,dot(detail,vec3(.21,.72,.07)));
-      glow=mix(glow,pow(detail,vec3(.86)),detailAlpha);
-      float opacity=1.0-reveal*(1.0-detailAlpha);
-      gl_FragColor=vec4(glow/max(.0001,opacity),opacity);
+      // Resolve narrow filaments on the dominant cloud ridges. Weight
+      // projections continuously so a grazing view never divides by zero.
+      vec3 ray=intoCloud(vec3(-framePoint*perspective,1.));
+      vec3 origin=intoCloud(vec3(framePoint,0.));
+      vec3 weights=pow(abs(ray),vec3(4.));
+      vec3 coord=origin/max(abs(ray),vec3(.08))*sign(ray);
+      vec3 px=origin-ray*coord.x,py=origin-ray*coord.y,pz=origin-ray*coord.z;
+      vec3 detail=texture2D(image,.5+px.zy*vec2(.46,-.44)).rgb*weights.x
+        +texture2D(image,.5+py.xz*vec2(.42,.43)).rgb*weights.y
+        +texture2D(image,.5+pz.xy*vec2(.46,-.46)/mix(vec2(1.),shape,.35)).rgb*weights.z;
+      detail/=dot(weights,vec3(1.));
+      float opacity=1.-transmission;
+      light=mix(light,detail*opacity*1.18,.46*opacity);
+      light*=.93+.55*(filaments(origin*14.)-.39);
+      gl_FragColor=vec4(light/max(.001,opacity),opacity);
     }
   `;
   const program=gl.createProgram();
@@ -121,7 +130,7 @@ function reliefProgram(gl) {
 
 function initReliefSurface() {
   const canvas=document.createElement("canvas");
-  canvas.width=canvas.height=480;
+  canvas.width=canvas.height=640;
   const gl=canvas.getContext("webgl",{alpha:true,antialias:false,depth:false,premultipliedAlpha:false,preserveDrawingBuffer:true});
   if(!gl) return {gl:null};
   const program=reliefProgram(gl);
@@ -137,6 +146,13 @@ function initReliefSurface() {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  const seed=random(6701);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>seed()*256));
+  gl.uniform1i(gl.getUniformLocation(program,"turbulence"),1);
+  gl.activeTexture(gl.TEXTURE0);
   gl.viewport(0,0,canvas.width,canvas.height);
   gl.clearColor(0,0,0,0);
   return {canvas,gl,map:null,last:"",
@@ -149,8 +165,9 @@ function drawNebulaStars(x,y,scale,yaw,pitch,near) {
   const cos=Math.cos(yaw),sin=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   for(const [a,b,c,d] of stars.slice(0,92)){
     const wx=(a-.5)*2.35,wy=(b-.5)*1.8,wz=(c-.5)*2.8;
-    if((wz>0)!==near) continue;
+
     const vx=wx*cos+wz*sin,z=wz*cos-wx*sin;
+    if((z*cp+wy*sp>0)!==near)continue;
     const vy=wy*cp-z*sp,k=1/(1-(z*cp+wy*sp)*.18);
     const sx=x+vx*scale*k,sy=y-vy*scale*k;
     if(near && d>.96) glow(sx,sy,5.1*k,"#becbff4e");
@@ -177,8 +194,8 @@ function drawDeepRelief(object,x,y,r,turn,tilt,zoom=1) {
   if(!map?.image.complete || !map.image.naturalWidth) return false;
   reliefSurface??=initReliefSurface();
   const {gl,canvas}=reliefSurface;
-  const yaw=Math.sin(turn*TAU)*.65, pitch=Math.max(-.53,Math.min(.53,tilt*.63));
-  const span=r*2.82;
+  const yaw=turn*TAU, pitch=tilt;
+  const span=r*2.64;
   drawNebulaStars(x,y,r,yaw,pitch,false);
   if(!gl || gl.isContextLost()){
     const cloud=softNebula(map),width=span*.79,height=width*cloud.height/cloud.width;
@@ -198,6 +215,8 @@ function drawDeepRelief(object,x,y,r,turn,tilt,zoom=1) {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,map.image);
       reliefSurface.map=map;reliefSurface.last="";
     }
+    const size=Math.min(768,Math.max(320,Math.ceil(span*devicePixelRatio/128)*128));
+    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);reliefSurface.last="";}
     const key=yaw.toFixed(3)+"/"+pitch.toFixed(3)+"/"+zoom.toFixed(2);
     if(key!==reliefSurface.last){
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -223,6 +242,22 @@ function drawResolvedCluster(object,x,y,r,turn,tilt) {
     return [x+vx*r*scale,y+vy*r*scale,scale,d,i%23===0];
   });
   glow(x,y,r*1.18,object.color+"25");
+  sky.save();sky.globalCompositeOperation="lighter";
+  let cloudSeed=253;
+  for(const [a,b,depth,,primary] of points){
+    if(!primary)continue;
+    const rand=random(cloudSeed++);
+    sky.save();sky.translate(a,b);sky.rotate(roll*.34+tilt*.25-.68);
+    for(let i=0;i<49;i++){
+      const f=rand()-.5,spread=r*depth;
+      sky.save();sky.translate(f*.54*spread,(rand()-.5)*spread*.34);
+      sky.scale(1,.12+.46*rand());
+      glow(0,0,spread*(.12+.26*rand()),i%3?"#2766de0e":"#4787ff0a");
+      sky.restore();
+    }
+    sky.restore();
+  }
+  sky.restore();
   for(const [a,b,depth,brightness,primary] of points){
     const radius=(primary?2.4:.28+brightness*1.02)*depth;
     if(primary) glow(a,b,radius*8.5,object.color+"82");

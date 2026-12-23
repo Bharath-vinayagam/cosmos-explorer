@@ -262,7 +262,9 @@ function updateJourney() {
   const nearest = Math.round(rawPosition);
   // Browsers can round a chapter's scroll target to a device pixel.
   const snapped = Math.abs(rawPosition-nearest) * travel / lastStop < 1 ? nearest : rawPosition;
-  const position = Math.min(lastStop, Math.max(0, snapped));
+  // Keep focus changes inside the inspection panel from scrolling the journey.
+  const position = flight ? flight.chapter : Math.min(lastStop, Math.max(0, snapped));
+  if(flight && Math.abs(snapped-position)>.001)scrollToStop(position,true);
   if (position === journeyPosition) return position;
   journeyPosition = position;
   if (Math.round(position) !== stop) select(Math.round(position));
@@ -320,6 +322,7 @@ function showPlanet(planet) {
     flight=newFlight(planet,origins,trigger);
     if(!planet.type) inspectedPlanet=planet;
   }
+  scrollToStop(stop,true);
   presentFlight();
   if(document.activeElement!==planetPicker) scene.focus({preventScroll:true});
 }
@@ -366,6 +369,12 @@ function presentFlight() {
     $([ "planetDiameter","planetDistance","planetPeriod" ][index]).textContent=value;
   });
   $("planetNote").textContent=planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
+  const partial=["Titania","Triton"].includes(planet.name);
+  if(showSurvey)surveyToggle();
+  $("survey").hidden=!partial;
+  $("survey").onclick=surveyToggle;
+  if(partial)$("planetNote").textContent+=" Terrain outside Voyager coverage is an illustration.";
+  if(["Saturn","Uranus","Neptune","Titan"].includes(planet.name))$("planetNote").textContent+=" Cloud motion and shading are illustrated.";
   const observation=loadRelief(planet.name);
   $("observationCredit").hidden=!observation;
   if(observation){
@@ -422,6 +431,7 @@ function finishFlight(restoreFocus=false) {
     scene.focus({preventScroll:true});
     return;
   }
+  if(showSurvey)surveyToggle();
   const trigger=flight?.trigger;
   flight=null;
   stage.classList.remove("inspecting");
@@ -535,7 +545,7 @@ function landmarkMarkers(items,x,y,r,rotation,latitude) {
 function drawCompanionOrbits(family,x,y,radius,zoom,latitude,view,w,h) {
   const ringed=view.planet.name==="Saturn";
   const near=radius*(ringed?2.25:1.2);
-  const outer=Math.max(near+12,Math.min(w*.285,h*.41)*Math.sqrt(zoom));
+  const outer=Math.max(near+12,Math.min(w*(w>750?.224:.35),h*.41)*Math.sqrt(zoom));
   const opening=Math.max(.20,Math.min(.60,.32+latitude*.27));
   const orbitSize=object=>object.distance ?? 6371+object.altitude;
   const ordered=[...family].sort((a,b)=>orbitSize(a)-orbitSize(b));
@@ -606,12 +616,7 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     }
   }
   if(type==="star"){
-    const radius=r*.70;
-    makeStellarSurface(name);
-    glow(x,y,radius*2.06,color+"50");
-    glow(x,y,radius*1.31,color+"69");
-    drawPlanetSphere(sky,name,x,y,radius,rotation,[0,-.22,.98],{resolution:310,slot,latitude,emissive:true});
-    if(name==="Proxima Centauri") drawStellarFlare(x,y,radius);
+    renderStar(object,x,y,r,rotation,latitude);
     return;
   }
   if(type==="blackhole"){
@@ -640,6 +645,7 @@ function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
     }
     return;
   }
+  if(slot==="flyby" && world(object,x,y,r,rotation,latitude))return;
   if(name==="Titan" && slot==="flyby") glow(x,y,r*1.065,"#b1cfff80");
   drawPlanetSphere(sky,name,x,y,r,rotation,light,{
     latitude,slot,resolution:slot==="marker"?48:320,...options,
@@ -693,7 +699,7 @@ function drawFocus(view,w,h,interactive) {
   const mobile=w<=750 && (h>510 || h>w*.93);
   const origin=view.origins.get(planet) ?? {x:w*.67,y:h*.44,radius:9,light:[-.48,-.36,.8]};
   const t=progress*progress*(3-2*progress);
-  const x=origin.x+(w*(folded?.5:mobile?.50:.39)-origin.x)*t;
+  const x=origin.x+(w*(folded?.5:mobile?.50:.34)-origin.x)*t;
   const y=origin.y+(h*(folded?.5:mobile?.29:.47)-origin.y)*t-Math.sin(Math.PI*t)*Math.min(40,h*.07);
   const isGalaxy=planet.type==="galaxy";
   const family=(isGalaxy?galaxyLandmarks:companions).filter(object=>object.center===name);
@@ -704,7 +710,7 @@ function drawFocus(view,w,h,interactive) {
     ? Math.min(w*(mobile?.195:.13),h*.21)
     : Math.min(w*(mobile?.36:.23),h*(mobile?.205:.36));
   const radius=origin.radius*(radiusLimit*(folded?Math.min(1.35,w*.42/radiusLimit,h*.36/radiusLimit):1)*zoom/origin.radius)**t;
-  const portraitLight=[-.48,-.36,.8];
+  const portraitLight=[-.64,-.42,.64];
   const light=origin.light.map((value,i)=>value+(portraitLight[i]-value)*t);
   sky.fillStyle=`rgba(5,8,17,${.86*t})`;
   sky.fillRect(0,0,w,h);
@@ -827,7 +833,7 @@ function rotateCamera(dx,dy) {
   if(flight){
     if(!flight.leaving){
       flight.longitude-=dx*.0025;
-      flight.latitude=Math.max(-1.3,Math.min(1.3,flight.latitude+dy*.007));
+      flight.latitude=Math.max(-1.54,Math.min(1.54,flight.latitude+dy*.007));
     }
   } else {
     yaw+=dx*.007;
@@ -854,6 +860,7 @@ function frame(now){
   const dt=Math.min(.035,elapsed);
   previous=now;
   if(!paused && !flight)sceneTime+=dt;
+  if(!paused && flight)worldTime+=dt;
   if(!paused && flight && !flight.parent && !flight.leaving) companionTime+=dt;
   const position = updateJourney();
   if(flight) moveFlight(Math.min(.18,elapsed));
