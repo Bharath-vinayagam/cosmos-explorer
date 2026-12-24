@@ -182,3 +182,36 @@ html:has(.explore.inspecting){overflow:hidden;overscroll-behavior:none}
 #survey{font-size:14px;margin:10px 0}
 #survey[aria-pressed=true]{background:#115388}
 .planetFacts{touch-action:pan-y}
+#explore{height:730svh}
+#mapZoom{display:flex;gap:6px;pointer-events:auto}
+#mapZoom .outline{font-size:19px;line-height:1;width:39px;height:39px;padding:0}
+#stretchPanel{margin:14px 0;padding:10px;border:1px solid var(--line);border-radius:12px}
+#stretchPanel input{width:100%}
+#stretchValue{float:right;color:var(--accent)}
+.stops{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:start}
+.route .stops button,.route .stops button[aria-current]{align-items:center;line-height:1.18;font-size:clamp(11px,1vw,15px)}
+.zoomTrack{left:5%;right:5%}
+.route .stops button:first-child,.route .stops button:last-child{align-items:center}
+@media(max-width:900px){
+ .route .stops{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .route .stops button{display:none}
+ .route .stops button.inRange{display:flex}
+ .route .zoomTrack{left:8%;right:8%}
+ .route .stops button,.route .stops button[aria-current]{font-size:clamp(10px,2.8vw,13px)}
+}
+@media(max-width:750px){
+ .away .sceneTools #mapZoom button{position:static;padding:0;width:33px;height:36px}
+ .away .sceneTools{gap:5px}
+ .story p{max-width:45ch}
+}
+@media(max-width:750px) and (max-aspect-ratio:100/93) and (max-height:720px){
+ .story p{font-size:12px}
+ .journeyActions button,.journeyActions .primary,#browsePlanets{padding:8px 11px;font-size:12px}
+}
+@media(max-width:370px){.route .stops button,.route .stops button[aria-current]{font-size:9px}}
+@media(min-width:751px){
+ .routeHead{bottom:12svh}
+ #explore[data-chapter="9"] h1{font-size:min(5.6vw,9svh)}
+}
+
+@media(min-width:751px) and (min-height:520px){#planetDetails .planetFacts{max-height:calc(100% - 10rem)}}

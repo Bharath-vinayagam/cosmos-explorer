@@ -135,6 +135,7 @@ function drawSupernova(w,h,view) {
   const {ejecta,gas,knots}=snParticles;
   glow(cx,cy,span*1.68,years<0?"#2838625d":"#67374840");
 
+  if(luminousBlast(cx,cy,span,view,model))return;
   for(const side of [-1,1]){
     snPath(project,.84,side*.46,side*.13,`rgba(145,169,250,${.25+ionized*.21})`);
   }

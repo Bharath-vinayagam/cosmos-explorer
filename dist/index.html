@@ -21,6 +21,7 @@
   <script src="orbit-lab.js" defer></script>
   <script src="spacetime-scenes.js" defer></script>
   <script src="spacetime.js" defer></script>
+  <script src="deep-space.js" defer></script>
   <script src="cosmos.js" defer></script>
 </head>
 <body>
@@ -127,6 +128,7 @@
             <a class="lensSource" href="https://science.nasa.gov/universe/black-holes/anatomy/">NASA · Anatomy of a black hole</a>
             </div>
           </section>
+          <div id="stretchPanel" hidden><label for="stretch">Relative scale <output id="stretchValue">1.00×</output></label><input type="range" id="stretch" step=".01" min=".28" max="1" value="1"></div>
           <dl id="objectFacts">
             <div><dt id="factLabel1"></dt><dd id="planetDiameter"></dd></div>
             <div><dt id="factLabel2"></dt><dd id="planetDistance"></dd></div>
@@ -167,6 +169,7 @@
         </div><span class="scrollCue" aria-hidden="true"><span></span>Scroll to zoom out</span>
       </div>
       <aside class="sceneTools" aria-label="View options">
+        <span id="mapZoom" hidden><button class="outline" id="mapMinus" aria-label="Zoom out of map">−</button><button class="outline" id="mapPlus" aria-label="Zoom into map">+</button></span>
         <span id="mode">Illustrated globe</span>
         <button id="pause" class="outline" aria-pressed="false">Pause motion</button>
         <button id="reset" class="outline">Reset view</button>
@@ -348,8 +351,10 @@
     <form method="dialog"><button class="outline close" aria-label="Close model and sources">Close</button></form>
     <h2>Model &amp; sources</h2>
     <p>The moving light marker compares travel times across the selected span in static space. The cosmic horizon uses present-day size, not a light travel time. Earth’s clouds, lighting, Moon placement and soundscape are artistic interpretations.</p>
-    <p>Scrolling blends six 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
+    <p>Scrolling blends ten 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
     <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
+    <p>Galaxy shapes, jets, cluster members and the cosmic web are illustrative. The microwave sky is a simulated pattern. The outer journey uses approximate reference sizes from <a href="https://imagine.gsfc.nasa.gov/features/cosmic/local_group_info.html">NASA</a> and <a href="https://science.nrao.edu/science/highlights/fy2014">NRAO</a>.</p>
+    <p>The enhanced Sagittarius A* view traces light in a non-spinning geometry. Disk brightness, Doppler shading, the photon ring and the tidal indicator are illustrative. The camera changes its field of view on approach. <a href="https://www.damtp.cam.ac.uk/user/tong/gr/grhtml/S1.html">Light paths in curved spacetime</a></p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <p>Lensed sky and Trace light use a hovering observer in a Schwarzschild spacetime. The model leaves out black hole rotation.</p>
     <p>In Fall in, a separate camera follows a radial geodesic from rest at infinity. The model computes its proper time and tidal stretching. The inside view ends before the classical singularity.</p>

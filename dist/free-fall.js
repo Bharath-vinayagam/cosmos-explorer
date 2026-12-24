@@ -93,6 +93,7 @@ function drawFreeFall(w,h,longitude,latitude) {
   const mobile=w<=750, x=w*(mobile?.50:.36), y=h*(mobile?.235:.42);
   const span=Math.min(w*(mobile?.405:.29),h*(mobile?.16:.32));
   const {shadow,tide}=fallSample(freeFall.position);
+  if(!tracedSky(x,y,span,longitude,latitude,true)){
   const dark=span*(.16+.63*Math.sqrt(shadow/180));
   const roll=.16+Math.sin(longitude*TAU)*.34;
   const arcTilt=Math.max(.22,Math.min(.68,.36+latitude*.32));
@@ -121,6 +122,7 @@ function drawFreeFall(w,h,longitude,latitude) {
   }
   sky.restore();
 
+  }
   const width=Math.min(w*(mobile?.83:.52),span*2.35);
   const left=x-width/2, top=Math.min(y+span*1.16,h*(mobile?.505:.77));
   label("Free-fall camera · Illustrative sky",left,top-16,"#dbd1ed");

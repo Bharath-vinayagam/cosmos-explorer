@@ -176,6 +176,7 @@ function drawRayDiagram(x,y,span) {
 }
 
 function drawLensedSky(x,y,span,longitude,latitude) {
+  if(tracedSky(x,y,span,longitude,latitude,false))return;
   const diameter=shadowDegrees(holeView.distance);
   const shadow=span*(.135+.63*Math.sqrt(diameter/360));
   const field=span*1.25;

@@ -10,6 +10,7 @@ const stages = [
   ["Solar System", "OUR PLANETARY SYSTEM", "All eight planets follow elliptical paths around the Sun. Outer planets travel farther and generally move more slowly, giving them much longer years.", "30.07 AU", "Neptune’s orbital semimajor axis", 30.07 * AU, "Compressed orbital distances"],
   ["Nearby Stars", "INTERSTELLAR SPACE", "Proxima Centauri is the nearest star to the Sun. Its light takes about 4.24 years to reach us. The surrounding stars here illustrate depth.", "4.24 light-years", "Sun to Proxima Centauri", 4.24 * LY, "Illustrated star field"],
   ["Milky Way", "OUR GALAXY", "Our Sun lies in a small spur of a barred spiral galaxy. Light would take about 100,000 years to cross the galaxy’s stellar disk.", "≈ 100,000 light-years", "Stellar disk diameter", 1e5 * LY, "Illustrated galaxy"],
+  ...largeStops.map(row=>row.map((value,i)=>i===5?value*LY:value)),
   ["Observable Universe", "THE COSMIC HORIZON", "Space expanded while the light was travelling. The observable universe spans about 92 billion light-years in today’s distance measure, with a radius of about 46 billion light-years.", "≈ 92 billion light-years", "Present-day observable diameter", 92e9 * LY, "Illustrated cosmic web"],
 ];
 const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
@@ -35,16 +36,6 @@ function random(seed) {
 }
 const rng = random(413);
 const stars = Array.from({length: 520}, () => [rng(),rng(),rng(),rng()]);
-const galaxy = Array.from({length: 3800}, (_,i) => {
-  const r = Math.pow(rng(),1.6), angle = (i%4)*TAU/4 + r*5 + (rng()-.5)*(.35 + .22*r);
-  return [Math.cos(angle)*r, (rng()-.5)*.09*(1-r), Math.sin(angle)*r, rng()];
-});
-const nodes=Array.from({length:185},()=>[rng()*1.6-.8,rng()*1.35-.675,rng()*1.6-.8]);
-const web=nodes.flatMap(a=>nodes.slice().sort((b,c)=>distance(a,b)-distance(a,c)).slice(1,4).flatMap(b=>
-  Array.from({length:11},()=>{
-    const t=rng(),spread=.026+.07*t*(1-t);
-    return [...a.map((v,i)=>v+(b[i]-v)*t+(rng()+rng()-1)*spread),rng()];
-  })));
 function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 function size(canvas, ctx) {
   const {width:w,height:h}=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio,2);
@@ -75,7 +66,8 @@ function line(points,color) {
 }
 function label(name,x,y,color="#e6e0f2") {
   sky.save();sky.font="12px system-ui";sky.fillStyle=color;sky.shadowBlur=5;sky.shadowColor="#000";
-  sky.fillText(name,Math.max(4,Math.min(x,scene.clientWidth-sky.measureText(name).width-5)),y);sky.restore();
+  const tx=Math.max(4,Math.min(x,scene.clientWidth-sky.measureText(name).width-5));
+  sky.lineWidth=3;sky.strokeStyle="#020512bc";sky.strokeText(name,tx,y);sky.fillText(name,tx,y);sky.restore();
   sky.font="12px system-ui";
 }
 function kepler(mean,e) {
@@ -145,19 +137,11 @@ function drawStage(index,cx,cy,s) {
     }
     return;
   }
-  glow(cx,cy,s*.9,index===4?"#d59b684b":"#785bf44c");
-  sky.save();sky.globalCompositeOperation="lighter";
-  if(index===4)glow(cx,cy,s*.32,"#ffd391ac");
-  let n=0;
-  for(const [a,b,c,d] of index===4?galaxy:web) {
-    const [x,y,k]=project(a,b,c,cx,cy,s,index===4?pitch+.24:pitch);
-    if(n++%7===0)mist(x,y,s*(index===4?.092:.051)*k);
-    dot(sky,x,y,(.25+d*1.04)*k,index===4?(d>.82?"#ffd9afac":"#aca2f28a"):(d>.86?"#fbd6ffcf":"#9774e58c"));
-  }
-  sky.restore();
-  if(index===4){
+  if(index>4){skyMap(index,cx,cy,s);return;}
+  spiral(0,cx,cy,s,yaw,pitch+.24);
+  if(stop===4){
     const [x,y]=project(.5,0,.18,cx,cy,s,pitch+.24);
-    dot(sky,x,y,4,"#fff0ab");label("Sun’s region",x+7,y-8);
+    dot(sky,x,y,3,"#fff0ab");if(Math.abs(x-cx)>s*.35)label("Sun’s region",x+6,y+16);
     if(flight?.planet!==deepSky[4]) drawDestinationMark(deepSky[4],cx,cy,stop===4);
     for(const object of nearbyGalaxies){
       if(flight?.planet===object) continue;
@@ -174,7 +158,7 @@ function drawSky(position) {
   if(w<1||h<1) return;
   const mobile=w<=750 && h>w*.93;
   const cx=w*(mobile?.5:.714),cy=h*(mobile?.291:.472);
-  const s=Math.min(w*(mobile?.396:.242),h*(mobile?.181:.35));
+  const s=Math.min(w*(mobile?.396:.242),h*(mobile?.181:.35))*(stop>=4?mapZoom:1);
   paintSpace(w,h,position);
   glow(cx,cy,Math.max(s*1.65,1),"#19407738");
   const depth = reduced.matches ? 1 : 1.15 - .03 * position;
@@ -209,26 +193,44 @@ function updateScaleMode(){
   toggleScale.textContent=linear?"Compress distances":"Linear AU scale";
   $("mode").textContent=stop===2&&linear?"Linear orbital distances":stages[stop][6];
 }
+let mapZoom=1;
+function zoomMap(factor){
+  mapZoom=Math.max(.65,Math.min(2.25,mapZoom*factor));
+  $("mapMinus").disabled=mapZoom<=.65;
+  $("mapPlus").disabled=mapZoom>=2.25;
+}
+$("mapPlus").onclick=()=>zoomMap(1.24);
+$("mapMinus").onclick=()=>zoomMap(1/1.24);
 function select(index) {
   if(flight && index!==flight.chapter) finishFlight();
   for(const button of markerButtons.values()) button.hidden=true;
-  stop=index;
+  stop=index;mapZoom=1;
   const [title,category,description,measure,labelText]=stages[stop];
   $("sceneTitle").textContent=title;$("category").textContent=category;$("description").textContent=description;
   $("measure").textContent=measure;$("measureLabel").textContent=labelText;
 
   journey.dataset.chapter = String(stop);
-  storyChapter(index);
+  storyChapter(index);zoomMap(1);$("mapZoom").hidden=index<4;
   toggleScale.hidden=stop!==2;updateScaleMode();
-  $("browsePlanets").hidden=stop<1 || stop>4;
+  $("browsePlanets").hidden=stop<1;
 
 
   Array.from($("stops").children).forEach((button,i)=>{
+    button.classList.toggle("inRange",Math.abs(i-Math.min(7,Math.max(2,stop)))<=2);
     if(i===stop) button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
   });
 }
 
+let focusedJourney=-1, focusUntil=0;
+stage.addEventListener("focusin",event=>{
+  if(!flight && event.target.closest(".sceneTools,#targetControls")){
+    focusedJourney=journeyPosition;
+    focusUntil=performance.now()+450;
+  }
+});
+for(const type of ["wheel","touchstart"]) window.addEventListener(type,()=>focusUntil=0,{passive:true});
 function scrollToStop(index,instant=false) {
+  if(!instant)focusUntil=0;
   const bounds = journey.getBoundingClientRect();
   const travel = bounds.height - stage.offsetHeight;
   window.scrollTo({
@@ -241,7 +243,7 @@ function formatSpan(km) {
   if (km < AU * .1) return scaleFormat.format(km) + " km";
   if (km < LY * .1) return scaleFormat.format(km / AU) + " AU";
   const years = km / LY;
-  if (years >= 1e9) return scaleFormat.format(years / 1e9) + " billion ly";
+  if (years >= 999999990) return scaleFormat.format(years / 1e9) + " billion ly";
   if (years >= 1e6) return scaleFormat.format(years / 1e6) + " million ly";
   return scaleFormat.format(years) + " ly";
 }
@@ -263,8 +265,9 @@ function updateJourney() {
   // Browsers can round a chapter's scroll target to a device pixel.
   const snapped = Math.abs(rawPosition-nearest) * travel / lastStop < 1 ? nearest : rawPosition;
   // Keep focus changes inside the inspection panel from scrolling the journey.
-  const position = flight ? flight.chapter : Math.min(lastStop, Math.max(0, snapped));
-  if(flight && Math.abs(snapped-position)>.001)scrollToStop(position,true);
+  const locked=!flight && performance.now()<focusUntil && focusedJourney>=0;
+  const position = flight ? flight.chapter : locked ? focusedJourney : Math.min(lastStop, Math.max(0, snapped));
+  if((locked||flight) && Math.abs(snapped-position)>.001)scrollToStop(position,true);
   if (position === journeyPosition) return position;
   journeyPosition = position;
   if (Math.round(position) !== stop) select(Math.round(position));
@@ -273,7 +276,8 @@ function updateJourney() {
   const span = formatSpan(10 ** logSpan);
   $("zoomScale").textContent = span;
   updateLight(10 ** logSpan,position);
-  $("zoomFill").style.transform = `scaleX(${position / lastStop})`;
+  const progress=innerWidth<=900?Math.min(1,Math.max(0,(position-Math.min(5,Math.max(0,stop-2)))/4)):position/lastStop;
+  $("zoomFill").style.transform = `scaleX(${progress})`;
 
 
   return position;
@@ -292,12 +296,12 @@ function pauseState() {
   $("pause").setAttribute("aria-pressed",String(paused));
 }
 $("pause").onclick=()=>{paused=!paused;pauseState();};
-$("reset").onclick=()=>{yaw=0;pitch=.65;sceneTime=0;};
+$("reset").onclick=()=>{yaw=0;pitch=.65;sceneTime=0;mapZoom=1;zoomMap(1);};
 $("next").onclick=()=>scrollToStop((stop+1)%stages.length);
 $("methodButton").onclick=()=>$("methods").showModal();
 
 const planetPicker = $("planetPicker");
-const chapterObjects = (chapter) => chapter>=3
+const chapterObjects = (chapter) => chapter===5?nearbyGalaxies:chapter>5?outerObjects.filter(o=>o.chapter===chapter):chapter>=3
   ? [...nearbyGalaxies,...deepSky].filter(object=>object.chapter===chapter)
   : chapter===1 ? [planetCatalog[2]] : planetCatalog;
 
@@ -308,7 +312,7 @@ function newFlight(planet,origins,trigger,parent=null) {
 }
 
 function showPlanet(planet) {
-  if(!planet || stop<1 || stop>4 || flight?.leaving) return;
+  if(!planet || stop<1 || flight?.leaving) return;
   const isCompanion=Boolean(planet.center);
   const trigger=flight?.trigger ?? document.activeElement;
   const origins=flight?.origins ?? new Map(planetTargets.map(target=>[target.planet,target]));
@@ -369,6 +373,11 @@ function presentFlight() {
     $([ "planetDiameter","planetDistance","planetPeriod" ][index]).textContent=value;
   });
   $("planetNote").textContent=planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
+  $("stretchPanel").hidden=planet.style!=="expansion";
+  $("stretch").oninput=()=>{
+    expansionScale=Number($("stretch").value);
+    $("stretchValue").textContent=expansionScale.toFixed(2)+"×";
+  };
   const partial=["Titania","Triton"].includes(planet.name);
   if(showSurvey)surveyToggle();
   $("survey").hidden=!partial;
@@ -479,7 +488,15 @@ function drawDestinationMark(object,x,y,interactive) {
     dot(sky,x,y,1.9,"white");
     sky.save();sky.translate(x,y);sky.scale(1,.06);glow(0,0,19,"#fffaffc0");sky.restore();
   }
-  const labelX=x+10,labelY=y-(object.type==="galaxy"?15:9),name=object.mapLabel ?? object.name;
+  const name=object.mapLabel ?? object.name;
+  sky.font="12px system-ui";
+  const width=sky.measureText(name).width;
+  const labelX=Math.max(5,Math.min(x+10,scene.clientWidth-width-8));
+  let labelY=y-(object.type==="galaxy"?15:9);
+  if(stop>=4){
+    for(let i=0;i<6&&planetTargets.some(t=>Math.abs(t.labelY-labelY)<17&&labelX<t.labelX+t.width+6&&labelX+width>t.labelX);i++)labelY+=18;
+    sky.fillStyle="#020713c9";sky.fillRect(labelX-3,labelY-12,width+7,16);
+  }
   label(name,labelX,labelY,object.color);
   if(interactive) planetTargets.push({
     planet:object,x,y,radius:object.type==="galaxy"?14:6,light:[-.48,-.36,.8],labelX,labelY,width:sky.measureText(name).width,
@@ -515,6 +532,10 @@ function galaxyScreenPoint(x,y,z,rotation,latitude,cx,cy,r) {
 
 function renderGalaxy(object,x,y,r,rotation,latitude,small=false) {
   // Use one camera transform for the disk and its selectable landmarks.
+  if(!small){
+    spiral({andromeda:1,triangulum:2,magellanic:3}[object.shape],x,y,r,rotation*TAU,Math.max(-1.35,Math.min(1.42,.62+latitude)));
+    return;
+  }
   const field=galaxyField(object.shape);
   glow(x,y,r*.92,object.color+"42");
   glow(x,y,r*(object.shape==="andromeda"?.44:.29),object.color+"81");
@@ -580,6 +601,8 @@ function drawDestinationModel(name,x,y,r,rotation,latitude) {
 
 function renderObject(object,x,y,r,rotation,light,latitude,slot,options={}) {
   const {type,name,color}=object;
+  if(type==="structure"){structure(object.style,x,y,r,rotation*TAU,latitude+.62);return;}
+  if(type==="nucleus"||name==="NGC 206"){spiral(type==="nucleus"?4:5,x,y,r,rotation*TAU,.62+latitude);return;}
   if(type==="galaxy"){
     renderGalaxy(object,x,y,r,rotation,latitude,slot==="marker");
     return;
@@ -739,7 +762,7 @@ function drawFocus(view,w,h,interactive) {
 }
 
 function hitPlanet(event) {
-  if(stop<1 || stop>4 || flight?.leaving) return null;
+  if(stop<1 || flight?.leaving) return null;
   const bounds=scene.getBoundingClientRect(), x=event.clientX-bounds.left, y=event.clientY-bounds.top;
   let hit=null, best=Infinity;
   for(const marker of flight ? companionTargets : planetTargets){
@@ -841,6 +864,7 @@ function rotateCamera(dx,dy) {
   }
 }
 scene.onkeydown=(event)=>{
+  if(!flight && stop>=4 && ["+","=","-","_"].includes(event.key)){event.preventDefault();zoomMap(["+","="].includes(event.key)?1.24:1/1.24);return;}
   if(flight && ["+","=","-","_"].includes(event.key)){
     event.preventDefault();
     zoomPlanet(["+","="].includes(event.key)?1.22:1/1.22);
@@ -880,3 +904,4 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 bindFreeFall();bindBlackHoleLab();bindSupernova();bindOrbitLab();updateJourney();pauseState();requestAnimationFrame(frame);
+if(location.hash==="#milky-way")scrollToStop(4,true);

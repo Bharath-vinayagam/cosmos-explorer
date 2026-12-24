@@ -126,11 +126,11 @@ function storyChapter(i){
     "Our Sun is one point in a vast spiral. Visit the black hole at its centre or fly on to another galaxy.",
     "Space has expanded as light travelled to us. The most distant regions we can see are now about 46 billion light-years away."
   ];
-  $("sceneTitle").textContent=titles[i];
-  $("description").textContent=words[i];
-  $("category").textContent=i?("0"+(i+1)+"  /  "+stages[i][1]):"A JOURNEY THROUGH SCALE";
-  $("next").textContent=["Begin journey","Solar System","Nearby Stars","Milky Way","Universe","Return to Earth"][i];
-  $("browsePlanets").textContent=["","Earth orbit","Planets","Stars & nebulae","Galaxies",""][i];
+  $("sceneTitle").textContent=i<5?titles[i]:stages[i][0];
+  $("description").textContent=i<5?words[i]:i===lastStop?"The observable universe spans about 92 billion light-years today. Explore its oldest visible light or stretch space between galaxies.":stages[i][2];
+  $("category").textContent=i?(String(i+1).padStart(2,"0")+"  /  "+stages[i][1]):"A JOURNEY THROUGH SCALE";
+  $("next").textContent=["Begin journey","Solar System","Nearby Stars","Milky Way","Local Group","Virgo Cluster","Laniakea","Cosmic Web","Universe","Return to Earth"][i];
+  $("browsePlanets").textContent=["","Earth orbit","Planets","Stars & nebulae","Galaxies","Galaxies","Explore M87","View flows","Explore web","Oldest light"][i];
   $("hint").textContent=i?"Drag to rotate":"Drag Earth to rotate";
   $("mode").title=stages[i][6];
   $("pause").title="Pause or resume motion";$("reset").title="Reset camera";
