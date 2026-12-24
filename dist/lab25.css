@@ -61,3 +61,88 @@
 #voyage #spacetime .guideNav25:has(+.guideNav25){margin-bottom:4px}
 #voyage #spacetime .guideNav25{display:inline-flex;margin-right:4px}
 #voyage #laboratory .guideNav25 button{padding-inline:10px}
+
+#observatory25{--a:#8fe7ff;background:radial-gradient(ellipse at 20% 20%,#132747,#030919);box-shadow:0 30px 120px #000a}
+#observatory25:is([data-chapter="3"],[data-chapter="7"],[data-chapter="9"]){--a:#ffd199}
+#observatory25:is([data-chapter="6"],[data-chapter="8"],[data-chapter="11"]){--a:#d4baff}
+#observatory25 header strong,#observatory25 #read25,#observatory25 #control25 output{color:var(--a)}
+#observatory25 #crumb26{font-weight:400;color:#c3d1e6;letter-spacing:0}
+#observatory25 button[aria-pressed=true]{background:var(--a);color:#061121}
+#observatory25 button:focus-visible,.atlas25 button:focus-visible{outline:2px solid white;outline-offset:2px}
+#observatory25 article{scrollbar-width:thin;scrollbar-color:#526482 transparent;overscroll-behavior:contain}
+#observatory25 h2{font-weight:580}
+#observatory25 #read25{display:block;padding:12px;background:#061529;border-left:2px solid var(--a);border-radius:0 10px 10px 0}
+#observatory25 .tools25{gap:4px}
+#observatory25 .tools25 button{min-width:42px;padding:9px}
+#status26{position:absolute;top:12px;left:16px;color:#c2dcf9;font:600 12px monospace;pointer-events:none;letter-spacing:.035em}
+#facts26:not(:empty){border-top:1px solid #fff2;padding:12px 0;color:#ffda99;font:14px/1.5 monospace}
+#views26{display:flex;flex-wrap:wrap;gap:5px}
+#sizes26{display:none}
+#observatory25 input{cursor:pointer;min-height:30px}
+#observatory25 summary{min-height:32px}
+#observatory25 details a{color:var(--a)}
+#voyage .laws26{display:grid;grid-template-columns:repeat(2,1fr)}
+#voyage .laws26 button:first-child{grid-column:span 2}
+#voyage .atlas25 [hidden]{display:none!important}
+#voyage .atlas25 button:disabled{opacity:.54}
+#energy26{padding:12px;border:1px solid #374360;background:#030b16;border-radius:16px;margin:12px 0;font-size:14px}
+#energy26 div{display:grid;grid-template-columns:72px 1fr 60px;align-items:center;min-height:32px}
+#energy26 span{height:6px;position:relative;background:linear-gradient(to right,#20324b 49%,white 50%,#20324b 51%);border-radius:6px}
+#energy26 i{display:block;position:absolute;height:100%;background:#90eaff}
+#energy26 div:nth-child(3) i{background:#ffcd86}
+#energy26 div:nth-child(4) i{background:#adffb9}
+#energy26 output{text-align:right;font:13px monospace}
+#energy26 small{display:block;color:#c1d3ef;line-height:1.45}
+#academy #index25 button[data-topic]:after{top:0;right:2px;opacity:.38;display:grid;place-items:center;background:none;box-shadow:none;font:54px system-ui;width:70px;height:100%}
+#academy #index25 button[data-topic]{padding-right:55px}
+#academy #index25 button.recent26{min-height:44px;color:#aceaff;grid-column:1/-1}
+#academy #index25 button.recent26:after{display:none}
+#academy .guideNav25{flex:1}
+#academy header .guideNav25 button{max-width:54%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#academy .tabs{scroll-snap-type:x proximity}
+#academy .tabs button{scroll-snap-align:start}
+@media(max-width:780px) and (orientation:portrait){
+ #observatory25 header{flex-wrap:nowrap;padding:5px 12px}
+ #observatory25 header strong{font-size:12px}
+ #observatory25 header button{flex-shrink:0}
+ #observatory25 #crumb26{display:block;margin-top:3px}
+ #observatory25 .layout25{grid-template-rows:53% minmax(0,1fr)}
+ #observatory25[data-scale="0"] .layout25{grid-template-rows:80% minmax(0,1fr)}
+ #observatory25[data-scale="2"] .layout25{grid-template-rows:31% minmax(0,1fr)}
+ #observatory25 #sizes26{display:flex;position:sticky;top:-1px;padding:6px 0;background:#0b182b;z-index:2;gap:5px;margin-bottom:10px}
+ #observatory25 #sizes26 button{flex:1;min-height:39px}
+ #observatory25 article{padding-top:0}
+ #observatory25 #modes25{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#547293 transparent;padding-bottom:5px}
+ #observatory25 #modes25 button{flex:none}
+ #observatory25 h2{font-size:22px;margin-bottom:10px}
+ #observatory25 #control25{margin:12px 0}
+ #observatory25 .tools25 button{padding:6px;min-height:40px;min-width:40px}
+ #observatory25 #read25{padding:8px}
+ #observatory25 .tools25{margin:4px 0}
+ #observatory25 .tools25 button:nth-child(5){font-size:12px}
+}
+@media(max-height:510px) and (orientation:landscape){#observatory25 .layout25{grid-template-columns:1.1fr 1fr;height:calc(96dvh - 58px)}#observatory25 article{padding:12px}#observatory25 h2{font-size:21px}#observatory25 #modes25{flex-wrap:nowrap;overflow:auto}#observatory25 #modes25 button{flex-shrink:0}#control25{margin:10px 0}}
+@media(prefers-reduced-motion:reduce){#observatory25 *,#academy *{transition:none!important;scroll-behavior:auto}}
+#academy #index25 button[data-topic="0"]:after{content:"↔";color:hsl(180 90% 77%)}
+#academy #index25 button[data-topic="1"]:after{content:"⚛";color:hsl(201 90% 77%)}
+#academy #index25 button[data-topic="2"]:after{content:"⌗";color:hsl(222 90% 77%)}
+#academy #index25 button[data-topic="3"]:after{content:"◎";color:hsl(243 90% 77%)}
+#academy #index25 button[data-topic="4"]:after{content:"≋";color:hsl(264 90% 77%)}
+#academy #index25 button[data-topic="5"]:after{content:"◴";color:hsl(285 90% 77%)}
+#academy #index25 button[data-topic="6"]:after{content:"◇";color:hsl(306 90% 77%)}
+#academy #index25 button[data-topic="7"]:after{content:"✷";color:hsl(327 90% 77%)}
+#academy #index25 button[data-topic="8"]:after{content:"꩜";color:hsl(348 90% 77%)}
+#academy #index25 button[data-topic="9"]:after{content:"◉";color:hsl(369 90% 77%)}
+#academy #index25 button[data-topic="10"]:after{content:"✧";color:hsl(390 90% 77%)}
+#academy #index25 button[data-topic="11"]:after{content:"?";color:hsl(411 90% 77%)}
+#observatory25.wide26 .layout25{grid-template-columns:1fr;grid-template-rows:100%}
+#observatory25.wide26 .layout25 article{display:none}
+#observatory25 #modes25{position:relative}
+#observatory25 #modes25 button{scroll-margin-inline:18px}
+#observatory25 .tools25 button{min-width:38px;padding-inline:8px}
+@media(max-width:400px){#observatory25 .tools25 button{min-width:35px;padding-inline:6px}}
+@media(max-width:349px){#observatory25 .tools25 button{min-width:30px;font-size:12px;padding-inline:4px}}
+#observatory25 .tools25 button:hover{color:#071322}
+#observatory25 .tools25 button:active{transform:scale(.98)}
+#observatory25 #status26{background:#050b1688;padding:4px;border-radius:5px}
+#observatory25 #read25{font-variant-numeric:tabular-nums}

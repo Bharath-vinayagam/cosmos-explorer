@@ -126,14 +126,14 @@ function rotateLab(dx,dy) {
 function bindOrbitLab() {
   labState={days:0,yaw:.34,pitch:.65,zoom:1,paused:reduced.matches,drag:null,lastReadout:-1};
   for(const id of ["lockSpeed","speed","labDistance","labMass","labTilt"]) $(id).oninput=setLabModel;
-  document.querySelectorAll("[data-speed]").forEach(button=>button.onclick=()=>{$("speed").value=button.dataset.speed;setLabModel();labState.paused=false;labPauseState();});
+  document.querySelectorAll("[data-speed]").forEach(button=>button.onclick=()=>{$("speed").value=button.dataset.speed;setLabModel();labPauseState();});
   $("labTime").oninput=()=>{
     labState.days=labState.model.duration*Number($("labTime").value)/1000;
     labState.paused=true;labPauseState();updateLabReadouts(labState.model.sample(labState.days));
   };
   $("labPause").onclick=()=>{
     if(labState.paused && labState.days>=labState.model.duration) labState.days=0;
-    labState.paused=!labState.paused;labPauseState();
+    labState.paused=!labState.paused;labPauseState();updateLabReadouts(labState.model.sample(labState.days));
   };
   $("replay").onclick=()=>{labState.days=0;labState.paused=false;labPauseState();};
   $("labTop").onclick=()=>{labState.pitch=Math.PI/2;labState.yaw=0;$("labTop").setAttribute("aria-pressed","true");};
@@ -217,7 +217,7 @@ function drawOrbitLab(dt,now) {
   const bg=graph.createRadialGradient(w*.5,h*.48,0,w*.5,h*.48,w*.76);bg.addColorStop(0,"#261b20");bg.addColorStop(.36,"#0a1426");bg.addColorStop(1,"#020510");graph.fillStyle=bg;graph.fillRect(0,0,w,h);
   for(const [x,y,b] of stars.slice(100,900)) dot(graph,x*w,y*h,.23+b*.8,"#a9b8ed60");
   const step=labMeasureStep(extent/labState.zoom), edge=Math.min(step*7,extent*2.8);
-  for(let i=-6;i<=6;i++){
+  if(!window.film26)for(let i=-6;i<=6;i++){
     const p=i*step;
     if(Math.abs(p)>edge) continue;
     labSegment(project([p,0,-edge]),project([p,0,edge]),i===0?"#7f93c755":"#60739827");
@@ -248,7 +248,7 @@ function drawOrbitLab(dt,now) {
     const a=project(model.sample((time+period)%period).point);
     labSegment(end,a,"rgba(119,219,255,"+(.9-j*.018)+")",2.6);end=a;
   }
-  if($("labVectors").checked){
+  if(!window.film26&&$("labVectors").checked){
     const tip=project(sample.point.map((value,i)=>value+sample.velocity[i]*extent*.015));
     labArrow(probe,tip,"#93ddff");
     labArrow(probe,center,"#ffaa84");
@@ -260,8 +260,8 @@ function drawOrbitLab(dt,now) {
   graph.fillStyle="#f9cd84";graph.fillRect(0,-2.2,4.8,4.4);graph.restore();}
 
   graph.font="12px system-ui";graph.fillStyle="#cad4ed";
-  graph.fillText("Grid · "+labUnits(step,3)+" AU per step",15,68);
-  if($("labVectors").checked){
+  if(!window.film26)graph.fillText("Grid · "+labUnits(step,3)+" AU per step",15,68);
+  if(!window.film26&&$("labVectors").checked){
     graph.fillStyle="#93ddff";graph.fillText("Velocity",15,87);
     graph.fillStyle="#ffaa84";graph.fillText("Gravity",75,87);
   }
