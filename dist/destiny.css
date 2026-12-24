@@ -296,3 +296,15 @@ main>.scale[hidden],main>#formerAtlas[hidden],#voyage [hidden]{display:none!impo
 #voyage .drawer .chapterIndex{overscroll-behavior-x:contain}
 #planetDetails .switchLab:has(#pairView),#planetDetails .switchLab:has(#holeDiagram){display:none!important}
 #voyage .drawer #solarComparison[hidden]{display:none!important}
+
+#voyage .transport{display:grid;grid-template-columns:1fr 48px 54px;gap:6px;margin:12px 0 6px}
+#voyage #playLife{background:var(--tone);color:#150b12;font-weight:600}
+#voyage .hint24{font-size:13px;line-height:1.35;color:var(--tone);margin:8px 0}
+#voyage #strainRead{padding:5px 12px;background:#01081477;border-radius:12px}
+#voyage #strainRead .dstat{padding:6px 0;font-size:13px}
+#voyage #strainRead p{font-size:13px}
+#voyage .drawer #strainRead[hidden],#planetDetails #strainView{display:none!important}
+#voyage #strainView label{color:var(--tone)}
+#voyage .drawer #lifePhase{cursor:ew-resize}
+#voyage .drawer .chapterIndex:has(+label.switchLab) {margin-top:4px}
+#voyage .drawer #lifePhaseVal{font-variant-numeric:tabular-nums}
