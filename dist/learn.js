@@ -250,7 +250,7 @@ function render(keep=false){
  const prior=keep?[...d.querySelectorAll("input,select")].map(el=>[el.id,el.value]):[];
  clearInterval(timer);timer=null;
  Field.stopScene();
- d.innerHTML=`<header><div class="spread"><small>COSMOS / FIELD GUIDE</small>${btn("Close ×","close")}</div><div class="levels">${["Beginner","Explorer","Advanced"].map((s,k)=>btn(s,"level",k,k===level)).join("")}</div><div class="tabs">${tabs.map((s,k)=>btn(s,"tab",k,k===page)).join("")}</div></header><article>${[lesson,compare,physics,universe,timeline,glossary,experiments][page]()}</article>`;
+ d.innerHTML=`<header><div class="spread"><small>COSMOS / FIELD GUIDE</small>${btn("Close ×","close")}</div><div class="levels">${["Overview","In depth","Equations"].map((s,k)=>btn(s,"level",k,k===level)).join("")}</div><div class="tabs">${tabs.map((s,k)=>btn(s,"tab",k,k===page)).join("")}</div></header><article>${[lesson,compare,physics,universe,timeline,glossary,experiments][page]()}</article>`;
  d.querySelector("article h2").insertAdjacentHTML("afterend",hints());
  for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  const value=inputs.get((page===0?"chapter"+i:"lab")+el.id);if(value!==undefined)el.value=value

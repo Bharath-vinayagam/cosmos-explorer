@@ -161,24 +161,25 @@ function html(el,v){if(el._v!==v){el.innerHTML=v;el._v=v}}
 function hud(v){html(q(".hud",pages[k]),v)}
 let depart=null,flightStart=0,wave=!reduced.matches;
 const tips=[
- ["Watch the moving light. A reply would need another trip back.","Try a distant star and compare the simulated duration with the time on your clock.","One-way time = distance / 299,792.458 km/s in static space. Distances are rounded. The positions of planets change."],
+ ["A signal travels at the speed of light. Even an instant reply takes twice the one-way time to reach Earth.","Try a distant star and compare the simulated duration with the time on your clock.","One-way time = distance / 299,792.458 km/s in static space. Distances are rounded. The positions of planets change."],
  ["A light-year measures distance. Looking far away means seeing older light.","Rotate the map to see how projection changes the apparent distance.","Relative mode uses radial distances from Earth with schematic directions. Galaxy markers remain enlarged. The comparison ruler uses a logarithmic scale."],
  ["A planet keeps falling toward its star while its sideways motion carries it past.","Lock launch speed before changing mass to isolate gravity’s effect.","Circular speed = √(GM/r). Escape speed = √2 times circular speed. The orbit uses a Newtonian test body."],
- ["Use the scene selector to explore one effect at a time.","Change one setting while the diagram stays in view. The bends are magnified.","Open the maths view for the metric and Lorentz transformation. Clock rates around the spherical mass assume stationary observers."],
+ ["An event has a place and a time. Observers can disagree about both and still agree on which events can influence each other.","Change one setting while the diagram stays in view. The bends are magnified.","Open Learn for the metric and Lorentz transformation. Clock rates around the spherical mass assume stationary observers."],
  ["Stars shine because nuclei combine and release energy.","Compare the two tracks. Massive stars use fuel faster despite having more of it.","The Sun-like track leaves a degenerate carbon–oxygen core. A massive star can form an iron core that collapses when pressure support fails."],
  ["The dark shadow is an apparent image. The horizon is the boundary for escape.","Compare the stationary clock with a falling observer’s own clock.","For a nonspinning hole, hovering gives dτ/dt = √(1 − Rₛ/r). The free-fall timeline uses a radial trajectory from rest at infinity."],
  ["Follow the illustrated changes from hot matter to galaxies.","Compare the unequal gaps between milestones, then explore expansion.","Scale factor a = 1/(1+z) for cosmological redshift. Compare the age integral with the comoving particle horizon."],
  ["Move a slider to see what changes. Each picture represents an idealized model.","Keep one variable fixed while you change another. Open the graph for numerical trends.","The calculations assume a spherical body, a blackbody spectrum or circular motion in a model mass distribution."]];
-pages.forEach((p,j)=>{q(".drawer",p).insertAdjacentHTML("beforeend",`<div class="levelBar">${["Beginner","Explorer","Advanced"].map((l,i)=>button(l,"depth"+i)).join("")}</div><p class="dTip"></p>`)});
+
 function details(){
  let p=pages[k];if(!p)return;
  all(".drange",p).forEach(el=>q("output",el).textContent=q("input",el).value);
- all(".levelBar button",p).forEach((el,i)=>el.setAttribute("aria-pressed",String(depth===i)));
- q(".dTip",p).textContent=tips[k][depth];
+ picks.forEach(sync=>sync());
  if(k===0){
  const j=idx("endPoint"),[name,d]=ranges[j],t=d/299792.458;
+ q(".dintro h2",p).textContent="Send a signal to "+(j<2?"the ":"")+name;
+ if(depart===null)q('[data-act="send"]',p).textContent="Send light";
  $("voyStats").innerHTML=readout("Light travel time",duration(t))+readout("Distance",d>LY?fmt(d/LY)+" ly":d.toLocaleString("en")+" km");
- $("travelTimes").innerHTML=`<p>${j===2?"Mars uses an illustrative 225 million km separation. ":""}${j===0?"Playback in real time. An instant echo takes 2.56 seconds.":"Six seconds of playback represents "+duration(t)+"."}</p>${readout("At 17 km/s",duration(d/17))}${readout("At 900 km/h",duration(d/.25))}<p>Constant-speed comparisons only. ${idx("distanceView")?"Objects smaller than a pixel get a locator. Andromeda is marked as a point.":"Bodies enlarged and spacing compressed."}</p>`;
+ $("travelTimes").innerHTML=`<p>${j===2?"Mars uses an illustrative 225 million km separation. ":""}${j===0?"Playback in real time. An instant echo takes 2.56 seconds.":"Six seconds of playback represent "+duration(t)+"."}</p>${readout("At 17 km/s",duration(d/17))}${readout("At 900 km/h",duration(d/.25))}<p>Constant-speed comparisons only. ${idx("distanceView")?"Objects smaller than a pixel get a locator. Andromeda is marked as a point.":"Bodies enlarged and spacing compressed."}</p>`;
  $("rulerMarker").style.left=(100*Math.log10(d)/24)+"%";
  }
  if(k===1){const a=group[idx("atlasPick")];$("atlasStats").innerHTML=`<h3>${a.name}</h3><strong>${a.distanceText}</strong><p>${a.note}</p><small>${idx("atlasScale")===1?"Radial distances proportional · directions schematic":"Illustrated sizes and spacing"}</small>`;q('[data-act="approach"]',p).textContent=idx("atlasScale")===2?"Return to map":"Fly closer"}
@@ -189,7 +190,7 @@ function details(){
  const j=idx("studioKind"),g=9.82*n("dm")/n("dr")**2,b=2897772/n("dk"),v=Math.hypot(160/Math.sqrt(10),n("dv"));
  ["dm","dr","dk","dv"].forEach((id,h)=>$(id).parentNode.hidden=j!==[0,0,1,2][h]);
  const a=[fmt(g)+" m/s²",Math.round(b)+" nm",fmt(v)+" km/s"][j];
- hud(a);$("studioFacts").innerHTML=readout(["Surface gravity","Peak wavelength","Outer orbital speed"][j],a)+"<p>"+["Double the radius at fixed mass and the surface pull drops to one quarter. Surface textures are illustrative.", "Hotter stars radiate most intensely at shorter wavelengths. The spectrum extends beyond what our eyes see.","The outer tracer moves faster with added halo mass. This synthetic galaxy illustrates why rotation can reveal unseen matter."][j]+"</p>"+(depth===2?["g = GM / R²","λmax ≈ 2,898,000 nm K / T","v² = vvisible² + vhalo²"][j]:"")}
+ hud(a);$("studioFacts").innerHTML=readout(["Surface gravity","Peak wavelength","Outer orbital speed"][j],a)+"<p>"+["Double the radius at fixed mass and the surface pull drops to one quarter. Surface textures are illustrative.", "Hotter stars radiate most intensely at shorter wavelengths. The spectrum extends beyond what our eyes see.","The outer tracer moves faster with added halo mass. This synthetic galaxy illustrates why rotation can reveal unseen matter."][j]+"</p>";q(".law",p).textContent=["g = GM / R²","λmax ≈ 2,898,000 nm K / T","v² = vvisible² + vhalo²"][j]}
  dirty()
 }
 
@@ -381,7 +382,7 @@ function visitObject(obj){
 all(".galaxyRow",charts).forEach((el,i)=>el.onclick=()=>{let obj=[...nearbyGalaxies].sort((a,b)=>a.distanceLy-b.distanceLy)[i];$("atlasPick").selectedIndex=group.indexOf(obj);$("atlasScale").selectedIndex=2;flightStart=performance.now();details()});
 win.addEventListener("click",e=>{
  const b=e.target.closest("button"),act=b?.dataset.act;if(!act)return;
- if(act.startsWith("depth")){depth=+act.slice(-1);details();return}
+ 
  switch(act){
  case "send":depart=performance.now();$("tripStatus").textContent="Travelling…";b.textContent="Send again";break;
  case "approach":$("atlasScale").selectedIndex=idx("atlasScale")===2?0:2;flightStart=reduced.matches?0:performance.now();break;
@@ -399,6 +400,60 @@ win.addEventListener("click",e=>{
  }
  details()
 });
+const picks=[];
+const shortNames={atlasScale:["Overview","Distances","Close-up"],distanceView:["Illustrated","True scale"],birthMass:["Sun-like","Massive"],studioKind:["Gravity","Spectrum","Rotation"]};
+function thumb(c,id,i){
+ const prev=ctx;ctx=c.getContext("2d");ctx.clearRect(0,0,128,96);
+ try{
+ if(id==="atlasPick"||id==="endPoint"&&i===4){
+ if(id==="atlasPick"&&/Cloud/.test(group[i].name)){
+ const rng=random(328);ctx.save();ctx.translate(64,48);ctx.rotate(-.41);ctx.globalCompositeOperation="lighter";
+ for(let n=0;n<24;n++){let x=(rng()-.5)*78,y=(rng()-.5)*30;halo(x,y,10+rng()*20,n%4?"#87bfff":"#ff9784",.18);
+ for(let m=0;m<55;m++){ctx.fillStyle=m%3?"#c5d7ff65":"#ffd9ba90";ctx.fillRect(x+(rng()-.5)*32,y+(rng()-.5)*23,1,1)}}
+ ctx.restore()
+ }else disk(64,48,47,i*1.9,[.6,1.14,.75,.32,.99][i],id==="atlasPick"&&/Cloud/.test(group[i].name)?2:1,false)
+ }else{
+ let hot=id==="birthMass"||i===1||i===3;
+ globe(id==="birthMass"?"Sun":["Moon","Sun","Mars","Sun"][i],64,48,id==="birthMass"&&!i?24:36,.1,0,id+i,hot)
+ }
+ }finally{ctx=prev}
+}
+function makePicker(id){
+ const el=$(id),wrap=el.parentElement,scene=id==="stScene",label=wrap.firstChild.textContent.trim();
+ let groupBox=document.createElement("div");groupBox.className="picker "+id;
+ groupBox.setAttribute("role","group");groupBox.setAttribute("aria-label",label);
+ const art=["endPoint","atlasPick","birthMass"].includes(id);
+ let names=Array.from(el.options,o=>o.textContent);
+ groupBox.innerHTML=(scene?'<button class="openScenes" aria-expanded="false"></button>':'<div class="cap">'+({endPoint:"Destination",atlasPick:"Select a galaxy",atlasScale:"View",distanceView:"Scale"}[id]||label)+'</div>')+'<div class="pickRow">'+names.map((v,i)=>`<button type="button" class="pick" aria-label="${v}">${art?'<canvas width="128" height="96" aria-hidden="true"></canvas>':""}<span>${shortNames[id]?.[i]||v.replace("Large Magellanic Cloud","Large Magellanic<br>Cloud").replace("Proxima Centauri","Proxima<br>Centauri")}${id==="birthMass"?"<small>"+(i?"≈ 15 solar masses":"1 solar mass")+"</small>":""}</span></button>`).join("")+"</div>";
+ if(id==="labRate"){wrap.after(groupBox);wrap.hidden=true;wrap.style.display="none"}
+ else{wrap.replaceWith(groupBox);groupBox.append(el);el.hidden=true}
+ const row=q(".pickRow",groupBox),buttons=all(".pick",row),toggle=q(".openScenes",groupBox);
+ const show=flag=>{row.hidden=!flag;toggle.setAttribute("aria-expanded",flag)};
+ if(scene){
+ groupBox.classList.add("dchoice");show(false);
+ toggle.onclick=()=>show(row.hidden);
+ win.addEventListener("pointerdown",e=>{if(!groupBox.contains(e.target))show(false)});
+ win.addEventListener("keydown",e=>{if(e.key==="Escape"&&!row.hidden){e.preventDefault();show(false);toggle.focus()}});
+ groupBox.onfocusout=e=>{if(!groupBox.contains(e.relatedTarget))show(false)}
+ }
+ buttons.forEach((b,i)=>{
+ b.onclick=()=>{
+ if(scene){show(false);toggle.focus()}
+ if(el.selectedIndex===i)return;
+ el.selectedIndex=i;for(let t of ["input","change"])el.dispatchEvent(new Event(t,{bubbles:true}))
+ };
+ 
+ });
+ picks.push(()=>{buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(el.selectedIndex===i)));if(toggle)toggle.textContent="⊞   "+names[el.selectedIndex]+"   ·   "+(el.selectedIndex+1)+" / 10"})
+}
+["endPoint","distanceView","atlasPick","atlasScale","birthMass","studioKind","bodyStyle","labRate","stScene"].forEach(makePicker);
+function paintPicks(){if(!["Sun","Moon","Mars"].every(n=>planetMaps.has(n))&&performance.now()<16000)return setTimeout(paintPicks,300);all(".picker canvas",win).forEach(c=>thumb(c,c.closest(".picker").querySelector("select").id,all(".pick",c.closest(".pickRow")).indexOf(c.parentNode)))}
+window.addEventListener("load",paintPicks);
+pages.forEach((p,j)=>{
+ const panel=q(".drawer",p);
+ panel.insertAdjacentHTML("beforeend",`<div class="insights"><p>${tips[j][0]}</p><details><summary>Explore the science</summary><p>${tips[j][1]}</p><p>${tips[j][2]}</p><div class="law"></div></details></div>`);
+});
+
 const observer=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){
  const c=e.target,j=+c.dataset.art;observer.unobserve(c);
  function paint(){if(!planetMaps.has("Earth")||!planetMaps.has("Sun")){if(performance.now()<18000)return setTimeout(paint,200)}cover(c,j)}

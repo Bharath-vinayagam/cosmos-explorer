@@ -128,3 +128,51 @@ main>.scale[hidden],main>#formerAtlas[hidden],#voyage [hidden]{display:none!impo
 #voyage [data-mode="2"] #solarSettings,#voyage [data-mode="3"] #spacetimeSecondSetting,#voyage [data-mode="3"] #solarSettings .spacetimeSetting:nth-child(2),#voyage [data-mode="4"] #solarSettings .spacetimeSetting:first-child{display:none}
 #voyage [data-mode="4"] #solarComparison{order:-1}
 #voyage #relativityResult{max-width:96%;text-align:center}
+
+#voyage .drawer{background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--tone) 9%,transparent),transparent 50%),#09121f;border-color:#ffffff21;scrollbar-color:#ffffff30 transparent}
+#voyage .dintro .serial{font-size:10px;letter-spacing:.17em}
+#voyage .drawer h2{font-weight:550;letter-spacing:-.035em;margin-bottom:20px}
+#voyage .picker{margin:16px 0}
+#voyage .cap{font-size:11px;color:#a7bbd2;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin:0 0 8px}
+#voyage .picker [hidden]{display:none!important}
+#voyage .pickRow{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px;background:#020813a6;border:1px solid #ffffff16;border-radius:15px;padding:4px}
+#voyage .picker button.pick{display:flex;justify-content:center;align-items:center;flex-direction:column;border-radius:11px;padding:8px 2px;line-height:1.22;min-width:0;min-height:40px;font:500 13px/1.25 "Segoe UI",sans-serif;white-space:normal;color:#b3c5da;background:transparent;transition:background .2s,color .2s;border:1px solid transparent}
+#voyage .picker .pick:hover{background:#ffffff0f;color:white}
+#voyage .picker .pick[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 14%,#081220);border-color:color-mix(in srgb,var(--tone) 55%,transparent);color:var(--tone);box-shadow:inset 0 0 20px #ffffff05}
+#voyage .picker .pick canvas{display:block;width:54px;max-width:100%;height:auto;pointer-events:none}
+#voyage .picker:is(.endPoint,.atlasPick,.birthMass) .pickRow{background:none;gap:5px;padding:0;border:none}
+#voyage .picker:is(.endPoint,.atlasPick,.birthMass) .pick:not([aria-pressed=true]){background:#050c1882;border-color:#ffffff12}
+#voyage .endPoint button.pick{font-size:clamp(10px,.8vw,12px);padding:4px 0 8px;justify-content:start;gap:4px}
+#voyage .endPoint button.pick span{min-height:2.5em;display:grid;align-content:center;overflow-wrap:anywhere}
+#voyage :is(.atlasPick,.birthMass) .pickRow{grid-template-columns:1fr 1fr;grid-auto-flow:row}
+#voyage :is(.atlasPick,.birthMass) button.pick{flex-direction:row;justify-content:flex-start;text-align:left;font-size:13px;padding:7px 3px}
+#voyage .birthMass .pick small{font-size:11px;color:#a3b5cd;margin:3px 0 0}
+#voyage .birthMass .pick:last-child canvas{filter:hue-rotate(188deg) brightness(1.7)}
+#voyage .endPoint .pick:nth-child(4) canvas{filter:hue-rotate(-23deg)}
+#voyage .picker.stScene{position:relative;z-index:8;margin:0}
+#voyage .stScene .openScenes{letter-spacing:.02em;white-space:pre;color:var(--tone);font-size:14px;min-height:36px;padding:6px 18px}
+#voyage .stScene .pickRow{position:absolute;top:100%;width:min(420px,96%);background:#091527;padding:9px;box-shadow:0 25px 55px #000b;grid-template-columns:repeat(2,1fr);grid-auto-flow:row;max-height:75dvh;overflow:auto}
+#voyage #voyStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 10px}
+#voyage #voyStats .dstat{display:grid;align-content:start;gap:6px;padding:0 0 0 10px;border:0;border-left:2px solid var(--tone);font-size:12px;color:#a9bed5}
+#voyage #voyStats strong,#voyage :is(#atlasStats,#eraStory)>strong{font:550 clamp(16px,1.25vw,21px)/1.2 "Segoe UI",sans-serif;color:var(--tone);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#voyage :is(#atlasStats,#lifeStory,#eraStory){margin:20px 0 12px;padding:17px 0 0;border-top:1px solid #ffffff1a}
+#voyage :is(#atlasStats,#lifeStory,#eraStory) h3{margin:0 0 5px}
+#voyage .drawer button[data-act=send]{width:100%;margin:13px 0 5px;min-height:45px}
+#voyage [data-act=send]::before{content:"↗";margin-right:9px}
+#voyage .drawer .insights{margin-top:21px;border-top:1px solid #ffffff1a;padding-top:10px}
+#voyage .drawer .insights>p{border-left:2px solid var(--tone);padding-left:14px;color:#e3edf9}
+#voyage .drawer summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:11px 0;color:var(--tone);font-size:14px}
+#voyage .drawer summary::after{content:"+";font:18px monospace}
+#voyage .drawer details[open]>summary::after{content:"−"}
+#voyage .drawer .law{color:var(--tone);font:14px/1.55 monospace}
+#voyage .drawer button:focus-visible{outline:2px solid var(--tone);outline-offset:1px}
+@media(max-width:850px){#voyage .picker{margin:12px 0}#voyage .drawer h2{margin-bottom:13px}#voyage .endPoint button.pick{font-size:11px}}
+@media(max-width:370px){#voyage .endPoint .pickRow{gap:2px}#voyage .endPoint button.pick{font-size:9.5px}#voyage .picker .pick canvas{width:42px}#voyage .picker button.pick{font-size:12px}}
+
+#voyage .endPoint .pick:last-child{font-size:clamp(9px,2.58vw,10px)}
+#voyage .endPoint .pick:last-child span{display:flex;align-items:center;min-height:28px}
+#voyage .picker .pick canvas{flex-shrink:0}
+#voyage .atlasPick .pick canvas{width:min(34%,54px)}
+#voyage .picker .pick span{min-width:0}
+#voyage .drawer summary::after{content:"+" / ""}
+#voyage .drawer details[open]>summary::after{content:"−" / ""}
