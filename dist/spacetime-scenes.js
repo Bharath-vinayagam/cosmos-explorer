@@ -38,7 +38,7 @@ function drawSolarRay(ctx, line, project, sun, mass, impact, reportedTime) {
   ctx.strokeStyle="#ffe4a3";
   ctx.lineWidth=1.9;
   ctx.stroke();
-  const [x,y] = curve(start+span*(reportedTime/86400%1));
+  const [x,y] = curve(start+span*(reportedTime/86400%1));ctx.canvas.handles={solarRayPass:[x,y]};
   const pulse = ctx.createRadialGradient(x,y,0,x,y,11);
   pulse.addColorStop(0,"#fff4c1");pulse.addColorStop(.35,"#ffe294d9");pulse.addColorStop(1,"#ffe4a300");
   ctx.fillStyle=pulse;ctx.fillRect(x-11,y-11,22,22);
@@ -48,7 +48,7 @@ function drawSolarClock(ctx, line, label, point, offset, name, color, elapsed) {
   const [anchorX,anchorY] = point;
   const x = Math.min(474,Math.max(46,anchorX+offset[0]));
   const y = Math.min(263,Math.max(33,anchorY+offset[1]));
-  line([anchorX,anchorY],[x,y],color);
+  if(ctx.canvas.handles)ctx.canvas.handles[name==="Near clock"?"solarNearRadius":"spacetimeSecond"]=[x,y];line([anchorX,anchorY],[x,y],color);
   ctx.beginPath();ctx.arc(x,y,13,0,2*Math.PI);
   ctx.fillStyle="#0d182a";ctx.fill();
   ctx.lineWidth=1.5;ctx.strokeStyle=color;ctx.stroke();

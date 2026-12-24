@@ -97,7 +97,7 @@ function updateLabReadouts(sample) {
 }
 
 function labPauseState() {
-  $("labPause").textContent=labState.paused?"Play probe":"Pause probe";
+  $("labPause").textContent=(labState.paused?"Play ":"Pause ")+($("bodyStyle")?.value||"body").toLowerCase();
   $("labPause").setAttribute("aria-pressed",String(labState.paused));
 }
 
@@ -203,7 +203,7 @@ function drawOrbitLab(dt,now) {
   }
 
   const extent=Math.max(model.viewingLimit,model.launch*1.16);
-  const project=labProjection(w,h,extent), center=project([0,0,0]);
+  const projectBase=labProjection(w,h,extent),follow=document.getElementById("followBody")?.checked,focus=projectBase(sample.point),project=p=>{let a=projectBase(p);if(follow){a[0]+=w/2-focus[0];a[1]+=h/2-focus[1]}return a}, center=project([0,0,0]);
   const bg=graph.createRadialGradient(w*.5,h*.48,0,w*.5,h*.48,w*.76);bg.addColorStop(0,"#261b20");bg.addColorStop(.36,"#0a1426");bg.addColorStop(1,"#020510");graph.fillStyle=bg;graph.fillRect(0,0,w,h);
   for(const [x,y,b] of stars.slice(100,900)) dot(graph,x*w,y*h,.23+b*.8,"#a9b8ed60");
   const step=labMeasureStep(extent/labState.zoom), edge=Math.min(step*7,extent*2.8);

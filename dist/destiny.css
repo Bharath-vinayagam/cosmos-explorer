@@ -176,3 +176,123 @@ main>.scale[hidden],main>#formerAtlas[hidden],#voyage [hidden]{display:none!impo
 #voyage .picker .pick span{min-width:0}
 #voyage .drawer summary::after{content:"+" / ""}
 #voyage .drawer details[open]>summary::after{content:"−" / ""}
+
+#voyage .drawer{padding-top:0;scroll-padding-top:85px;position:relative}
+#voyage .studyNav{display:flex;position:sticky;top:0;z-index:6;gap:4px;padding:14px 0;background:#0b1726;box-shadow:0 0 0 4px #0b1726;margin:0 0 12px;border-bottom:1px solid #ffffff17}
+#voyage .studyNav button{flex:1;padding:6px 2px;border:0;background:transparent;color:#b0c4dd;font-size:14px;border-radius:9px;min-height:42px}
+#voyage .studyNav button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 14%,#091225);color:var(--tone);box-shadow:inset 0 -2px var(--tone)}
+#voyage .pull,#voyage .drawer[data-study="0"]>:is(.studyStory,.research,.sources,.moreData,.guided),#voyage .drawer[data-study="1"]>:not(.studyStory,.studyNav,.liveGraph,.moreData,.guided),#voyage .drawer[data-study="2"]>:not(.research,.sources,.studyNav),#voyage .liveGraph:empty{display:none!important}
+#voyage .drawer[data-study="1"]{display:flex;flex-direction:column}
+#voyage .drawer[data-study="1"]>*{flex-shrink:0}
+#voyage .studyStory{order:-1}
+#voyage .studyNav{order:-2}
+#voyage .drawer .leadValue{font:550 clamp(22px,2vw,30px)/1.22 'Segoe UI',sans-serif;color:var(--tone);margin:12px 0;letter-spacing:-.025em}
+#voyage .drawer .kicker{font:600 11px/1.4 monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--tone);margin-top:16px}
+#voyage .drawer .eq{border-left:2px solid var(--tone);padding:12px;background:#ffffff06;font:15px/1.6 monospace;color:var(--tone);overflow-wrap:anywhere}
+#voyage .drawer .sources a,#voyage .research a{display:block;margin:14px 0}
+#voyage .liveGraph svg,#voyage .studyStory svg{width:100%;display:block;background:#040b17;border-radius:14px;margin:10px 0}
+#voyage .liveGraph small{font-size:13px;line-height:1.42}
+#voyage .drawer label.switchLab,#voyage .drawer .labSwitches label,#voyage .drawer label.fixedLab{display:flex;align-items:center;gap:9px;min-height:40px;font-size:14px;cursor:pointer}
+#voyage .drawer input[type=checkbox]{appearance:none;flex:none;height:22px;width:39px;border:1px solid #506379;border-radius:22px;background:radial-gradient(circle at 10px 50%,#c9def3 7px,transparent 8px),#162434;margin:0;cursor:pointer}
+#voyage .drawer input[type=checkbox]:checked{background:radial-gradient(circle at 27px 50%,#031321 7px,transparent 8px),var(--tone)}
+#voyage .labSwitches{display:block}
+#voyage .drawer details{margin:10px 0}
+#voyage .drawer button,#voyage .drawer .picker button.pick{min-height:44px}
+#voyage #prevRoom,#voyage #nextLab{display:grid;place-items:center;min-width:42px;min-height:42px}
+#voyage #prevRoom{font-size:23px}
+#voyage .spacetime .openScenes{min-height:41px}
+#voyage .stScene .pick:before{content:attr(data-symbol);color:var(--tone);font:21px/1.2 'Segoe UI Symbol',sans-serif}
+#voyage .stScene .pickRow .pick{min-height:58px}
+#voyage .chapterIndex{display:flex;flex-wrap:wrap;gap:5px;margin-block:10px}
+#voyage .chapterIndex button{font-size:13px;padding:6px 9px}
+#voyage .drawer .guidedHint{font-size:13px;color:#c1d5eb;line-height:1.5}
+#voyage .drawer .liveGraph{clear:both}
+#voyage .drawer .dstat{gap:12px}
+#voyage .hud{pointer-events:none;font-size:13px}
+#voyage .dtools button{min-width:40px;min-height:40px}
+#voyage .dnav{align-items:center}
+@media(max-width:850px){
+#voyage #dtop{padding-inline:7px;gap:2px}
+#voyage .dnav{gap:2px}
+#voyage #prevRoom,#voyage #nextLab{font-size:0;min-width:36px;padding:0;background:none;border:0}
+#voyage #prevRoom:after,#voyage #nextLab:after{content:"‹";font-size:25px}
+#voyage #nextLab:after{content:"›"}
+#voyage #topicTitle{font-size:clamp(13px,3.9vw,18px);text-align:center;line-height:1.1}
+#voyage #allLabs:after{content:""}
+#voyage #allLabs{min-width:34px;font-size:20px}
+#voyage #allLabs span{display:none}
+#voyage .studyNav{padding:3px 0 7px;margin-bottom:10px}
+#voyage .drawer{padding-inline:14px}
+#voyage .hud{font-size:12px;white-space:normal;text-align:center}
+#voyage #focusLab,#voyage #deeper{min-height:41px}
+}
+@media(max-width:850px) and (min-height:521px){
+#voyage .studyNav{padding-top:23px}
+#voyage .studyNav button.pull{display:block!important;position:absolute;top:0;left:0;width:100%;min-height:23px;height:23px;padding:0;touch-action:none;cursor:ns-resize;background:linear-gradient(#98adc6,#98adc6) center / 45px 4px no-repeat}
+#voyage[data-sheet=reading]:not(.focusLab) .dgrid{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
+#voyage[data-sheet=compact]:not(.focusLab) .dgrid{grid-template-rows:minmax(0,1fr) 82px}
+#voyage[data-sheet=compact] .drawer{overflow:hidden}
+#voyage[data-sheet=reading] .dtools,#voyage[data-sheet=reading] .spacetimeCamera{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+#voyage .dgrid:not([hidden]){grid-template-rows:1fr;grid-template-columns:1fr minmax(280px,42%)}
+#voyage.focusLab .dgrid:not([hidden]){grid-template-columns:1fr}
+#voyage .studyNav{padding:3px 0}
+}
+
+
+#voyage .drawer[data-study="0"] .solarNote,#voyage .drawer[data-study="0"] .solarSources,#voyage .drawer[data-study="0"] .solarFacts,#voyage .drawer[data-study="0"] .spacetimeResult,#voyage .drawer[data-study="0"] .lensInfographic,#voyage .drawer[data-study="0"] .lensDisclosure:not(#lensUnits),#voyage .drawer label.switchLab[hidden]{display:none!important}
+#voyage .drawer[data-study="0"] .studyNav{margin-bottom:8px}
+#voyage .drawer .studyStory,#voyage .drawer .research{padding:0;margin:0;min-height:0}
+#voyage .drawer .dintro .serial{display:none}
+#voyage .drawer .dintro h2{margin:14px 0}
+#voyage .drawer .picker{margin-block:10px}
+#voyage .drawer .chapterIndex{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#405370 transparent;padding-bottom:6px}
+#voyage .drawer .chapterIndex button{white-space:nowrap;flex:none}
+#voyage .drawer details .chapterIndex{flex-wrap:wrap}
+#voyage .drawer button.pull{min-height:23px}
+#voyage .drawer .studyNav button:not(.pull){min-height:42px}
+#voyage #spacetimeCaption{line-height:1.5}
+#voyage .liveGraph{font-variant-numeric:tabular-nums}
+#voyage .liveGraph svg text{font-family:"Segoe UI",sans-serif}
+#voyage .drawer .studyStory .dstat strong{white-space:normal;text-align:right}
+#voyage .drawer .studyStory .dstat{flex-wrap:wrap}
+#voyage #dtop button:focus-visible,#voyage .studyNav button:focus-visible{outline-offset:-2px}
+@media(max-width:850px){
+#voyage .drawer .dintro h2{font-size:20px;margin-block:8px}
+#voyage .drawer .cap{margin-bottom:4px}
+#voyage .drawer #voyStats{margin:8px 0}
+#voyage .drawer .picker{margin-block:7px}
+#voyage .drawer .dintro+.picker .cap{display:none}
+#voyage .drawer .endPoint .pick{padding:2px 0 4px}
+#voyage .drawer .picker .pick canvas{width:45px}
+#voyage .drawer button[data-act=send]{margin:3px 0}
+#voyage .drawer .chapterIndex{margin-block:6px}
+#voyage .drawer .studyNav{margin-bottom:4px}
+#voyage .drawer .dstat{gap:5px}
+#voyage .drawer .picker .pick{min-height:42px}
+#voyage .drawer .studyStory p{font-size:15px}
+}
+
+
+#voyage .spacetimeFigure{container-type:size}
+#voyage .spacetimeViewport{width:min(100%,167.74cqh);height:auto;max-height:none;flex:none}
+#voyage .drawer .guided{order:-1;margin:10px 0}
+#voyage .drawer .guided button{color:var(--tone);border:1px solid var(--tone)}
+#voyage .drawer .chapterIndex button[aria-pressed=true]{transition:none!important;color:#081327!important;background:var(--tone)!important}
+#voyage .chapterIndex button[aria-pressed=false]{color:#d8e6fa!important;background:#101c2e!important;transition:none!important}
+#voyage .drawer .chapterIndex{scrollbar-gutter:stable}
+#voyage[data-room="stars"] .drawer[data-study="0"] .liveGraph{display:none}
+#voyage .drawer .studyStory .leadValue{line-height:1.28}
+#voyage .drawer .studyStory p{hyphens:auto}
+#voyage .studyNav{isolation:isolate}
+@media(max-width:850px) and (min-height:521px){#voyage[data-sheet=reading]:not(.focusLab) .spacetime .dgrid{grid-template-rows:minmax(0,32%) minmax(0,1fr)}}
+
+
+#voyage .drawer .sources .solarNote,#voyage .drawer .sources .solarSources{display:block}
+#voyage #fate{color:var(--tone)}
+#voyage .drawer .switchLab:has(#expandView[hidden]){display:none}
+#voyage .drawer .studyStory .dstat{border-color:#ffffff14}
+#voyage .drawer .chapterIndex{overscroll-behavior-x:contain}
+#planetDetails .switchLab:has(#pairView),#planetDetails .switchLab:has(#holeDiagram){display:none!important}
+#voyage .drawer #solarComparison[hidden]{display:none!important}
