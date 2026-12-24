@@ -3,8 +3,8 @@
 const snEpochs=[
   {at:0,year:1986.98,tag:"Before the blast",era:"Before 1987",title:"The rings already exist",
     story:"A blue supergiant sits inside gas shed thousands of years earlier. The larger, fainter loops sit above and below the dense equatorial ring."},
-  {at:120,year:1987.145,tag:"1987",era:"February 1987",title:"The star’s core collapses",
-    story:"The explosion launches a flash of radiation and throws stellar material outward. The blast wave starts its years-long trip to the dense ring."},
+  {at:120,year:1987.145,tag:"1987",era:"February 1987",title:"The flash reaches Earth",
+    story:"The star exploded roughly 168,000 years before we saw it. Dates mark observations from Earth. The blast wave starts its years-long trip to the dense ring."},
   {at:250,year:1988,tag:"Early glow",era:"Late 1980s",title:"Radiation lights the gas first",
     story:"The early flash ionizes the gas in the existing rings. The gas glows as it recombines and cools, while the slower material shock is still inside the ring."},
   {at:445,year:1995,tag:"First knots",era:"Mid-1990s",title:"The shock reaches dense knots",

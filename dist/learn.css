@@ -1,0 +1,52 @@
+.studying{overflow:hidden}
+button.study,.top button.study{color:#addefe;border:1px solid #a9d5ff55;border-radius:24px;background:#102a4770;padding:8px 16px;font:600 14px/1.4 system-ui;cursor:pointer}
+button.study:hover{background:#234665}
+.planetFacts .study,.lab .study,#galaxyGuide .study,#spacetime .study{margin:10px 0}
+#academy{margin:auto;width:min(820px,96vw);max-width:96vw;height:min(850px,94dvh);max-height:94dvh;overscroll-behavior:contain;scrollbar-color:#355980 #091427;background:radial-gradient(ellipse at 100% 10%,#162b46,transparent 55%),#091322;border:1px solid #34506e;color:#f4f8ff;font:16px/1.55 system-ui;padding:0;box-shadow:0 30px 100px #000b;color-scheme:dark}
+#academy::backdrop{background:#000715ba;backdrop-filter:blur(7px)}
+#academy header{position:sticky;inset:0 0 auto;z-index:1;background:#091525fa;border-bottom:1px solid #263c55;padding:12px 5%}
+#academy article{display:block;margin:auto;padding:24px 5% 44px;overflow-wrap:anywhere}
+#academy .spread,#academy .levels,#academy .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:center}
+#academy .spread>*{min-width:0}
+#academy header button[data-close]{justify-self:end}
+#academy .levels{grid-template-columns:repeat(3,1fr);background:#040b16;border-radius:12px;padding:4px;gap:3px;margin:8px 0}
+#academy .tabs{grid-template-columns:repeat(6,1fr);gap:3px}
+#academy button,#academy select{font:600 14px/1.3 system-ui;letter-spacing:0;padding:10px 13px;min-height:40px;border-radius:9px;background:#142a43;border:1px solid #325276;color:#dceeff;cursor:pointer;white-space:normal}
+#academy button:disabled{opacity:.45}
+#academy header button{background:none;border-color:transparent;padding:7px;color:#b4c7de}
+#academy button:hover,#academy button[aria-pressed=true]{color:white;background:#1e3854}
+#academy .levels button[aria-pressed=true]{background:#ace2ff;color:#081426}
+#academy h2,#academy h3{font:500 clamp(26px,4vw,40px)/1.1 system-ui;letter-spacing:-.035em;margin:14px 0;color:white}
+#academy h3{font-size:21px;margin:20px 0 12px}
+#academy p{font:inherit;color:#c8d8ed;margin:14px 0;max-width:70ch}
+#academy small,#academy label,#academy a,#academy summary{font:500 14px/1.5 system-ui;color:#99d9ff;display:block}
+#academy a{display:inline}
+#academy summary{cursor:pointer;padding:12px 0;font-size:17px;border-bottom:1px solid #203550;display:list-item}
+#academy .line{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#academy .box{border:1px solid #35506d;border-radius:15px;padding:18px;background:#050f1d91;margin:18px 0}
+#academy .pair{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;font-variant-numeric:tabular-nums}
+#academy .pair b{color:#ffd39a;text-align:right}
+#academy .metric{margin:16px 0 22px}
+#academy .bars i{display:block;border-radius:6px;height:7px;background:#92d6ff;margin:5px 0}
+#academy .bars i+i{background:#efba76}
+#academy svg{display:block;width:100%;max-height:250px}
+#academy input,#academy progress,#academy select{width:100%;display:block;accent-color:#8bd6ff;margin:6px 0}
+#academy input{height:28px;cursor:pointer}
+#academy output{color:white;float:right}
+#academy .pie{aspect-ratio:1;width:min(100%,200px);margin:auto;background:conic-gradient(#ffd089 5%,#6fcfff 5% 32%,#997bee 32%);mask:radial-gradient(circle,transparent 40%,black 41%);border-radius:50%}
+@media(max-width:700px){
+.top button.study{font-size:12px;padding:6px 10px}
+.actions #audioBtn span{display:none}
+#academy{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:none;border-radius:0;font-size:15px}
+#academy header{padding:6px 3%}
+#academy .tabs{grid-template-columns:repeat(3,1fr)}
+#academy header button{font-size:13px;min-height:36px;padding:6px 2px}
+#academy .levels{margin:4px 0}
+#academy .box{padding:12px}
+#academy article{padding:16px 4% 70px}
+#academy select{font-size:16px;padding:9px 5px}
+#academy .spread{gap:8px}
+#academy .pie{width:100px}
+#academy .spread:has(.pie){grid-template-columns:1fr}
+}
+@media(max-height:560px){#academy header{position:static}}

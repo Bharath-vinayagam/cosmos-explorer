@@ -138,7 +138,7 @@ function storyChapter(i){
 function updateLight(km,p){
   if(!document.getElementById('lightReadout'))return;const t=km/299792.458;
   const units=t<1?[.001,"ms"]:t<120?[1,"s"]:t<3600?[60,"min"]:t<86400?[3600,"h"]:[31557600,"yr"];
-  $("lightReadout").textContent=p>4?"Present-day span":"Light crosses in "+Number((t/units[0]).toPrecision(3)).toLocaleString("en")+" "+units[1];
+  $("lightReadout").textContent=Math.abs(p-Math.round(p))>.002?"Illustrated scale between stops":["Earth diameter · 42.5 ms","Earth to Moon · 1.28 s","Neptune semimajor axis","Sun to Proxima · 4.24 yr","Stellar disk width","Local Group width","Earth to M87","Laniakea width","Example field width","Observable width today"][Math.round(p)];
 }
 document.addEventListener("DOMContentLoaded",()=>{
   bindLightTrip();

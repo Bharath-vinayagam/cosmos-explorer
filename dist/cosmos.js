@@ -199,6 +199,7 @@ function updateScaleMode(){
     if(scaleView===0)storyChapter(stop);
     else $("description").textContent=scaleView===1?"Compare diameters at the same scale. The spacing is arranged for clarity. Select a name to fly closer.":stop===1?"Earth and the Moon share a distance and size scale. A dot marks the Moon when it is smaller than one pixel.":"The orbits use one linear distance scale. Bodies are enlarged so you can find them. Use Planets to select an inner world.";
   }
+  window.studyText?.();
   toggleScale.title="Cycle through cinematic, true size and true distance";
   $("mode").textContent=(stop===1||stop===2)?[stop===1?"Enlarged bodies":"Compressed orbits","Relative diameters · spacing adjusted",stop===1?"Same scale · tiny markers":"Linear AU · bodies enlarged"][scaleView]:stages[stop][6];
 }
@@ -260,7 +261,7 @@ function formatSpan(km) {
   if (km < LY * .1) return scaleFormat.format(km / AU) + " AU";
   const years = km / LY;
   if (years >= 999999990) return scaleFormat.format(years / 1e9) + " billion ly";
-  if (years >= 1e6) return scaleFormat.format(years / 1e6) + " million ly";
+  if (years >= 999999.99) return scaleFormat.format(years / 1e6) + " million ly";
   return scaleFormat.format(years) + " ly";
 }
 
@@ -376,20 +377,21 @@ function presentFlight() {
   $("zoomAmount").setAttribute("aria-label",blackHole?"Observer distance":"View magnification");
   $("flightHelp").textContent="Drag to orbit · Scroll or use + and − to zoom";
   $("planetName").textContent=planet.name;
+  document.querySelector(".planetFacts .study").textContent=planet.type==="moon"||planet.type==="spacecraft"||planet.a||["Sun","M87","M31*","M87*"].includes(planet.name)||deepSky.includes(planet)||nearbyGalaxies.includes(planet)?"Learn & compare":"Chapter guide";
   $("planetClass").textContent=planet.kind ?? "Rocky planet";
   const days=planet.days;
   const period=days<1 ? periodFormat.format(days*24)+" hours"
     : days<730 ? periodFormat.format(days)+" Earth days"
     : periodFormat.format(days/365.25)+" Earth years";
   const facts=planet.facts ?? (planet.type==="spacecraft" ? [
-    ["Orbits","Earth"],["Typical altitude","About "+planet.altitude+" km"],["Orbital period",planet.period],
+    ["Orbits","Earth"],["Example altitude · not live","About "+planet.altitude+" km"],["Orbital period",planet.period],
   ] : planet.type==="moon" ? [
     ["Mean diameter",periodFormat.format(planet.diameter)+" km"],
-    ["Typical distance from "+planet.center,diameterFormat.format(planet.distance)+" km"],
+    ["Orbit size from centre of "+planet.center,diameterFormat.format(planet.distance)+" km"],
     ["Orbital period",period],
   ] : [
     ["Mean diameter",diameterFormat.format(planet.diameter)+" km"],
-    ["Typical distance from the Sun",scaleFormat.format(planet.a)+" AU · "+scaleFormat.format(planet.a*AU/1e6)+" million km"],
+    ["Orbit size · semimajor axis",scaleFormat.format(planet.a)+" AU · "+scaleFormat.format(planet.a*AU/1e6)+" million km"],
     ["Orbital period",period],
   ]);
   facts.forEach(([term,value],index)=>{
@@ -934,6 +936,7 @@ scene.onkeydown=(event)=>{
   rotateCamera(...changes);
 };
 document.addEventListener("keydown",event=>{
+  if($("academy")?.open)return;
   if(flight && event.key==="Escape"){event.preventDefault();returnToSystem();}
 });
 

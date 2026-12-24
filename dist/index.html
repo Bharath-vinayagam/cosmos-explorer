@@ -7,30 +7,32 @@
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="cinema.css?v=18a">
-  <script src="cinema.js?v=18a" defer></script>
+  <link rel="stylesheet" href="cinema.css?v=19c">
+  <link rel="stylesheet" href="learn.css?v=19c">
+  <script src="cinema.js?v=19c" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-  <script src="terrain.js?v=18a" defer></script>
-  <script src="worlds.js?v=18a" defer></script>
-  <script src="planets.js?v=18a" defer></script>
-  <script src="destinations.js?v=18a" defer></script>
-  <script src="galaxies.js?v=18a" defer></script>
-  <script src="free-fall.js?v=18a" defer></script>
-  <script src="black-hole.js?v=18a" defer></script>
-  <script src="supernova.js?v=18a" defer></script>
-  <script src="deep-relief.js?v=18a" defer></script>
-  <script src="orbit-lab.js?v=18a" defer></script>
-  <script src="spacetime-scenes.js?v=18a" defer></script>
-  <script src="spacetime.js?v=18a" defer></script>
-  <script src="deep-space.js?v=18a" defer></script>
-  <script src="inspection.js?v=18a" defer></script>
-  <script src="cosmos.js?v=18a" defer></script>
+  <script src="terrain.js?v=19c" defer></script>
+  <script src="worlds.js?v=19c" defer></script>
+  <script src="planets.js?v=19c" defer></script>
+  <script src="destinations.js?v=19c" defer></script>
+  <script src="galaxies.js?v=19c" defer></script>
+  <script src="free-fall.js?v=19c" defer></script>
+  <script src="black-hole.js?v=19c" defer></script>
+  <script src="supernova.js?v=19c" defer></script>
+  <script src="deep-relief.js?v=19c" defer></script>
+  <script src="orbit-lab.js?v=19c" defer></script>
+  <script src="spacetime-scenes.js?v=19c" defer></script>
+  <script src="spacetime.js?v=19c" defer></script>
+  <script src="deep-space.js?v=19c" defer></script>
+  <script src="inspection.js?v=19c" defer></script>
+  <script src="cosmos.js?v=19c" defer></script>
+  <script src="learn.js?v=19c" defer></script>
 </head>
 <body>
   <header class="top">
     <a href="#" class="wordmark" aria-label="COSMOS home"><svg width="43" height="40" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="24" cy="21" r="14"/><ellipse cx="24" cy="21" rx="24" ry="6" transform="rotate(-34 24 21)"/><circle cx="39" cy="7" r="2.2" fill="white"/></svg>COSMOS</a>
     <nav aria-label="Sections"><a href="#explore">Journey</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a></nav>
-    <div class="actions">
+    <div class="actions"><button data-study="0" class="study">Learn</button>
     <button id="audioBtn" aria-label="Ambient sound" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 22 22" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" aria-hidden="true"><path d="M2 9v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Sound off</span></button>
     <button id="menuBtn" aria-label="Open navigation" aria-controls="menu" aria-expanded="false"><svg width="23" height="20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 5h21M1 14h21"/></svg></button></div>
     <div id="menu" hidden><a href="#explore">Journey</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a><button id="holeJump">Sagittarius A*</button><button id="novaJump">SN 1987A</button><button id="methodButton">Model &amp; sources</button></div>
@@ -52,7 +54,7 @@
         <div class="planetFacts">
           <button id="sheetGrip" aria-label="Resize facts panel" type="button"><span></span></button>
           <div class="eyebrow" id="planetClass"></div>
-          <h2 id="planetName"></h2>
+          <h2 id="planetName"></h2><button class="study" data-study="1">Learn &amp; compare</button>
           <div id="extras" hidden></div>
           <section id="supernovaPanel" aria-label="SN 1987A timeline" hidden>
             <p class="snContext">Large Magellanic Cloud · about 168,000 light-years away</p>
@@ -193,7 +195,7 @@
       <div><div class="eyebrow">DISTANCE &amp; SIZE</div><h2 id="scaleTitle">How big is space?</h2><p>Each step on the ruler multiplies distance by 1,000. Send a pulse of light from Earth and see how long it takes to arrive.</p></div>
       <div class="travelLab"><label for="lightTrip">Light from Earth to </label><select id="lightTrip"><option>Moon</option><option>Sun</option><option>Proxima Centauri</option><option>Andromeda</option></select>
 <div class="ruler"><div id="rulerMarker"></div><div id="ticks"></div></div>
-<div class="beam"><span id="pulse"></span></div>
+<small>Elapsed fraction of the light trip · linear progress</small><div class="beam"><span id="pulse"></span></div>
 <div class="beamControls"><button id="sendLight">Send light</button><output id="tripTime"></output></div>
 <p id="tripLegend"></p></div>
     </section>
@@ -246,7 +248,7 @@
           </dl>
         </div>
       </div>
-      <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. Launch speed is set relative to circular speed at your chosen mass and distance. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
+      <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. Launch speed is set relative to circular speed at your chosen mass and distance. Escape launches above the minimum escape speed so you can see the probe leave. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
     </section>
     <section id="spacetime" class="spacetime" aria-labelledby="spacetimeTitle">
       <a class="labBack" href="#explore">↑ Journey</a>
@@ -298,7 +300,7 @@
           </div>
           <div id="solarSettings">
             <div class="spacetimeSetting">
-              <label for="solarRayPass">Light ray pass distance</label><output id="solarRayPassValue" for="solarRayPass"></output>
+              <label for="solarRayPass">Ray distance in solar radii (R☉)</label><output id="solarRayPassValue" for="solarRayPass"></output>
               <input id="solarRayPass" type="range" min="1" max="8" step=".25" value="1">
             </div>
             <div class="spacetimeSetting">
@@ -306,7 +308,7 @@
               <input id="solarNearRadius" type="range" min=".02" max=".4" step=".01" value=".1">
             </div>
             <dl class="solarFacts">
-              <div><dt>Total light deflection</dt><dd id="solarDeflection"></dd></div>
+              <div><dt>Total light deflection · arcseconds</dt><dd id="solarDeflection"></dd></div>
               <div><dt>Near clock lag per far-clock day</dt><dd id="solarDailyLag"></dd></div>
             </dl>
             <p class="solarNote">Both clocks are held at rest relative to the Sun. The comparison uses solar gravity and ignores Earth’s gravity and orbital motion. The ray is in vacuum. Its bend and travel time are illustrated.</p>
@@ -356,13 +358,13 @@
     <h2>Model &amp; sources</h2>
     <p>The moving light marker compares travel times across the selected span in static space. The cosmic horizon uses present-day size, not a light travel time. Earth’s clouds, lighting, Moon placement and soundscape are artistic interpretations.</p>
     <p>Scrolling blends ten 3D scenes into one pullback. The reference span interpolates logarithmically between the labeled physical distances and diameters. It describes the scale being explored, rather than a measured camera distance. Large-scale structures are illustrated.</p>
-    <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Linear mode preserves orbital distances in AU. Compressed mode remaps radial distance for visibility. Body markers are enlarged in both views. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
+    <p>Solar-system orbit paths use approximate semimajor axes, eccentricities, and periods. Cinematic compresses distances and enlarges bodies. True size compares diameters with arranged spacing. True distance uses linear distances with enlarged Solar System markers. Moon and spacecraft paths are schematic and accelerated. Galaxy and landmark positions are illustrative. The distance chart uses approximate measured distances from Earth.</p>
     <p>Galaxy shapes, jets, cluster members and the cosmic web are illustrative. The microwave sky is a simulated pattern. The outer journey uses approximate reference sizes from <a href="https://imagine.gsfc.nasa.gov/features/cosmic/local_group_info.html">NASA</a> and <a href="https://science.nrao.edu/science/highlights/fy2014">NRAO</a>.</p>
     <p>The enhanced Sagittarius A* view traces light in a non-spinning geometry. Disk brightness, Doppler shading, the photon ring and the tidal indicator are illustrative. The camera changes its field of view on approach. <a href="https://www.damtp.cam.ac.uk/user/tong/gr/grhtml/S1.html">Light paths in curved spacetime</a></p>
     <p>The orbit lab solves ideal Newtonian conics for a tangential launch. It uses inverse-square gravity and updates speed and distance from the same two-body model.</p>
     <p>Lensed sky and Trace light use a hovering observer in a Schwarzschild spacetime. The model leaves out black hole rotation.</p>
     <p>In Fall in, a separate camera follows a radial geodesic from rest at infinity. The model computes its proper time and tidal stretching. The inside view ends before the classical singularity.</p>
-    <p>The SN 1987A lesson illustrates the pre-existing gas rings, the flash of ionizing radiation and later heating by the blast wave. The particle motion is schematic, with dates based on Hubble and Webb observations.</p>
+    <p>The SN 1987A lesson illustrates the pre-existing gas rings, the flash of ionizing radiation and later heating by the blast wave. Dates refer to observations at Earth. The 3D geometry and motion between observations are illustrative.</p>
     <ul><li><a href="https://science.nasa.gov/solar-system/solar-system-facts/">NASA Solar System facts</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">JPL planetary orbital elements</a></li>
     <li><a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL mean planetary radii and orbital periods</a></li>

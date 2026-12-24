@@ -28,7 +28,7 @@
       controls: [["Sun’s mass",0,2,.05,1,"solar masses"],["Earth’s distance",.5,2,.05,1,"AU"]]
     },
     light: {
-      title: "Can a flash reach this event?",
+      title: "Can either event influence the other?",
       description: "Imagine a flash at the origin. Move a second event left or right in space and later or earlier in time. Light covers one light-second each second.",
       caption: "The upright axis is time. The plane shows two spatial directions. The widening cone marks the expanding circle of places a light signal can reach. Use 2D slice to see one spatial direction.",
       source: "https://www.einstein-online.info/en/spacetime/",
@@ -225,8 +225,8 @@
     if (active === "curvature") {
       const [impact,near] = solarInputs.map(input => input.valueAsNumber);
       solarModel = solarRelativity(a,b,near,impact);
-      readout = solarModel.gravity.toFixed(5) + " m/s² toward the Sun at Earth’s distance";
-      detail = flat ? "The flat grid is a visual reference. The light and clocks still use the selected solar mass." :
+      readout = a===0 ? "0 m/s² · No solar pull" : solarModel.gravity.toFixed(5) + " m/s² toward the Sun at Earth’s distance";
+      detail = a===0 ? "With zero solar mass, the ray travels straight and both clocks agree." : flat ? "The flat grid is a visual reference. The light and clocks still use the selected solar mass." :
         "The closer clock ticks more slowly, and the light ray turns toward the Sun. The two readouts quantify these effects.";
       find("solarRayPassValue").textContent = impact.toFixed(2) + " R☉";
       find("solarNearRadiusValue").textContent = near.toFixed(2) + " AU";
@@ -247,6 +247,7 @@
       } else {
         readout = "Outside the light cone"; detail = "Connecting these events directly would require a signal to travel faster than light.";
       }
+      if(b) detail += b<0?" The second marker is earlier than the flash.":" The flash comes first.";
       if (coneSlice) lightPlot(a,b);
       else drawLightConeScene(ctx,line,dot,label,view,a,b);
     } else if (active === "motion") {
