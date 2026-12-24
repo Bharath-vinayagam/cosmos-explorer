@@ -7,26 +7,27 @@
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="cinema.css?v=19c">
-  <link rel="stylesheet" href="learn.css?v=19c">
-  <script src="cinema.js?v=19c" defer></script>
+  <link rel="stylesheet" href="cinema.css?v=20c">
+  <link rel="stylesheet" href="learn.css?v=20c">
+  <script src="cinema.js?v=20c" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-  <script src="terrain.js?v=19c" defer></script>
-  <script src="worlds.js?v=19c" defer></script>
-  <script src="planets.js?v=19c" defer></script>
-  <script src="destinations.js?v=19c" defer></script>
-  <script src="galaxies.js?v=19c" defer></script>
-  <script src="free-fall.js?v=19c" defer></script>
-  <script src="black-hole.js?v=19c" defer></script>
-  <script src="supernova.js?v=19c" defer></script>
-  <script src="deep-relief.js?v=19c" defer></script>
-  <script src="orbit-lab.js?v=19c" defer></script>
-  <script src="spacetime-scenes.js?v=19c" defer></script>
-  <script src="spacetime.js?v=19c" defer></script>
-  <script src="deep-space.js?v=19c" defer></script>
-  <script src="inspection.js?v=19c" defer></script>
-  <script src="cosmos.js?v=19c" defer></script>
-  <script src="learn.js?v=19c" defer></script>
+  <script src="terrain.js?v=20c" defer></script>
+  <script src="worlds.js?v=20c" defer></script>
+  <script src="planets.js?v=20c" defer></script>
+  <script src="destinations.js?v=20c" defer></script>
+  <script src="galaxies.js?v=20c" defer></script>
+  <script src="free-fall.js?v=20c" defer></script>
+  <script src="black-hole.js?v=20c" defer></script>
+  <script src="supernova.js?v=20c" defer></script>
+  <script src="deep-relief.js?v=20c" defer></script>
+  <script src="orbit-lab.js?v=20c" defer></script>
+  <script src="spacetime-scenes.js?v=20c" defer></script>
+  <script src="spacetime.js?v=20c" defer></script>
+  <script src="deep-space.js?v=20c" defer></script>
+  <script src="inspection.js?v=20c" defer></script>
+  <script src="field.js?v=20c" defer></script>
+  <script src="cosmos.js?v=20c" defer></script>
+  <script src="learn.js?v=20c" defer></script>
 </head>
 <body>
   <header class="top">
@@ -171,6 +172,7 @@
         <p id="description"></p>
         <div class="measure"><strong id="measure"></strong><span id="measureLabel"></span></div>
         <div class="journeyActions"><button id="next" class="primary"></button>
+        <button class="study" data-study="0" id="homeGuide">Explore the guide</button>
         <button id="browsePlanets" class="outline" type="button" hidden>Explore planets</button>
         </div><span class="scrollCue" aria-hidden="true"><span></span>Scroll to zoom out</span>
       </div>
@@ -233,6 +235,7 @@
         </div>
         <div class="labControls">
           <div class="presets" aria-label="Orbit presets"><button data-speed="78" type="button">Elliptical</button><button data-speed="100" type="button">Circular</button><button data-speed="155" type="button">Escape</button></div>
+          <label class="fixedLab"><input id="lockSpeed" type="checkbox"> Keep launch speed in km/s</label><small id="speedRule">Speed scales with the circular orbit speed.</small>
           <label for="speed">Launch speed <output id="speedOut"></output></label><input type="range" id="speed" min="55" max="175" value="100" aria-describedby="labFootnote">
           <label for="labDistance">Launch distance <output id="labDistanceOut"></output></label><input type="range" id="labDistance" min=".30" max="3" value="1" step=".05">
           <label for="labMass">Star mass <output id="labMassOut"></output></label><input type="range" id="labMass" min=".25" max="3" value="1" step=".05">
@@ -248,7 +251,7 @@
           </dl>
         </div>
       </div>
-      <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. Launch speed is set relative to circular speed at your chosen mass and distance. Escape launches above the minimum escape speed so you can see the probe leave. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
+      <p id="labFootnote" class="small labFootnote">Idealized two-body model with a negligible-mass probe and a fixed one-Sun-radius star. The speed slider sets a fraction of circular speed. Lock km/s to change only the mass or distance within the allowed speed range. Escape launches above the minimum escape speed so you can see the probe leave. The probe icon is enlarged, and arrows show direction. At 1× playback, 18 simulated days pass per second. <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA’s guide to orbital motion</a></p>
     </section>
     <section id="spacetime" class="spacetime" aria-labelledby="spacetimeTitle">
       <a class="labBack" href="#explore">↑ Journey</a>

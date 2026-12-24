@@ -58,9 +58,21 @@ function labUnits(value,places=2) {
   return new Intl.NumberFormat("en",{maximumFractionDigits:places}).format(value);
 }
 
-function setLabModel() {
+function setLabModel(event) {
   const number=id=>Number($(id).value);
-  labState.model=makeOrbit({mass:number("labMass"),launch:number("labDistance"),ratio:number("speed")/100,tilt:number("labTilt")});
+  let ratio=number("speed")/100;
+  const locked=$("lockSpeed").checked,prior=labState.model;
+  let hint=locked?"Holding km/s as mass or distance changes.":"Speed scales with the circular orbit speed.";
+  if(locked&&prior&&event&&event.target.id!=="speed"){
+    const circular=Math.sqrt(labSolarGM*number("labMass")/(AU*1000*number("labDistance")))/1000;
+    const desired=prior.circular*prior.ratio/circular;
+    ratio=Math.min(1.75,Math.max(.55,desired));
+    if(Math.abs(ratio-Math.SQRT2)<1e-7)ratio=1.414214;
+    if(desired>1.75||desired<.55){$("lockSpeed").checked=false;hint="Slider limit reached. Speed lock released."}
+    $("speed").value=ratio*100;
+  }
+  $("speedRule").textContent=hint;
+  labState.model=makeOrbit({mass:number("labMass"),launch:number("labDistance"),ratio,tilt:number("labTilt")});
   labState.days=0;
   const m=labState.model;
   $("speedOut").textContent=(m.circular*m.ratio).toFixed(2)+" km/s";
@@ -70,7 +82,7 @@ function setLabModel() {
   $("orbitType").textContent=m.escape?"Hyperbolic escape":m.eccentricity===0?"Circular":"Elliptical";
   $("labPeriod").textContent=m.escape?"Unbound":labUnits(m.duration,1)+" days";
   $("labEscapeSpeed").textContent=(m.circular*Math.SQRT2).toFixed(2)+" km/s";
-  document.querySelectorAll("[data-speed]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.speed)===number("speed"))));
+  document.querySelectorAll("[data-speed]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.speed)===ratio*100)));
   updateLabReadouts(m.sample(0));
 }
 
@@ -103,7 +115,7 @@ function rotateLab(dx,dy) {
 
 function bindOrbitLab() {
   labState={days:0,yaw:.34,pitch:.65,zoom:1,paused:reduced.matches,drag:null,lastReadout:-1};
-  for(const id of ["speed","labDistance","labMass","labTilt"]) $(id).oninput=setLabModel;
+  for(const id of ["lockSpeed","speed","labDistance","labMass","labTilt"]) $(id).oninput=setLabModel;
   document.querySelectorAll("[data-speed]").forEach(button=>button.onclick=()=>{$("speed").value=button.dataset.speed;setLabModel();});
   $("labTime").oninput=()=>{
     labState.days=labState.model.duration*Number($("labTime").value)/1000;

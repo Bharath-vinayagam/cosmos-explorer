@@ -398,7 +398,7 @@ function presentFlight() {
     $("factLabel"+(index+1)).textContent=term;
     $([ "planetDiameter","planetDistance","planetPeriod" ][index]).textContent=value;
   });
-  $("planetNote").textContent=planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
+  $("planetNote").textContent=Field.planetNotes[planet.name] ?? planet.note ?? planet.description ?? "The semimajor axis describes the size of the planet’s orbit. Its actual distance varies.";
   $("stretchPanel").hidden=planet.style!=="expansion";
   $("stretch").oninput=()=>{
     expansionScale=Number($("stretch").value);
@@ -430,7 +430,7 @@ function presentFlight() {
   inspectExtras(planet);
   const family=[...companions,...galaxyLandmarks].filter(item=>item.center===planet.name);
   $("companionList").hidden=family.length===0;
-  $("companionHeading").textContent=planet.type==="galaxy"?"Landmarks in this galaxy":"Orbiting this planet";
+  $("companionHeading").textContent=planet.type==="galaxy"?"Selected landmarks":"Selected orbiting objects";
   $("lightJourney").hidden=!planet.distanceLy;
   if(planet.distanceLy){
     $("lightTime").textContent=planet.distanceText.replace("light-years","years");
@@ -944,6 +944,7 @@ function frame(now){
   const elapsed=previous===undefined?0:(now-previous)/1000;
   const dt=Math.min(.035,elapsed);
   previous=now;
+  if($("academy")?.open){requestAnimationFrame(frame);return}
   if(!paused && !flight)sceneTime+=dt;
   if(!paused && flight)worldTime+=dt;
   if(!paused && flight && !flight.parent && !flight.leaving) companionTime+=dt;
