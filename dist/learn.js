@@ -230,13 +230,13 @@ function expand(){
 }
 
 const terms={"AU":"Astronomical unit. Exactly 149,597,870.7 km, roughly the Earth–Sun distance.","ly":"A light-year is how far light travels in vacuum in a Julian year, about 9.46 trillion km.","c":"Light speed in vacuum, exactly 299,792.458 km/s.","g":"Acceleration due to gravity. One standard g equals 9.80665 m/s².","R☉":"Solar radius, about 695,700 km from centre to visible surface.","Rₛ":"Schwarzschild radius. The horizon radius of a nonspinning, uncharged black hole, 2GM/c².","arcsec":"An arcsecond is 1/3,600 of a degree. It measures a tiny angle.","Altitude":"Height above a reference surface. Add Earth’s radius for distance to its centre. ISS and Hubble altitudes here are typical examples, not live tracking.","Semimajor axis":"Half the longest diameter of an ellipse. It measures orbit size.","Proper time":"Time recorded by a clock along its own path.","Metric":"A rule for calculating intervals from differences in coordinates. In relativity the time term has the opposite sign to space.","Redshift":"Fractional increase in wavelength. Expansion, motion or gravity can cause it.","Mpc":"Megaparsec, about 3.26 million light-years.","Observation":"A measurement, such as recorded brightness. A calculation derives a value using assumptions. An illustration helps picture it. A hypothesis is a proposed explanation that can be tested."};
-Object.assign(terms,{"Light-second":"The distance light travels in one second in a vacuum, about 300,000 km.","Parallax":"A nearby star appears to shift against distant stars as Earth changes position.","Luminosity":"The energy a source radiates each second. Its apparent brightness also depends on distance.","Horizon":"A boundary defined by what can send signals to an observer. A cosmic particle horizon and a black hole event horizon have different meanings.","Spacelike":"Too far apart in space for a light signal to connect the events in the available time.","Timelike":"There is enough time for a slower-than-light signal to connect the events.","Tidal force":"The difference in gravity between nearby places. It stretches or compresses an extended object.","Filament":"A long concentration of galaxies and matter between less dense regions.","Scale factor":"The relative size of an expanding region. With today set to 1, 0.5 means half today’s separation between two comoving galaxies.","Eccentricity":"How far an ellipse departs from a circle. Zero describes a circle.","Scientific notation":"5.97 × 10²⁴ means 5.97 multiplied by ten 24 times. The raised number counts powers of ten.","Density":"Mass in a given volume. An object can be enormous yet have low density.","Escape speed":"The minimum initial speed needed to coast away without returning in a simple gravity model."});
+Object.assign(terms,{"Light-second":"The distance light travels in one second in a vacuum, about 300,000 km.","Parallax":"A nearby star appears to shift against distant stars as Earth changes position.","Luminosity":"The energy a source radiates each second. Its apparent brightness also depends on distance.","Horizon":"A boundary defined by what can send signals to an observer. A cosmic particle horizon and a black hole event horizon have different meanings.","Spacelike":"Too far apart in space for a light signal to connect the events in the available time.","Timelike":"There is enough time for a slower-than-light signal to connect the events.","Tidal force":"The difference in gravity between nearby places. It stretches or compresses an extended object.","Filament":"A long concentration of galaxies and matter between less dense regions.","Scale factor":"The relative size of an expanding region. With today set to 1, 0.5 means half today’s separation between two comoving galaxies.","Eccentricity":"Orbit shape. A circle has e = 0, an ellipse has 0 < e < 1, a parabola has e = 1 and a hyperbola has e > 1.","Scientific notation":"5.97 × 10²⁴ means 5.97 multiplied by ten 24 times. The raised number counts powers of ten.","Density":"Mass in a given volume. An object can be enormous yet have low density.","Escape speed":"The minimum initial speed needed to coast away without returning in a simple gravity model."});
 function hints(){
  const words={0:["Density","Scientific notation"],1:["Light-second","Tidal force"],2:["AU","Semimajor axis","Eccentricity"],3:["Parallax","Luminosity"],4:["ly","Horizon"],5:["ly","Luminosity"],6:["ly","arcsec"],7:["Mpc","Redshift"],8:["Filament","Density"],9:["Scale factor","Horizon"]};
  const ids=page===0?words[i]:page===1?["Density","Scientific notation","Escape speed","Semimajor axis"]:page===2?["c","Light-second","Timelike","Spacelike","Metric","Proper time"]:page===3?["Scale factor","Redshift","Horizon","Mpc"]:page===4?["Redshift","Scale factor"]:page===6?["g","Luminosity"]:[];
  return ids.length?'<div class="definitions">'+ids.map(k=>btn(k,"define",k)).join("")+'<div id="definition" role="status"></div></div>':""
 }
-function glossary(){return "<h2>Field glossary</h2>"+Object.entries(terms).map(([k,v])=>`<details><summary>${k}</summary><p>${v}</p></details>`).join("")+link(ein+"essentials/dictionary/","Einstein Online ↗")}
+function glossary(){Object.assign(terms,window.terms25);return "<h2>Field glossary</h2>"+Object.entries(terms).map(([k,v])=>`<details><summary>${k}</summary><p>${v}</p></details>`).join("")+link(ein+"essentials/dictionary/","Einstein Online ↗")}
 const update=[()=>$("fieldView")?.repaint?.(),stats,calc,expand,era,()=>{},demopaint];
 function refresh(){
  d.querySelectorAll('input[type=range]').forEach(el=>$(el.id+"Out").value=el.value);
@@ -256,7 +256,7 @@ function render(keep=false){
  const value=inputs.get((page===0?"chapter"+i:"lab")+el.id);if(value!==undefined)el.value=value
  }
  for(const [id,value] of prior)if($(id))$(id).value=value;
- d.scrollTop=0;refresh();if(page===0&&d.open)Field.mount(i)
+ d.scrollTop=0;refresh();window.guide25?.(d,page,terms);if(page===0&&d.open)Field.mount(i)
 }
 function pair(){[A,B]=[["Earth","Moon"],["Earth","Moon"],["Earth","Neptune"],["Proxima Centauri","Pleiades"],["Sagittarius A*","M87*"],["Andromeda","Large Magellanic Cloud"],["M87*","Andromeda"]][i]||["Andromeda","Triangulum"]}
 function open(k){
@@ -270,13 +270,13 @@ function open(k){
 d.onclose=()=>{Field.stopScene();clearInterval(timer);document.documentElement.classList.remove("studying")};
 d.oninput=e=>{
  remember();
- if(e.target.id==="demo"){experiment=e.target.selectedIndex;render();$("demo").focus();return}
+ if(e.target.type==="search")return; if(e.target.id==="demo"){experiment=e.target.selectedIndex;render();$("demo").focus();return}
  if(e.target.id==="chapter"){i=e.target.selectedIndex;pair();render();$("chapter").focus();return}
  refresh()
 };
 d.onclick=e=>{
  const el=e.target.closest("button");if(!el)return;
- const x=el.dataset;
+ const x=el.dataset;if(el.closest(".atlas25"))return;
  if("rotate"in x||"resetfield"in x||"pulsefield"in x)return;
  if("match"in x){$("worldB").value=x.match;stats();return}
  if("define"in x){$("definition").textContent=terms[x.define];return}

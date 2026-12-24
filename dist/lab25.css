@@ -1,0 +1,63 @@
+#observatory25{background:#060e1e;color:#ecf6ff;width:min(1180px,96vw);max-width:100vw;max-height:96dvh;border:1px solid #354762;border-radius:24px;padding:0;overflow:auto;margin:auto;overscroll-behavior:contain}
+#observatory25::backdrop{background:#01040dd9;backdrop-filter:blur(8px)}
+#observatory25 header,#observatory25 footer,#control25{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#observatory25 header{padding:12px 22px;border-bottom:1px solid #253651;color:#8de6ff;font:600 14px monospace;letter-spacing:1px}
+.layout25{display:grid;grid-template-columns:1.5fr 1fr;height:min(680px,78dvh)}
+.stage25{position:relative;overflow:hidden;min-height:0}
+#sky25{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.tools25,#modes25,.guideNav25,.picks25,.clocks25{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tools25{position:absolute;bottom:0;left:0;right:0;justify-content:center}
+#observatory25 article{padding:clamp(15px,2vw,32px);overflow:auto;background:linear-gradient(145deg,#102239,#080f20)}
+#observatory25 h2{font-size:clamp(24px,2.4vw,34px);line-height:1.13;letter-spacing:-.035em;margin:0 0 18px}
+#observatory25 p,#observatory25 details,.clocks25 div{font-size:16px;line-height:1.55;color:#cbdaeb}
+#observatory25 details{margin:16px 0;padding:14px 0;border-block:1px solid #ffffff25}
+#observatory25 summary{cursor:pointer;color:#bdefff}
+#control25{margin:22px 0;font-size:15px}
+#control25 input,.clocks25 progress,.clocks25 div{width:100%;accent-color:#85e9ff}
+#control25 output,#read25{font:600 16px/1.4 monospace;color:#ffc998}
+#read25{color:#97eeff}
+#observatory25 button,#academy .atlas25 button,#voyage .atlas25 button{background:#101f35ed;border:1px solid #344c66;border-radius:13px;padding:9px 12px;min-height:42px;color:#e4efff;font:600 14px/1.25 system-ui;cursor:pointer}
+#observatory25 button:is(:hover,[aria-pressed=true]),#academy .atlas25 button:is(:hover,[aria-pressed=true]),#voyage .atlas25 button:is(:hover,[aria-pressed=true]){background:#a1ecff;color:#061525}
+#academy .atlas25 input{width:100%;padding:12px;border:1px solid #36516d;color:white;background:#060e1e;border-radius:12px}
+#academy .atlas25 [hidden],#academy [hidden],#academy .listing25 :is(.levels,.tabs),#spacetime:is([data-mode="2"],[data-mode="3"]) #solarComparison,#spacetime[data-mode="4"] .solarLegend{display:none!important}
+#academy #index25:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:10px}
+#academy #index25 button{text-align:left;padding:16px;display:grid;gap:8px;min-height:98px;background:radial-gradient(ellipse at 105% 0%,#36548266,transparent 70%),#101f35}
+#academy #index25 button:hover{background:#284465;color:white}
+#academy #index25 small{font:600 13px monospace;color:#91e4ff}
+#academy #index25 b{font-size:17px}
+#academy .picks25{max-height:195px;overflow:auto;align-content:flex-start}
+#academy .picks25 input{position:sticky;top:0}
+#academy .choices{display:grid;grid-template-columns:1fr!important}
+#academy .tabs{display:flex;overflow:auto;flex-wrap:nowrap;scrollbar-width:thin}
+#academy .tabs button{flex:0 0 auto}
+#academy .guideNav25{margin:4px 0}
+#laboratory .presets{display:flex;flex-wrap:wrap}
+#laboratory .presets button{flex:1 1 40%}
+#voyage #laboratory .guideNav25+small{display:block;line-height:1.5;color:#ffdbaf}
+@media(max-width:780px){
+#observatory25{width:100vw;max-height:100dvh;border:0;border-radius:0}
+#observatory25 header{padding:7px 12px;height:58px}
+.layout25{height:calc(100dvh - 58px);grid-template-columns:1fr;grid-template-rows:43% minmax(0,1fr)}
+#observatory25 .tools25 button{padding:5px 11px;min-height:36px}
+#academy #index25:not([hidden]){grid-template-columns:1fr}
+#academy header{padding-block:6px}
+#academy .tabs button{min-height:40px}
+}
+@media(max-height:500px) and (orientation:landscape){.layout25{grid-template-columns:1.2fr 1fr;grid-template-rows:100%;height:calc(100dvh - 70px)}#observatory25 header{padding:4px 12px}}
+
+#academy .tabs button{padding-inline:12px}
+#academy .atlas25 input[type=search]{height:44px}
+#academy .tabs{gap:5px;scrollbar-width:none}
+#academy .tabs button[aria-pressed=true]{background:#1a3953;border-radius:12px}
+#academy #index25 button{position:relative;overflow:hidden}
+#academy #index25 button:after{content:"";position:absolute;pointer-events:none;right:-22px;top:-35px;width:97px;height:97px;box-shadow:inset 6px -5px 13px #000b;opacity:.34;border-radius:100%;background:url(2k_earth_daymap.jpg) center/cover}
+#academy #index25 button:nth-child(3n+2):after{background-image:url(2k_jupiter.jpg)}
+#academy #index25 button:nth-child(3n):after{background-image:url(2k_sun.jpg)}
+#academy #index25 button b,#academy #index25 button small{z-index:1}
+#academy .choices .picks25{width:100%;max-width:100%}
+#academy .choices .picks25 button{flex:1 0 auto}
+#voyage .clocks25 progress{height:18px}
+#voyage .clocks25 div{font-variant-numeric:tabular-nums}
+#voyage #spacetime .guideNav25:has(+.guideNav25){margin-bottom:4px}
+#voyage #spacetime .guideNav25{display:inline-flex;margin-right:4px}
+#voyage #laboratory .guideNav25 button{padding-inline:10px}

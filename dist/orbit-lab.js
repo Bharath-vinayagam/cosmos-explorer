@@ -7,6 +7,16 @@ let labState;
 function makeOrbit({mass,launch,ratio,tilt}) {
   const mu=labSolarGM*mass, launchMeters=launch*AU*1000;
   const circular=Math.sqrt(mu/launchMeters)/1000;
+  if(Math.abs(ratio-Math.SQRT2)<1e-10){
+    // Barker equation for a tangential parabolic launch at periapsis
+    const scale=Math.SQRT2*launchMeters/(circular*1000*86400),limit=Math.sqrt(3.8),duration=scale*(limit+limit**3/3),a=tilt*Math.PI/180;
+    const point=(x,y)=>[x,y*Math.sin(a),y*Math.cos(a)];
+    const sample=days=>{
+      const u=2*Math.sinh(Math.asinh(1.5*days/scale)/3),v=circular*Math.SQRT2/(1+u*u);
+      return {point:point(launch*(1-u*u),2*launch*u),distance:launch*(1+u*u),velocity:point(-u*v,v),speed:v*Math.hypot(1,u),gravity:mu/(launchMeters*(1+u*u))**2}
+    };
+    return {mass,launch,ratio,tilt,circular,escape:true,parabolic:true,eccentricity:1,duration,viewingLimit:launch*4.8,path:Array.from({length:257},(_,j)=>sample(duration*j/256).point),sample};
+  }
   const energySign=2-ratio*ratio, escape=energySign<0;
   const eccentricity=Math.abs(ratio*ratio-1), axis=launch/Math.abs(energySign);
   const timeScale=Math.sqrt((axis*AU*1000)**3/mu)/86400;
@@ -34,7 +44,7 @@ function makeOrbit({mass,launch,ratio,tilt}) {
         else upper=middle;
       }
       anomaly=days===0?0:(lower+upper)/2;
-    } else if(eccentricity>.01){
+    } else if(eccentricity>1e-10){
       let lower=mean-eccentricity,upper=mean+eccentricity;
       for(let i=0;i<29;i++){
         const middle=(lower+upper)/2;
@@ -67,7 +77,7 @@ function setLabModel(event) {
     const circular=Math.sqrt(labSolarGM*number("labMass")/(AU*1000*number("labDistance")))/1000;
     const desired=prior.circular*prior.ratio/circular;
     ratio=Math.min(1.75,Math.max(.55,desired));
-    if(Math.abs(ratio-Math.SQRT2)<1e-7)ratio=1.414214;
+
     if(desired>1.75||desired<.55){$("lockSpeed").checked=false;hint="Slider limit reached. Speed lock released."}
     $("speed").value=ratio*100;
   }
@@ -79,10 +89,10 @@ function setLabModel(event) {
   $("labDistanceOut").textContent=m.launch.toFixed(2)+" AU";
   $("labMassOut").textContent=m.mass.toFixed(2)+" Suns";
   $("labTiltOut").textContent=m.tilt+"°";
-  $("orbitType").textContent=m.escape?"Hyperbolic escape":m.eccentricity===0?"Circular":"Elliptical";
+  $("orbitType").textContent=m.parabolic?"Parabolic escape":m.escape?"Hyperbolic escape":m.eccentricity===0?"Circular":"Elliptical";
   $("labPeriod").textContent=m.escape?"Unbound":labUnits(m.duration,1)+" days";
   $("labEscapeSpeed").textContent=(m.circular*Math.SQRT2).toFixed(2)+" km/s";
-  document.querySelectorAll("[data-speed]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.speed)===ratio*100)));
+  document.querySelectorAll("[data-speed]").forEach(button=>button.setAttribute("aria-pressed",String(Math.abs(Number(button.dataset.speed)-ratio*100)<1e-8)));
   updateLabReadouts(m.sample(0));
 }
 
@@ -116,7 +126,7 @@ function rotateLab(dx,dy) {
 function bindOrbitLab() {
   labState={days:0,yaw:.34,pitch:.65,zoom:1,paused:reduced.matches,drag:null,lastReadout:-1};
   for(const id of ["lockSpeed","speed","labDistance","labMass","labTilt"]) $(id).oninput=setLabModel;
-  document.querySelectorAll("[data-speed]").forEach(button=>button.onclick=()=>{$("speed").value=button.dataset.speed;setLabModel();});
+  document.querySelectorAll("[data-speed]").forEach(button=>button.onclick=()=>{$("speed").value=button.dataset.speed;setLabModel();labState.paused=false;labPauseState();});
   $("labTime").oninput=()=>{
     labState.days=labState.model.duration*Number($("labTime").value)/1000;
     labState.paused=true;labPauseState();updateLabReadouts(labState.model.sample(labState.days));
@@ -213,6 +223,7 @@ function drawOrbitLab(dt,now) {
     labSegment(project([p,0,-edge]),project([p,0,edge]),i===0?"#7f93c755":"#60739827");
     labSegment(project([-edge,0,p]),project([edge,0,p]),i===0?"#7f93c755":"#60739827");
   }
+  window.drawLaws?.(graph,model,project,sample);
   const path=model.path.map(project);
   for(let i=1;i<path.length;i++){
     if(path[i][2]>=0) continue;

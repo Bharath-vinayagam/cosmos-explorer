@@ -97,7 +97,9 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, compar
   for(let i=-18;i<=18;i++){
     trace(i*.37,true);trace(i*.37,false);
   }
-  drawSolarRay(ctx,line,project,sun,mass,comparison.impact,comparison.elapsed);
+  const topic=document.getElementById('spacetime')?.dataset.mode;
+  ctx.canvas.handles={};
+  if(topic!=='2'&&topic!=='4')drawSolarRay(ctx,line,project,sun,mass,comparison.impact,comparison.elapsed);
   const lightSide=project(sun[0],0,sun[1])[0]>project(earth[0],0,earth[1])[0] ? .84 : -.84;
   for(const body of controls.filter(b=>b.radius)){
     const [x,z]=body.position;
@@ -120,8 +122,8 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, compar
     label(body.caption,textX,textY,body.name==="Sun" ? "#ffe2a7" : "#b3eeff","center");
   }
   const nx=sun[0]+.7+comparison.near*4, nz=sun[1]+1.08+comparison.near*2;
-  drawSolarClock(ctx,line,label,project(nx,surface(nx,nz),nz),[25,29],"Near clock","#ffe4a3",comparison.nearElapsed);
-  drawSolarClock(ctx,line,label,project(earth[0],surface(...earth),earth[1]),[-43,32],"Far clock","#bdedff",comparison.elapsed);
+  if(topic!=="2"&&topic!=="3")drawSolarClock(ctx,line,label,project(nx,surface(nx,nz),nz),[25,29],"Near clock","#ffe4a3",comparison.nearElapsed);
+  if(topic!=="2"&&topic!=="3")drawSolarClock(ctx,line,label,project(earth[0],surface(...earth),earth[1]),[-43,32],"Far clock","#bdedff",comparison.elapsed);
 }
 
 function drawLightConeScene(ctx, line, dot, label, view, position, time) {

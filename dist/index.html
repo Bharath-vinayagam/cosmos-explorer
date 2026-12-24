@@ -20,17 +20,17 @@
   <script src="black-hole.js?v=21a" defer></script>
   <script src="supernova.js?v=21a" defer></script>
   <script src="deep-relief.js?v=21a" defer></script>
-  <script src="orbit-lab.js?v=23" defer></script>
-  <script src="spacetime-scenes.js?v=23" defer></script>
+  <script src="orbit-lab.js?v=25" defer></script>
+  <script src="spacetime-scenes.js?v=25" defer></script>
   <script src="spacetime.js?v=21a" defer></script>
   <script src="deep-space.js?v=21a" defer></script>
   <script src="inspection.js?v=21a" defer></script>
   <script src="field.js?v=21a" defer></script>
   <script src="cosmos.js?v=21a" defer></script>
-  <script src="learn.js?v=22" defer></script>
+  <script src="learn.js?v=25" defer></script>
   <link rel="stylesheet" href="destiny.css?v=24">
-  <script src="destiny.js?v=24" defer></script>
-</head>
+  <script src="destiny.js?v=25" defer></script>
+<link rel="stylesheet" href="lab25.css"><script defer src="lab25.js"></script></head>
 <body>
   <header class="top">
     <a href="#" class="wordmark" aria-label="COSMOS home"><svg width="43" height="40" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="24" cy="21" r="14"/><ellipse cx="24" cy="21" rx="24" ry="6" transform="rotate(-34 24 21)"/><circle cx="39" cy="7" r="2.2" fill="white"/></svg>COSMOS</a>
@@ -240,9 +240,9 @@
           </div>
         </div>
         <div class="labControls">
-          <div class="presets" aria-label="Orbit presets"><button data-speed="78" type="button">Elliptical</button><button data-speed="100" type="button">Circular</button><button data-speed="155" type="button">Escape</button></div>
+          <div class="presets" aria-label="Orbit presets"><button data-speed="78" type="button">Elliptical</button><button data-speed="100" type="button">Circular</button><button data-speed="141.4213562373095">Parabolic</button><button data-speed="155" type="button">Escape</button></div>
           <label class="fixedLab"><input id="lockSpeed" type="checkbox"> Keep launch speed in km/s</label><small id="speedRule">Speed scales with the circular orbit speed.</small>
-          <label for="speed">Launch speed <output id="speedOut"></output></label><input type="range" id="speed" min="55" max="175" value="100" aria-describedby="labFootnote">
+          <label for="speed">Launch speed <output id="speedOut"></output></label><input type="range" id="speed" step="any" min="55" max="175" value="100" aria-describedby="labFootnote">
           <label for="labDistance">Launch distance <output id="labDistanceOut"></output></label><input type="range" id="labDistance" min=".30" max="3" value="1" step=".05">
           <label for="labMass">Star mass <output id="labMassOut"></output></label><input type="range" id="labMass" min=".25" max="3" value="1" step=".05">
           <label for="labTilt">Orbital tilt <output id="labTiltOut"></output></label><input type="range" id="labTilt" min="0" max="85" value="24" step="1">

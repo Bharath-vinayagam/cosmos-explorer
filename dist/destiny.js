@@ -217,7 +217,7 @@ function illustrate(time,dt){
  if(k===2){
  const model=labState.model;
  html($("orbitInfo"),$("labVelocity").textContent+"　·　"+$("orbitType").textContent+"　·　"+$("labRange").textContent);
- html($("whyOrbit"),model.escape?"This launch exceeds escape speed. The body can leave the star behind.":model.ratio<.9999?"Below circular speed, the body starts falling closer to the star.":model.ratio>1.0001?"Above circular speed, the body swings farther out and returns.":"Gravity turns the sideways motion into a circular orbit.");
+ html($("whyOrbit"),model.parabolic?"Exactly escape speed. The body coasts outward, slowing toward zero speed at infinity.":model.escape?"This launch exceeds escape speed. The body can leave the star behind.":model.ratio<.9999?"Below circular speed, the body starts falling closer to the star.":model.ratio>1.0001?"Above circular speed, the body swings farther out and returns.":"Gravity turns the sideways motion into a circular orbit.");
  return}
  if(k===3&&!q(".spacetimeGrid",space).hidden){
  const a=idx("stScene");
@@ -553,10 +553,10 @@ function updateMuseum(){
  }
  if(k===2&&labState.model){
  let m=labState.model,s=m.sample(labState.days),mu=m.circular**2*m.launch,kin=.5*s.speed**2,pot=-mu/s.distance;
- title=m.escape?"An open path":"Why the speed changes";value=fmt(s.gravity)+" m/s²";copy="At this distance the star changes the body’s velocity by about "+fmt(s.gravity)+" metres per second each second. "+(m.escape?"The body can escape because its total energy is positive.":"As it falls inward it speeds up, sweeping out equal areas in equal times. The nearest point is periapsis and the farthest is apoapsis.");
+ title=m.parabolic?"The escape threshold":m.escape?"An open path":m.eccentricity<1e-10?"Constant speed, changing direction":"Why the speed changes";value=fmt(s.gravity)+" m/s²";copy="At this distance the star changes the body’s velocity by about "+fmt(s.gravity)+" metres per second each second. "+(m.parabolic?"Zero total energy gives a parabolic path.":m.eccentricity<1e-10?"Gravity acts perpendicular to the velocity. It turns the motion while the speed stays constant.":m.escape?"The body can escape because its total energy is positive.":"As it falls inward it speeds up, sweeping out equal areas in equal times. The nearest point is periapsis and the farthest is apoapsis.");
  formula="E/m = v²/2 − GM/r　·　T² ∝ a³";note="For a fixed central mass, a bound orbit’s period T depends on its semimajor axis a. With no outside torque angular momentum is conserved. Circular speed is √(GM/r), and escape speed is √2 times that.";
  let sample=f=>m.sample(f*m.duration);
- graph=plot(f=>sample(f).speed**2/2,"Launch → end of plotted path","Energy per kg · km²/s²",Math.min(1,labState.days/m.duration),f=>-mu/sample(f).distance)+'<small>Blue-white marker on kinetic energy · gold potential · total '+fmt(kin+pot)+' km²/s²</small>';
+ graph=plot(f=>sample(f).speed**2/2,"Launch → end of plotted path","Energy per kg · km²/s²",Math.min(1,labState.days/m.duration),f=>-mu/sample(f).distance)+'<small>Kinetic '+fmt(kin)+' · potential '+fmt(pot)+' · blue marker on kinetic energy · gold potential · total '+fmt(m.parabolic?0:kin+pot)+' km²/s²</small>';
  art=readout("Eccentricity",fmt(m.eccentricity))+readout("Circular launch",fmt(m.circular)+" km/s");
  }
  if(k===3){
