@@ -230,7 +230,7 @@ function newDeepEngine(){
     programs.set(src,obj);return obj;
   }
   let prior,last;
-  return (src,x,y,r,cam,params,t)=>{
+  return (src,x,y,r,cam,params,t,skyTarget=sky)=>{
     if(gl.isContextLost())return false;
     const dim=Math.max(192,Math.min(768,Math.ceil(r*2*Math.min(devicePixelRatio,1.5)/64)*64));
     const key=[dim,...cam,...params,t].join("/");
@@ -241,8 +241,8 @@ function newDeepEngine(){
       gl.uniform4fv(loc[0],cam);gl.uniform4fv(loc[1],params);gl.uniform1f(loc[2],t);
       gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);prior=src;last=key;
     }
-    sky.save();sky.globalCompositeOperation="screen";
-    sky.drawImage(canvas,x-r,y-r,r*2,r*2);sky.restore();return true;
+    skyTarget.save();skyTarget.globalCompositeOperation="screen";
+    skyTarget.drawImage(canvas,x-r,y-r,r*2,r*2);skyTarget.restore();return true;
   };
 }
 function deepVolume(src,x,y,r,camera,params,t=0){

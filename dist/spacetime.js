@@ -345,6 +345,7 @@
     lastFrame = performance.now();
     render();
   });
+  section.addEventListener("labshown",()=>{render();updateSolarPlayback()});
   window.addEventListener("scroll", updateSolarPlayback, {passive:true});
   window.addEventListener("resize", updateSolarPlayback);
   document.addEventListener("visibilitychange", updateSolarPlayback);

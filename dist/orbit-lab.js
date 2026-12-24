@@ -153,7 +153,7 @@ function bindOrbitLab() {
 
 function labProjection(w,h,extent) {
   const {yaw,pitch,zoom}=labState;
-  const scale=Math.min(w,h)*.37*zoom/extent, eye=extent*4.7;
+  const scale=Math.min(w,h)*.46*zoom/extent, eye=extent*4.7;
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return ([x,y,z])=>{
     const horizontal=x*cy+z*sy,depth=z*cy-x*sy;
@@ -184,7 +184,7 @@ function labArrow(point,destination,color) {
 
 function drawOrbitLab(dt,now) {
   const bounds=orbit.getBoundingClientRect();
-  if(bounds.bottom<0||bounds.top>innerHeight)return;
+  if(!bounds.width||bounds.bottom<0||bounds.top>innerHeight)return;
   const [w,h]=size(orbit,graph);
   if(w<1||h<1)return;
   const {model}=labState;
@@ -204,8 +204,8 @@ function drawOrbitLab(dt,now) {
 
   const extent=Math.max(model.viewingLimit,model.launch*1.16);
   const project=labProjection(w,h,extent), center=project([0,0,0]);
-  graph.fillStyle="#080c17";graph.fillRect(0,0,w,h);
-  for(const [x,y,b] of stars.slice(100,220)) dot(graph,x*w,y*h,.23+b*.8,"#a9b8ed60");
+  const bg=graph.createRadialGradient(w*.5,h*.48,0,w*.5,h*.48,w*.76);bg.addColorStop(0,"#261b20");bg.addColorStop(.36,"#0a1426");bg.addColorStop(1,"#020510");graph.fillStyle=bg;graph.fillRect(0,0,w,h);
+  for(const [x,y,b] of stars.slice(100,900)) dot(graph,x*w,y*h,.23+b*.8,"#a9b8ed60");
   const step=labMeasureStep(extent/labState.zoom), edge=Math.min(step*7,extent*2.8);
   for(let i=-6;i<=6;i++){
     const p=i*step;
@@ -218,26 +218,35 @@ function drawOrbitLab(dt,now) {
     if(path[i][2]>=0) continue;
     labSegment(path[i-1],path[i],"#9470d99a",1.45);
   }
-  const starRadius=$("labTrueSize").checked ? sunRadiusAU*center[3] : Math.max(12,Math.min(35,h*.06));
+  const starRadius=$("labTrueSize").checked ? sunRadiusAU*center[3] : Math.max(12,Math.min(60,h*.087));
   const halo=graph.createRadialGradient(center[0],center[1],0,center[0],center[1],starRadius*3.2);
   halo.addColorStop(0,"#ffbb6880");halo.addColorStop(1,"#ff905200");
   graph.fillStyle=halo;graph.fillRect(center[0]-starRadius*3.2,center[1]-starRadius*3.2,starRadius*6.4,starRadius*6.4);
-  drawPlanetSphere(graph,"Sun",center[0],center[1],starRadius,0,[0,0,1],{resolution:100,slot:"orbit-lab"});
+  drawPlanetSphere(graph,"Sun",center[0],center[1],starRadius,0,[0,0,1],{resolution:176,slot:"orbit-lab"});
   for(let i=1;i<path.length;i++){
     if(path[i][2]<0) continue;
     labSegment(path[i-1],path[i],"#c1a0ffdc",1.8);
   }
 
   const probe=project(sample.point);
+  const period=model.duration;
+  let end=probe;
+  for(let j=1;j<=48;j++){
+    let time=labState.days-j*period/400;
+    if(time<0&&model.escape)break;
+    const a=project(model.sample((time+period)%period).point);
+    labSegment(end,a,"rgba(119,219,255,"+(.9-j*.018)+")",2.6);end=a;
+  }
   if($("labVectors").checked){
     const tip=project(sample.point.map((value,i)=>value+sample.velocity[i]*extent*.015));
     labArrow(probe,tip,"#93ddff");
     labArrow(probe,center,"#ffaa84");
   }
+  if($("bodyStyle")?.value==="Planet"){const angle=Math.atan2(center[1]-probe[1],center[0]-probe[0]);drawPlanetSphere(graph,"Earth",probe[0],probe[1],Math.min(19,h*.038),0,[.93*Math.cos(angle),.93*Math.sin(angle),.36],{resolution:64,slot:"lab-earth"})}else{
   graph.save();graph.translate(probe[0],probe[1]);graph.rotate(Math.atan2(probe[1]-center[1],probe[0]-center[0]));
   graph.fillStyle="#9d91c6";graph.fillRect(-10,-2.3,20,4.6);
   graph.fillStyle="#dce6fb";graph.fillRect(-3.2,-4,6.4,8);
-  graph.fillStyle="#f9cd84";graph.fillRect(0,-2.2,4.8,4.4);graph.restore();
+  graph.fillStyle="#f9cd84";graph.fillRect(0,-2.2,4.8,4.4);graph.restore();}
 
   graph.font="12px system-ui";graph.fillStyle="#cad4ed";
   graph.fillText("Grid · "+labUnits(step,3)+" AU per step",15,68);

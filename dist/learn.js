@@ -291,6 +291,8 @@ d.onclick=e=>{
 
 
  if("visit"in x||"lab"in x){
+ if(window.enterLab&&x.lab){d.close();window.enterLab(x.lab,i,page,level);return}
+ if(window.leaveLab)window.leaveLab();
  d.close();if(flight)finishFlight();releaseTravel();
  if(x.lab){const chapterAtLaunch=i;const back=$(x.lab).querySelector(".study");back.textContent="← Return to "+stages[i][0];back.onclick=()=>{i=chapterAtLaunch;pair();page=0;render();d.showModal();Field.mount(i);document.documentElement.classList.add("studying");back.textContent=x.lab==="laboratory"?"Compare worlds":"Dimensions & maths";back.onclick=()=>open(+back.dataset.study)};$(x.lab).scrollIntoView();return}
  scrollToStop(i,true);updateJourney();drawSky(i);scene.focus({preventScroll:true});return}
@@ -313,6 +315,7 @@ window.studyText=()=>{
  if(level===1)$("description").textContent=Field.notes[stop].split(". ")[0].replace(/\.$/,"")+".";
  if(level===2)$("description").textContent=lessons[stop][2].split(". ")[0].replace(/\.$/,"")+"."
 };
+window.openReading=(k,index,depth)=>{if(depth!==undefined){level=depth;save()}i=index;pair();page=k;render();d.showModal();if(page===0)Field.mount(i);document.documentElement.classList.add("studying")};
 window.studyText()
 })();
 

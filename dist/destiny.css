@@ -1,0 +1,130 @@
+/* Discovery begins below the original scale journey. */
+main>.scale[hidden],main>#formerAtlas[hidden],#voyage [hidden]{display:none!important}
+#discover{position:relative;background:radial-gradient(ellipse at 75% 0%,#13243c 0,transparent 46%),#040912;padding:clamp(54px,7vw,116px) max(5vw,calc((100vw - 1420px)/2)) 7vw;border-top:1px solid #273952}
+.hubHead{display:flex;justify-content:space-between;align-items:center;margin:0 0 clamp(30px,4vw,60px);gap:22px}
+.hubHead h2{font:500 clamp(36px,4.7vw,78px)/1.1 "Segoe UI",sans-serif;letter-spacing:-.055em;margin:12px 0 0;color:#f5f8ff}
+.hubHead a,.portal,#voyage a{color:#c9e2ff;text-decoration:none}
+.hubHead a{white-space:nowrap;font-size:14px}
+#discover .overline,.serial{font:600 11px/1.4 var(--mono);letter-spacing:.17em;color:var(--tone,#a2c7ee);text-transform:uppercase}
+#portals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.65vw,28px)}
+.portal{position:relative;isolation:isolate;display:flex;min-height:clamp(278px,23vw,368px);overflow:hidden;border:1px solid #263853;border-radius:21px;background:#071020;transition:border-color .35s,transform .35s}
+.portal canvas,.portal:before{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:66% 50%;z-index:-2;transition:transform 1s}
+.portal:before{content:"";z-index:-1;background:linear-gradient(90deg,#040914fa 0%,#050c18db 31%,#0309171a 78%),linear-gradient(0deg,#03091677,transparent 57%)}
+.portal>div{padding:clamp(25px,2.6vw,45px);display:flex;flex-direction:column;align-items:flex-start;width:100%;text-shadow:0 2px 14px #000}
+.portal h3{color:white;font:550 clamp(29px,2.65vw,42px)/1.12 "Segoe UI",sans-serif;letter-spacing:-.045em;margin:28px 0 11px;max-width:85%}
+.portal p{font:400 clamp(15px,1.17vw,18px)/1.55 "Segoe UI",sans-serif;color:#cad8e9;max-width:min(58%,28ch);margin:0 0 22px}
+.portal .go{font-size:14px;color:var(--tone);display:flex;align-items:center;gap:10px;margin-top:auto;font-weight:600}
+.portal .go b{font-size:18px}.portal:hover,.portal:focus-visible{border-color:var(--tone);transform:translateY(-3px)}
+.portal:hover canvas,.portal:focus-visible canvas{transform:scale(1.07)}
+.insideLab{overflow:hidden}
+#voyage{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;background:radial-gradient(ellipse at 38% 20%,#12243a,#050a14 68%);color:#f2f7fc;font:400 16px/1.55 "Segoe UI",system-ui,sans-serif;overflow:hidden;overscroll-behavior:contain;backdrop-filter:none;--bar:74px;--accent:var(--tone);--muted:#b9cadf}
+#voyage::backdrop{background:#050914}
+#voyage *{box-sizing:border-box}
+#dtop{display:grid;grid-template-columns:1fr auto 1fr;padding:0 3%;align-items:center;height:var(--bar);background:#050c18cc;border-bottom:1px solid #ffffff21}
+#topicTitle{font:550 clamp(22px,2.2vw,34px)/1.1 "Segoe UI",sans-serif;letter-spacing:-.04em;margin:0;max-width:none;white-space:nowrap}
+#voyage a{font-size:14px;font-weight:500}
+#voyage a:hover{text-decoration:underline}
+#voyage #allLabs{color:var(--tone)}
+.dnav{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+#voyage :is(button,select){font:500 14px/1.3 "Segoe UI",system-ui,sans-serif;border-radius:12px;padding:10px 15px;border:1px solid #81a3c34f;color:#ebf4ff;background:#101d30;cursor:pointer;min-height:40px;transition:background .2s}
+#voyage button:hover{background:#223b56}
+#voyage button:disabled{opacity:.5}
+#voyage :is(button[aria-pressed=true],button[data-act=send],button[data-act=nextStage],button[data-act=approach]){background:var(--tone);color:#071421;border-color:transparent}
+#voyage #focusLab{font-size:19px;padding:5px 12px}
+#voyage #dock{height:calc(100% - var(--bar));padding:clamp(12px,1.8vw,30px)}
+#voyage .room{height:100%;max-width:none;margin:0;padding:0;border:none;background:none;display:flex;flex-direction:column;gap:14px}
+#voyage :is(.dgrid,.labGrid,.spacetimeGrid){display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(350px,29vw,485px);align-items:stretch;margin:0;gap:clamp(12px,1.6vw,28px)}
+#voyage .lab>:not(.labGrid),#voyage .spacetime>:not(.dgrid,.dchoice){display:none}
+#voyage :is(.visual,.labVisual,.spacetimeFigure){position:relative;min-height:0;min-width:0;height:100%;overflow:hidden;border-radius:22px;border:1px solid #39506a88;background:#030814;margin:0}
+#voyage :is(.visual,.spacetimeViewport) canvas{display:block;width:100%;height:100%;max-height:none;touch-action:none;cursor:grab;outline-offset:-4px}
+#voyage .labVisual .plot{min-height:0;height:100%;border:none;border-radius:0;flex:auto}
+#voyage .spacetimeFigure{display:flex;align-items:center;background:radial-gradient(ellipse at center,#10213a,#040916)}
+#voyage .spacetimeViewport{width:100%;aspect-ratio:52/31;max-height:100%;margin:auto}
+#voyage .spacetimeViewport canvas{object-fit:contain}
+#voyage .drawer{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(130deg,#102036,#0a1423 73%);border:1px solid #314158;border-radius:21px;padding:clamp(18px,1.7vw,28px);scrollbar-width:thin;scrollbar-color:#3c536c transparent;display:block}
+#voyage .drawer :is(h2,h3){font:550 clamp(22px,2vw,32px)/1.16 "Segoe UI",sans-serif;color:white;letter-spacing:-.037em;margin:8px 0 16px}
+#voyage .drawer h3{font-size:22px}
+#voyage .drawer p{color:#bdcde0;font-size:15px;line-height:1.56;margin:10px 0 16px}
+#voyage .drawer small{display:block;color:#a8bdd6;margin:9px 0}
+#voyage .drawer>button{margin:5px 3px 6px 0}
+#voyage .dchoice{display:flex;gap:6px;flex-direction:column;font-size:14px;font-weight:500;align-items:stretch;margin:12px 0}
+#voyage .dchoice select{width:100%;color:#fff;background:#07111f;font-size:16px}
+#voyage .spacetime>.dchoice{flex-direction:row;align-items:center;gap:14px;justify-content:center;margin:0}
+#voyage .spacetime>.dchoice select{width:min(340px,70%);padding:7px 14px}
+#voyage .drange{display:block;font-size:15px;margin:18px 0}
+#voyage output{color:var(--tone);font:500 14px/1.45 var(--mono)}
+#voyage .drange output{float:right}
+#voyage input[type=range]{display:block;width:100%;border-radius:12px;height:22px;margin:6px 0 14px;accent-color:var(--tone);cursor:pointer}
+#voyage input[type=checkbox]{accent-color:var(--tone)}
+#voyage .dstat{padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff1c;font-size:14px}
+#voyage .dstat strong,#voyage #eraStory strong{font:500 15px/1.4 var(--mono);text-align:right;color:var(--tone)}
+#voyage details{border:none;border-bottom:1px solid #ffffff20;background:transparent;padding:13px 0;border-radius:0}
+#voyage summary{cursor:pointer;color:#e1efff;font-size:15px}
+#voyage .levelBar{display:flex;border-top:1px solid #ffffff21;padding:20px 0 2px;margin-top:20px;gap:4px}
+#voyage .levelBar button{flex:1;font-size:13px;padding:8px 4px}
+#voyage .drawer .dTip{font-size:14px;color:#c6ddf3}
+#voyage .dtools{position:absolute;inset:15px 15px auto auto;display:flex;gap:6px}
+#voyage .dtools button,#voyage .labViewBar button,#voyage #spacetimeCamera button{padding:7px 12px;min-height:38px;background:#0b162bdb;border-radius:20px;backdrop-filter:blur(10px)}
+#voyage .hud{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;border-radius:20px;color:var(--tone);font:500 14px/1.4 var(--mono);text-align:center;background:#040c1ad9;padding:9px 17px;pointer-events:none}
+#voyage #orbitInfo{bottom:46px}
+#voyage .galaxyChart{margin:8px 0;background:none;padding:0;border:0}
+#voyage .galaxyRow{width:100%;height:auto}
+#voyage .galaxyRowLabel{flex-wrap:wrap;gap:5px;font-size:13px}
+#voyage #compareGal .galaxyRowLabel span{font-size:12px}
+#voyage #lensingPanel .lensModes{gap:5px}
+#voyage #lensingPanel button,#voyage .presets button{padding:9px 11px;font-size:13px}
+#voyage .solarComparison{padding:10px 0}
+#voyage .solarClocks,#voyage .spacetimeNotes{display:grid;grid-template-columns:1fr;gap:6px}
+#voyage .solarPlayback{flex-wrap:wrap}
+#voyage .spacetimeSetting{margin-top:12px}
+#voyage .spacetimeSetting input{margin:0}
+#voyage .labPlayback{margin:14px 0}
+#voyage #labFootnote,#voyage #spacetimeCaption{font-size:13px}
+#voyage #scaleTools .ruler{margin:24px 0 42px}
+#voyage #ticks{font-size:10px}
+#voyage[data-page="spacetime"] .drawer #solarComparison{display:block}
+#voyage.focusLab .drawer{display:none}
+#voyage.focusLab .dgrid{grid-template-columns:1fr;grid-template-rows:1fr}
+@media(max-width:850px){
+ #portals{grid-template-columns:1fr}
+ .hubHead{display:block}.hubHead a{display:inline-block;margin-top:16px}
+ .portal{min-height:240px}.portal canvas{object-position:57% 50%}
+ .portal h3{margin-top:20px}.portal p{max-width:58%;font-size:14px}
+ #voyage{--bar:59px}
+ #dtop{display:flex;justify-content:space-between;gap:6px;padding:0 12px}
+ #voyage #allLabs{font-size:15px}
+ #allLabs span{display:none}#voyage #allLabs:after{content:" Labs"}
+ #topicTitle{font-size:clamp(15px,4.6vw,22px);white-space:normal;text-align:center}
+ #voyage #dock{padding:8px}
+ #voyage :is(.dgrid,.labGrid,.spacetimeGrid){grid-template-columns:1fr;grid-template-rows:minmax(0,43%) minmax(0,1fr);gap:9px}
+ #voyage .drawer{padding:16px 17px 48px;border-radius:17px}
+ #voyage .dtools{inset:7px 8px auto auto;gap:4px}
+ #voyage .dtools button,#voyage .labViewBar button,#voyage #spacetimeCamera button{font-size:12px;padding:6px 10px;min-height:34px}
+ #voyage .hud{font-size:11px;bottom:5px;padding:6px 10px}
+ #voyage #orbitInfo{bottom:6px}
+ #voyage .plotLegend,#voyage .orbitHint{display:none}
+ #voyage .room{gap:8px}
+ #voyage .spacetime>.dchoice select{font-size:14px;padding-block:6px;min-height:34px}
+ #voyage .dnav{gap:5px}#voyage #deeper{min-height:34px;padding:7px 9px;font-size:13px}
+ #voyage #nextLab{display:none}
+ #voyage #focusLab{min-height:34px;padding:4px 8px}
+ #voyage .drawer p{font-size:14px}
+ #voyage .drawer h2{font-size:23px}
+}
+@media(max-width:430px){
+ .portal>div{padding:20px}.portal canvas{object-position:61% center}
+ .portal p{max-width:63%}.portal h3{font-size:27px}
+}
+@media(max-height:500px) and (min-width:600px){
+ #voyage{--bar:48px}
+ #voyage :is(.dgrid,.labGrid,.spacetimeGrid){grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:1fr}
+ #voyage #dock{padding:5px}
+}
+@media(prefers-reduced-motion:reduce){.portal,.portal canvas{transition:none}}
+
+#voyage #allLabs{justify-self:start;padding:6px 0;border-radius:6px}
+#voyage #scaleTools .ruler{margin:24px 18px 42px}
+#voyage button[aria-pressed=true]:not(:hover){background:var(--tone);color:#071421}
+#voyage [data-mode="2"] #solarSettings,#voyage [data-mode="3"] #spacetimeSecondSetting,#voyage [data-mode="3"] #solarSettings .spacetimeSetting:nth-child(2),#voyage [data-mode="4"] #solarSettings .spacetimeSetting:first-child{display:none}
+#voyage [data-mode="4"] #solarComparison{order:-1}
+#voyage #relativityResult{max-width:96%;text-align:center}
