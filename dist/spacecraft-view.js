@@ -18,12 +18,12 @@ const scene = new Scene();
 const camera = new PerspectiveCamera(27,1,.1,30);
 camera.position.z = 4.8;
 const pivot = new Group();
-scene.add(pivot,new AmbientLight(0xc9ddff,1.35));
+scene.add(pivot,new AmbientLight(0xc9ddff,.88));
 const sunlight = new DirectionalLight(0xfff1d9,3.4);
 sunlight.position.set(-3,4,5);
-const reflected = new DirectionalLight(0x70aaff,1.1);
+const reflected = new DirectionalLight(0x70aaff,1.7);
 reflected.position.set(2,-4,-2);
-scene.add(sunlight,reflected);
+const rimLight=new DirectionalLight(0xfce3bd,2.1);rimLight.position.set(3,2,-4);scene.add(sunlight,reflected,rimLight);
 
 function finishStation(model) {
   // The source also contains seven detached construction meshes well above the station.
@@ -58,7 +58,7 @@ function finishStation(model) {
     part.geometry.setAttribute("uv",new Float32BufferAttribute(uv,2));
     part.material.map = texture;
     part.material.color.set(0xffffff);
-    part.material.roughness = .48;
+    part.material.roughness = .36;part.material.metalness=.24;
   });
 }
 

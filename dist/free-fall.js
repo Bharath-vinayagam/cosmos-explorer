@@ -90,7 +90,7 @@ function bindFreeFall() {
 }
 
 function drawFreeFall(w,h,longitude,latitude) {
-  const mobile=w<=750, x=w*(mobile?.50:.36), y=h*(mobile?.235:.42);
+  const mobile=w<=750,wide=stage.classList.contains("folded"), x=w*(mobile||wide?.50:.36), y=h*(wide?.45:mobile?.235:.42);
   const span=Math.min(w*(mobile?.405:.29),h*(mobile?.16:.32));
   const {shadow,tide}=fallSample(freeFall.position);
   if(!tracedSky(x,y,span,longitude,latitude,true)){

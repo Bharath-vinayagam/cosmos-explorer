@@ -128,7 +128,7 @@ function snPath(project,radius,height,offset,color,dashes=[]) {
 function drawSupernova(w,h,view) {
   snParticles??=makeSnParticles();
   const model=snSample(snTimeline.position);
-  const mobile=w<=750,cx=w*(mobile?.5:.36),cy=h*(mobile?.26:.44);
+  const mobile=w<=750,wide=stage.classList.contains("folded"),cx=w*(mobile||wide?.5:.36),cy=h*(wide?.48:mobile?.26:.44);
   const span=Math.min(w*(mobile?.36:.235),h*(mobile?.16:.32))*view.zoom;
   const project=snCamera(cx,cy,span,view.longitude,view.latitude);
   const {years,shock,flash,ionized}=model;

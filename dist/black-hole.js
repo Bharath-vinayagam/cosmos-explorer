@@ -221,7 +221,7 @@ function drawLensedSky(x,y,span,longitude,latitude) {
 function drawBlackHoleLab(w,h,longitude,latitude) {
   if(holeView.mode==="fall"){drawFreeFall(w,h,longitude,latitude);return;}
   const mobile=w<=750;
-  const x=w*(mobile?.50:.36),y=h*(mobile?.27:.46);
+  const wide=stage.classList.contains("folded"),x=w*(wide||mobile?.50:.36),y=h*(wide?.5:mobile?.27:.46);
   const span=Math.min(w*(mobile?.44:.302),h*(mobile?.19:.36));
   if(holeView.mode==="rays") drawRayDiagram(x,y,span);
   else drawLensedSky(x,y,span,longitude,latitude);

@@ -215,3 +215,25 @@ html:has(.explore.inspecting){overflow:hidden;overscroll-behavior:none}
 }
 
 @media(min-width:751px) and (min-height:520px){#planetDetails .planetFacts{max-height:calc(100% - 10rem)}}
+
+#sheetGrip,#wideView{display:none}
+.inspecting #wideView{display:block;position:absolute;left:4%;bottom:6%;z-index:15;border:1px solid #bfd9ff40;background:#091426dc;border-radius:30px;padding:10px 15px;font-size:13px}
+#extras button{border:1px solid #a2caff55;color:#d9edff;border-radius:20px;padding:8px 12px;background:#12376577;margin:3px;font-size:13px}
+#extras p{font-size:14px;line-height:1.45}
+.planetFacts{overscroll-behavior:contain}
+@media(max-width:750px) and (min-height:511px){
+ #planetDetails .planetFacts{height:var(--sheet,43svh);max-height:68svh;padding-top:0}
+ #sheetGrip{display:grid;place-items:center;position:sticky;top:0;width:100%;height:26px;padding:0;background:#081220;z-index:3;border:0;touch-action:none}
+ #sheetGrip span{width:42px;border-radius:6px;height:4px;background:#869aba}
+ .inspecting:not(.folded) #fold,.inspecting:not(.folded) #wideView{bottom:calc(var(--sheet,43svh) + 16px)}
+ .inspecting #wideView{bottom:20px;left:12px}
+ .planetFacts h2{margin:4px 0 10px}
+ #companionButtons button{min-height:40px}
+}
+
+@media(max-width:750px) and (min-height:511px){
+ #planetDetails .planetFacts{padding-top:0!important}
+ #planetDetails[data-kind] .planetFacts{max-height:65svh}
+ #sheetGrip:focus-visible{outline-offset:-4px}
+}
+#flightHelp{left:4%;bottom:12%}

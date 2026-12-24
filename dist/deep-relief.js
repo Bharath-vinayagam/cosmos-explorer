@@ -96,7 +96,7 @@ function reliefProgram(gl) {
         float alpha=clamp(density*(.14+2.9*wisps),0.,.82);
         vec3 emission=pow(pigment,vec3(1.15))*(.51+field*.65+.38*layer+.70*wisps);
         light+=transmission*alpha*emission;
-        transmission*=1.-alpha;
+        transmission*=(1.-alpha)*exp(-density*.65*smoothstep(.54,.79,field)*(1.-local));
         if(transmission<.015)break;
       }
       // Resolve narrow filaments on the dominant cloud ridges. Weight
@@ -113,7 +113,7 @@ function reliefProgram(gl) {
       float opacity=1.-transmission;
       light=mix(light,detail*opacity*1.18,.46*opacity);
       light*=.93+.55*(filaments(origin*14.)-.39);
-      gl_FragColor=vec4(light/max(.001,opacity),opacity);
+      vec3 hdr=light/max(.001,opacity);gl_FragColor=vec4(hdr/(1.+.33*hdr),opacity);
     }
   `;
   const program=gl.createProgram();
@@ -247,12 +247,12 @@ function drawResolvedCluster(object,x,y,r,turn,tilt) {
   for(const [a,b,depth,,primary] of points){
     if(!primary)continue;
     const rand=random(cloudSeed++);
-    sky.save();sky.translate(a,b);sky.rotate(roll*.34+tilt*.25-.68);
+    sky.save();sky.translate(a,b);sky.rotate(roll*.34+tilt*.25-.68+rand()*.85);
     for(let i=0;i<49;i++){
       const f=rand()-.5,spread=r*depth;
-      sky.save();sky.translate(f*.54*spread,(rand()-.5)*spread*.34);
+      sky.save();sky.translate(f*.54*spread,(rand()-.5)*spread*.23+.05*spread*Math.sin(f*8));sky.rotate(.25*Math.cos(f*6));
       sky.scale(1,.12+.46*rand());
-      glow(0,0,spread*(.12+.26*rand()),i%3?"#2766de0e":"#4787ff0a");
+      sky.globalAlpha=.026+rand()*.046;vapor(0,0,spread*(.12+.26*rand()),i%3?"#3266d9":"#86beff");
       sky.restore();
     }
     sky.restore();

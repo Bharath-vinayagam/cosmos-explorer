@@ -22,15 +22,22 @@ function loadPlanetMap(name, file) {
   const image = new Image();
   image.onload = () => {
     const map = document.createElement("canvas");
-    map.width = Math.min(["Earth","Clouds","Night","Enceladus","Saturn","Uranus","Neptune","Titania","Triton"].includes(name) ? 2048 : 1024, image.naturalWidth);
+    map.width = Math.min(2048, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
     const pixels=context.getImageData(0,0,map.width,map.height);
-    if(name==="Titania"||name==="Triton")completeTerrain(name,pixels);
+    if(name==="Titania"||name==="Triton"){
+      try{
+        const job=new Worker("terrain.js?v=18a");
+        job.onmessage=({data})=>{coverage.set(name,data.mask);planetMaps.set(name,data.pixels);job.terminate()};
+        job.onerror=()=>{job.terminate();completeTerrain(name,pixels);planetMaps.set(name,pixels)};
+        job.postMessage({name,pixels});return;
+      }catch{completeTerrain(name,pixels)}
+    }
     planetMaps.set(name,pixels);
   };
-  image.src = "2k_" + file + ".jpg";
+  image.src = "2k_" + file + ".jpg" + (name==="Triton"?"?v=usgs18":"");
 }
 
 for (const planet of planetCatalog) loadPlanetMap(planet.name,planet.map ?? planet.name.toLowerCase());
@@ -57,22 +64,6 @@ function normals(resolution) {
 
 function mappedPixel(map,u,v) {
   return 4*(Math.min(map.height-1,Math.floor(v*map.height))*map.width+Math.floor((u-Math.floor(u))*map.width));
-}
-
-function stellarNoise(x,y,z,seed) {
-  const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
-  const fade=t=>t*t*(3-2*t);
-  const tx=fade(x-ix),ty=fade(y-iy),tz=fade(z-iz);
-  const coefficient=(a,b,c)=>{
-    let n=Math.imul(a+seed,374761393)^Math.imul(b,668265263)^Math.imul(c,1274126177);
-    n=Math.imul(n^(n>>>13),1274126177);
-    return ((n^(n>>>16))>>>0)/4294967295;
-  };
-  const mix=(a,b,t)=>a+(b-a)*t;
-  const layer=k=>mix(
-    mix(coefficient(ix,iy,k),coefficient(ix+1,iy,k),tx),
-    mix(coefficient(ix,iy+1,k),coefficient(ix+1,iy+1,k),tx),ty);
-  return mix(layer(iz),layer(iz+1),tz);
 }
 
 function makeStellarSurface(name) {
@@ -103,7 +94,7 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
-  if(!sphereBuffers.has(id)){
+  if(sphereBuffers.get(id)?.canvas.width!==resolution){
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=resolution;
     const scratch=canvas.getContext("2d");
@@ -122,14 +113,16 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const v=shifted ? .5+Math.asin(Math.max(-1,Math.min(1,viewY)))/Math.PI : geometry[i+5];
       const index=source ? mappedPixel(source,u,v) : 0;
       const cloud=clouds ? Math.max(0,(clouds.data[mappedPixel(clouds,u+.018,v)]-26)/270) : 0;
+      const shadow=clouds?clouds.data[mappedPixel(clouds,u+.016,v+.002)]/255:0;
       const cosine=nx*light[0]+ny*light[1]+nz*light[2];
       const sunlight=emissive ? .35+.65*Math.sqrt(nz) : name==="Sun" ? .68+.32*nz : .105+.895*Math.pow(Math.max(0,cosine),.72);
       const haze=name==="Titan" ? Math.pow(1-nz,4)*(.28+.65*Math.max(0,cosine)) : 0;
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
+      const glint=clouds&&source&&source.data[index+2]>source.data[index]*1.35?Math.pow(Math.max(0,(cosine+nz)/Math.sqrt(2+2*light[2])),52)*95:0;
       for(let channel=0;channel<3;channel++){
         const base=source ? source.data[index+channel] : fallback[channel];
         const reflectance=showSurvey&&coverage.has(name)&&coverage.get(name)[index/4]<35?[25,119,197][channel]:name==="Enceladus" ? Math.min(250,base*1.38) : base;
-        sprite.pixels.data[p+channel]=(reflectance+(238-reflectance)*cloud)*sunlight+rim*[22,65,134][channel]+haze*[77,139,210][channel];
+        sprite.pixels.data[p+channel]=((reflectance*(1-.24*shadow)+glint)*(1-cloud)+238*cloud)*sunlight+rim*[22,65,134][channel]+haze*[77,139,210][channel];
       }
       sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);
     }

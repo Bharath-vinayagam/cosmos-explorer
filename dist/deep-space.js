@@ -55,7 +55,7 @@ void main(){
       float patch=fb(p*4.+1.3);
       float b=length(q*vec2(1.05,1.65));
       arm=smoothstep(.1,.8,patch+.34-b*.61);
-      arm*=cloud?1.35:.93;
+      arm*=cloud?1.35:.78;arm*=.55+fb(loc*1.27);
       dust=cloudiness;
       core=0.;
       bar=cloud?0.:exp(-length(vec3(v.x+.1,p.y*6.,v.y*4.))*3.);
@@ -68,7 +68,7 @@ void main(){
       float arms=style==0.?4.:style==2.?3.:2.;
       float phase=arms*(a-r*(style==1.?5.6:4.6))+(cloudiness-.5)*(style==2.?6.:2.5);
       arm=pow(.5+.5*cos(phase),3.)*.76+.22;
-      dust=pow(.5+.5*cos(phase+.89),6.);
+      dust=pow(.5+.5*cos(phase+.89),4.)*(style==1.?2.6:1.65);arm*=.42+1.05*fb(loc*.73);
       if(style!=0.)bar=0.;
       if(style==2.)core*=.3;
     }
@@ -79,14 +79,14 @@ void main(){
     float extinction=dust*layer*fade*smoothstep(.21,.69,textureGas)*.88;
     vec3 stars=mix(col,vec3(1.,.81,.58),nucleus?0.:.74*exp(-r*3.));
     vec3 emit=gas*(stars*.185+vec3(.66,.055,.16)*hot*1.45);
-    emit+=vec3(1.,.64,.30)*(core*.92+bar*.54);
+    emit+=vec3(1.,.64,.30)*(core*.56+bar*.39);
     emit+=fog*fade*.012*col*(1.-r);
     light+=through*emit*(1.-smoothstep(.225,.379,abs(p.y)))*(1.-smoothstep(.94,1.095,length(p)));
     through*=exp(-extinction);
   }
   if(nucleus){
     float d=length(xy);
-    light+=vec3(1.,.74,.4)*exp(-abs(d-.051)*180.);
+    light+=vec3(1.,.74,.4)*exp(-abs(d-.051)*176.)*(.65+.49*xy.x/max(.001,d));
     light*=smoothstep(.039,.048,d);
   }
   gl_FragColor=vec4(film(light),1.);
@@ -105,7 +105,7 @@ void main(){
     float r=length(p),rad=length(p.xz);
     if(r>1.5)continue;
     float h=p.y;
-    float torus=length(vec2(rad-1.,h));
+    float torus=length(vec2(rad-1.+.052*(fb(p*5.)-.5),h+.027*sin(p.x*13.)));
     float side=length(vec2(length(p.xz-vec2(sign(h)*.13,0.))-.84,abs(h)-.46));
     if(torus<.16||side<.13){
       float n=fb(p*25.);
@@ -113,23 +113,29 @@ void main(){
       float outer=exp(-sq(side/.042));
       float fire=smoothstep(0.,3.,age-7.75-(1.-n)*17.)*smoothstep(.26,.74,n)*exp(-max(0.,age-19.)*.041);
       vec3 color=mix(vec3(.52,.15,.19),vec3(1.,.57,.26),fire);
-      light+=through*pow(n*1.83,3.)*(edge*color*(.09+ion*.65+fire*.87)+outer*vec3(.22,.31,.67)*(.065+.32*ion));
+      light+=through*pow(n*1.83,3.)*(edge*color*(.032+ion*.31+fire*1.17)+outer*vec3(.22,.31,.67)*(.088+.59*ion));
     }
     if(years<0.)continue;
-    if(abs(r-shock)<.14)light+=through*vec3(.34,.18,.55)*exp(-sq((r-shock)/.035))*.027;
+    if(abs(r-shock)<.19){
+      float gust=fb(p*9.);
+      light+=through*vec3(.45,.28,.63)*exp(-sq((r-shock+.18*(gust-.5))/.043))*.046*gust*gust;
+    }
     if(r>radius*1.48)continue;
-    vec3 q=p/radius;
+    vec3 q=p/radius;q.x+=.28*q.y;q.z-=.13*q.y;
     float knots=fb(q*3.42);
     float detail=fb(q*13.+knots*2.);
     float shell=length(q*vec3(1.13,.87,1.2))+.61*(knots-.5);
-    float cloud=exp(-sq((shell-.74)/.287))*pow(detail*1.64,3.);
+    float late=smoothstep(16.,36.,age);
+    float cloud=exp(-sq((shell-.76)/(.24-.09*late)))*pow(detail*1.69,4.);
+    cloud*=.43+1.5*smoothstep(.27,.64,knots);
+    cloud+=late*.72*exp(-sq((shell-1.1)/.075))*smoothstep(.49,.71,detail);
     vec3 tint=mix(vec3(.17,.49,.97),vec3(1.3,.32,.12),smoothstep(.3,.7,knots));
-    light+=through*cloud*tint*.165;
+    light+=through*cloud*mix(tint,vec3(.12,.78,1.),late*detail)*.235;
     through*=exp(-cloud*.14);
   }
   float d=length(xy);
   if(years<0.)light+=vec3(.41,.66,1.)*(exp(-d*13.)+5.*exp(-sq(d/.047)));
-  light+=flash*vec3(1.,.59,.21)*(6.*exp(-d*5.)+2.*exp(-abs(xy.y)*155.-abs(xy.x)*3.));
+  light+=flash*vec3(1.,.59,.21)*((4.6+6.*fb(vec3(xy*23.,years)))*exp(-d*6.)+1.8*exp(-sq((d-.2)/.045))*fb(vec3(xy*43.,years)));
   gl_FragColor=vec4(film(light),1.);
 }`;
 const lensShader=`
@@ -175,15 +181,15 @@ void main(){
       if(inv>.064&&inv<.334){
         vec3 hit=normalize(mix(previous,dir,f));
         float r=1./inv;
-        float angle=atan(hit.z,hit.x)-time*1.9/pow(r,.93);
-        vec3 flow=vec3(cos(angle)*2.,sin(angle)*2.,r*1.71);
-        float turbulence=fb(flow+fb(flow*1.53));
+        float angle=atan(hit.z,hit.x)-mod(time,160.)*1.9/pow(r,.93)+log(r)*1.4;
+        vec3 flow=vec3(cos(angle)*3.3,sin(angle)*3.3,r*.97);
+        float turbulence=fb(flow+fb(flow*1.53)*1.72);turbulence=.65*turbulence+.35*fb(hit*7.+vec3(r,time*.048,r*.35));
         float weight=smoothstep(3.,3.55,r)*(1.-smoothstep(7.,15.6,r));
         float beta=sqrt(.5/(r-1.));
         float approach=dot(vec3(-hit.z,0.,hit.x),start);
         float doppler=sqrt(1.-beta*beta)/(1.-beta*approach);
         vec3 tint=mix(vec3(1.,.19,.035),vec3(1.,.83,.53),smoothstep(.35,1.,turbulence*doppler*5./r));
-        light+=visibility*tint*weight*pow(doppler,3.)*(.24+2.7*turbulence*turbulence)*4.7/r;
+        light+=visibility*tint*weight*pow(doppler*sqrt(1.-1./r),3.)*(.24+2.7*turbulence*turbulence)*4.7/r;
         visibility*=1.-.76*weight;
       }
     }
@@ -293,7 +299,13 @@ function spiral(style,x,y,r,angle,tilt){
     if(t>.994)glow(px,py,r*.026,warm?"#ffbf82ab":"#74baffb0");
   }
   sky.restore();
-  if(style===4)dot(sky,x,y,r*.039,"#02020a");
+  if(style===4){
+    sky.save();sky.translate(x,y);sky.rotate(.13*Math.sin(angle));
+    const lens=sky.createRadialGradient(0,0,r*.028,0,0,r*.075);
+    lens.addColorStop(0,"#000109");lens.addColorStop(.22,"#100e19");lens.addColorStop(.37,"#ffcc81");lens.addColorStop(.56,"#ad692c69");lens.addColorStop(1,"#43141300");
+    dot(sky,0,0,r*.075,lens);
+    sky.scale(1,.19+.24*Math.abs(d));vapor(0,0,r*.125,"#ffbd7a");sky.restore();
+  }
 }
 function tracedSky(x,y,r,longitude,latitude,fall){
   const sample=fall?fallSample(freeFall.position):null;
@@ -310,10 +322,13 @@ function tracedSky(x,y,r,longitude,latitude,fall){
       const strength=Math.min(1,Math.log10(1+sample.tide*120)/4.1);
       const length=r*(.09+.52*strength);
       sky.save();sky.translate(x,y);
-      for(let i=-5;i<=5;i++){
-        const dy=i*length/10;
-        dot(sky,0,dy,Math.max(1,r*.019*(1-strength*.78)),"#a9e7ff");
-        if(i%2===0)glow(0,dy,r*.058,"#5ab8ff6b");
+      const rand=random(45);
+      for(let i=0;i<86;i++){
+        const dy=(rand()-.5)*length;
+        const dx=(rand()-.5)*r*.081*(1.-strength*.9);
+        sky.save();sky.translate(dx,0);
+        dot(sky,0,dy,Math.max(.7,r*.004*(1-strength*.78)),"#a9e7ff");
+        if(i%7===0)glow(0,dy,r*.041,"#5ab8ff6b");sky.restore();
       }
       sky.restore();
       label("Tidal stretch · exaggerated",x-r*.74,y+r*.65,"#ace2ff");
@@ -360,48 +375,53 @@ landmark(6,"Gravitational lens","Cluster lensing demonstration","lens",[-.48,.42
 landmark(7,"Galaxy flows","Laniakea supercluster","flow",[.18,.13,.08],"The glowing tracers show the idea of motion toward a shared basin after allowing for cosmic expansion. Their paths and speeds are illustrative.",[["Region","Laniakea"],["Scale","About 500 million light-years"],["Tracers","Galaxy motions"]],"https://science.nrao.edu/science/highlights/fy2014");
 landmark(8,"Filament","Large-scale structure","thread",[-.52,-.22,.12],"Galaxies and gas trace the underlying distribution of matter. Dense clusters grow near intersections.",[["Bright knots","Galaxy clusters"],["Threads","Filaments"],["Geometry","Illustrative 3D model"]]);
 landmark(8,"Cosmic void","Low-density region","void",[.32,.21,-.2],"Turn the shell of filaments to see the sparse interior. Voids can contain galaxies, just far fewer of them.",[["Interior","Relatively little matter"],["Boundary","Walls and filaments"],["Geometry","Illustrative 3D model"]]);
-landmark(9,"Microwave background","Oldest visible light","cmb",[-.37,-.35,0],"This false-colour sky illustrates tiny temperature variations in ancient light. The pattern is simulated. We see this light in every direction.",[["Light released","About 380,000 years after the Big Bang"],["Gold","Relatively warmer"],["Blue","Relatively cooler"]],earlySource);
+landmark(9,"Microwave background","Oldest visible light","cmb",[-.37,-.35,0],"Look out in any direction from the centre. This simulated false-colour sky illustrates tiny temperature variations in ancient light. The pattern is simulated. We see this light in every direction.",[["Light released","About 380,000 years after the Big Bang"],["Gold","Relatively warmer"],["Blue","Relatively cooler"]],earlySource);
 landmark(9,"Expansion","Growing distances","expansion",[.31,.43,.02],"Move the scale slider. As the space between widely separated galaxies grows, distant pairs gain more distance than nearby pairs. Bound galaxies keep their own sizes.",[["Comparison","Same galaxies at two scales"],["Distances","Proportional to scale factor"],["Model","Uniform expansion"]],earlySource);
 let expansionScale=1;
 const cmbShader=`
 void main(){
   vec2 xy=uv*camera.w;
-  if(length(xy)>1.)discard;
-  vec3 n=vec3(xy,sqrt(1.-dot(xy,xy)));
+  vec3 n=normalize(vec3(xy,1.));
   n.yz=turn(camera.y)*n.yz;n.xz=turn(camera.x)*n.xz;
   float heat=fb(n*32.)*.74+.26*fb(n*96.);
   vec3 c=mix(vec3(.023,.19,.52),vec3(.63,.94,1.),smoothstep(.24,.52,heat));
   c=mix(c,vec3(1.,.62,.13),smoothstep(.47,.62,heat));
   c=mix(c,vec3(.84,.14,.04),smoothstep(.61,.79,heat));
-  gl_FragColor=vec4(c*(.45+.55*sqrt(1.-dot(xy,xy))),1.);
+  gl_FragColor=vec4(c*.89,1.);
 }`;
 const networks=new Map();
 function network(style){
   if(networks.has(style))return networks.get(style);
-  const rnd=random(2791),j=()=>rnd()+rnd()+rnd()-1.5;
+  const rnd=random(style==="void"?728:style==="universe"?1206:2791),j=()=>rnd()+rnd()+rnd()-1.5;
   const points=[],paths=[];
   const cluster=style==="cluster"||style==="lens"||style==="elliptical";
-  const ball=style==="universe",flow=style==="flow",empty=style==="void";
+  const ball=style==="universe",flow=style==="flow"||style==="stream",empty=style==="void";
   const sphere=()=>{const a=rnd()*TAU,h=rnd()*2-1,k=Math.sqrt(1-h*h);return [k*Math.cos(a),h,k*Math.sin(a)];};
-  if(cluster||style==="expansion"){
+  if(style==="strand"){
+    for(let i=0;i<5500;i++){
+      const t=rnd()*2-1,k=i%7===0?.19:.044+.038*Math.sin(8*t)**2;
+      const branch=i%4===0&&t>0?t*.76:(i%5===1&&t<0?t*.54:0);
+      points.push([t+j()*k,.28*Math.sin(3.5*t)+j()*k-branch,.24*Math.cos(t*4)+j()*k+branch*.4,rnd(),rnd()]);
+    }
+  }else if(cluster||style==="expansion"){
     for(let i=0;i<(cluster?890:78);i++){
-      const r=cluster?rnd()**1.75:rnd()**.333;
+      const r=cluster?rnd()**(style==="elliptical"?1.2:.79):rnd()**.333;
       points.push([...sphere().map((v,k)=>v*r*(k===1&&style==="elliptical"?.7:1)),rnd(),rnd()]);
     }
   }else{
     const nodes=Array.from({length:flow?21:ball?310:120},()=>{const r=empty?.78+rnd()*.19:rnd()**.33;return sphere().map(v=>v*r);});
     for(const [k,a] of nodes.entries()){
-      const neighbours=flow?[[0,0,0]]:nodes.slice().sort((b,c)=>distance(a,b)-distance(a,c)).slice(1,4);
+      const neighbours=flow?[[a[0]*.2,a[1]*.08,a[2]*.24]]:nodes.slice().sort((b,c)=>distance(a,b)-distance(a,c)).slice(1,4);
       for(const b of neighbours){
         if(!flow&&nodes.indexOf(b)<k)continue;
-        const bend=sphere(),strength=flow?.28:.065;
+        const bend=sphere(),strength=flow?.2:.092;
         const path=[];
         for(let m=0;m<=17;m++){
           const t=m/17;
           const p=a.map((v,i)=>v+(b[i]-v)*t+bend[i]*strength*Math.sin(Math.PI*t));
           path.push(p);
-          const count=flow?6:ball?1:2;
-          for(let n=0;n<count;n++)points.push([...p.map(v=>v+j()*(flow?.072:.028)),rnd(),rnd()]);
+          const count=flow?12:ball?1:2;
+          for(let n=0;n<count;n++)points.push([...p.map(v=>v+j()*(flow?.085:.017+.036*Math.abs(Math.cos(t*3.14)))),rnd(),rnd()]);
         }
         paths.push(path);
       }
@@ -423,64 +443,88 @@ function vapor(x,y,r,color){
 function structure(style,x,y,r,a,b){
   const project=(p)=>galaxyScreenPoint(...p,a/TAU,b-.62,x,y,r);
   if(style==="cmb"){
-    if(!deepVolume(cmbShader,x,y,r,[a,b,0,1],[0,0,0,0])){
+    const half=Math.max(scene.clientWidth,scene.clientHeight);
+    sky.save();
+    const panel=scene.clientWidth<=750&&!stage.classList.contains("folded");
+    const top=panel?scene.clientHeight*(.525-sheetShift):scene.clientHeight;
+    sky.beginPath();sky.rect(0,0,scene.clientWidth,top);sky.clip();
+    const drawn=deepVolume(cmbShader,x,y,half,[a,b,0,1.4*half/Math.max(50,r)],[0,0,0,0]);
+    sky.restore();
+    if(!drawn){
       sky.save();sky.textAlign="center";sky.fillStyle="#eee";sky.font="15px system-ui";
       sky.fillText("Enable WebGL to view the microwave sky",x,y,2*r);sky.restore();
     }
     return;
   }
   const {points,paths}=network(style);
-  const flow=style==="flow",cluster=["cluster","lens","elliptical"].includes(style);
+  const flow=style==="flow"||style==="stream",cluster=["cluster","lens","elliptical"].includes(style);
   const alpha=sky.globalAlpha;
   sky.save();sky.globalCompositeOperation="lighter";
   if(style==="universe"){
     vapor(x,y,r*1.25,"#0e1c38");
+    const boundary=sky.createRadialGradient(x,y,r*.51,x,y,r*1.035);
+    boundary.addColorStop(0,"#35265600");boundary.addColorStop(.86,"#98373425");boundary.addColorStop(.985,"#f9b67846");boundary.addColorStop(1,"#10042200");
+    sky.fillStyle=boundary;sky.fillRect(x-r*1.04,y-r*1.04,r*2.08,r*2.08);
     sky.beginPath();sky.arc(x,y,r*1.035,0,TAU);sky.strokeStyle="#89c9ff50";sky.lineWidth=1;sky.stroke();
   }
   for(const [i,path] of paths.entries()){
+    if(!flow)continue;
     const curve=path.map(project);
     sky.lineWidth=flow?1.2:.55;
-    line(curve,flow?"#ffbd795e":"#6daff74a");
+    line(curve,style==="stream"?"#ffd09a44":"#ffbf7826");
     if(flow){
-      const time=(sceneTime+worldTime)*.22+i*.39;
+      const time=(sceneTime+worldTime)*(style==="stream"?.46:.17)+i*.39;
       const f=(time%1)*17,k=Math.floor(f),p=curve[k],q=curve[k+1];
       vapor(p[0]+(q[0]-p[0])*(f-k),p[1]+(q[1]-p[1])*(f-k),r*.05,"#ffb061");
     }
   }
   for(const [i,p] of points.entries()){
     const [px,py,k]=project(style==="expansion"?p.slice(0,3).map(v=>v*expansionScale):p.slice(0,3));
-    const t=p[3],warm=p[4]>.79||style==="elliptical";
+    const rho=Math.hypot(px-x,py-y)/r;
+    const taper=style==="void"?Math.max(.006,Math.min(1,(rho-.49)*3.5)):1;
+    if(style==="universe"&&rho>1.02)continue;
+    const t=p[3],warm=p[4]>.79||style==="elliptical"||(style==="universe"&&rho>.74);
     const tint=warm?"#ffc383":flow?"#efac61":"#74abff";
     const size=(cluster?.54:style==="expansion"?1.4:.36)*k*(.65+t*t*2.15);
-    sky.globalAlpha=alpha*(cluster?.30:style==="universe"?.083:.14)*(k*k);
+    sky.globalAlpha=alpha*taper*(style==="elliptical"?.061:cluster?.14:style==="universe"?.072:style==="strand"?.034:.13)*(k*k);
     if(cluster||i%6===0)vapor(px,py,r*(cluster?.047:.065),tint);
-    sky.globalAlpha=alpha*(.23+.61*t)*(cluster?1:.65);
+    sky.globalAlpha=alpha*taper*(.23+.61*t)*(cluster?.84:style==="strand"?.34:.65);
     sky.fillStyle=warm?"#ffe8b7":"#bddaff";
-    if((cluster&&t>.88)||style==="expansion"){
+    if((cluster&&style!=="elliptical"&&t>.88)||style==="expansion"||(style==="strand"&&t>.96)){
+      if(style==="expansion"||style==="strand"){island(px,py,k*(2.4+t*3.3),p[4],t);continue}
       sky.beginPath();sky.ellipse(px,py,size*1.85,size*.54,p[4]*TAU,0,TAU);sky.fill();
       vapor(px,py,size*4,tint);
     }else sky.fillRect(px,py,size,size);
   }
   sky.globalAlpha=alpha;
   if(style==="elliptical"){
-    const end=project([.68,-.29,.24]);
-    for(let i=0;i<84;i++){
-      const t=i/84;
-      vapor(x+(end[0]-x)*t,y+(end[1]-y)*t,r*(.022+.031*t),"#1d70dc");
+    sky.save();sky.translate(x,y);sky.rotate(.24*Math.sin(a));sky.scale(1,.71+.16*Math.sin(b));
+    for(const [w,l] of [[1,.24],[.62,.33],[.32,.39]]){sky.globalAlpha=alpha*l;vapor(0,0,r*w,"#ffd2a1")}
+    sky.restore();
+    const end=project([.86,-.29,.24]),rand=random(728);
+    sky.globalAlpha=alpha*.5;vapor(x,y,r*.53,"#e9b87d");
+    for(let i=0;i<1270;i++){
+      const t=rand(),wide=.004+.034*t,rad=r*wide;
+      const streak=Math.sin(t*22)*.012*t;
+      const px=x+(end[0]-x)*t+(rand()+rand()-1)*rad;
+      const py=y+(end[1]-y)*t+(rand()+rand()-1)*rad+r*streak;
+      const knot=Math.pow(.5+.5*Math.sin(32*t+3*Math.sin(t*9)),5);
+      sky.globalAlpha=alpha*(.022+.068*knot)*(1-t*t);
+      vapor(px,py,rad*1.7+1,i%4?"#418bff":"#bee7ff");
     }
-    vapor(x,y,r*.25,"#ffdcab");
+    sky.globalAlpha=alpha;vapor(x,y,r*.089,"#ffdfaa");
   }
   if(style==="lens"){
     // Image arcs of a circular source behind a singular isothermal sphere.
-    const sx=.44*Math.sin(a),sy=.28*Math.sin(b);
+    const sx=.114*Math.sin(a),sy=.092*Math.sin(b);
     for(let i=0;i<470;i++){
-      const theta=i*TAU/470,dx=sx+.115*Math.cos(theta),dy=sy+.115*Math.sin(theta);
+      const theta=i*TAU/470,dx=sx+.062*Math.cos(theta),dy=sy+.031*Math.sin(theta);
       const len=Math.hypot(dx,dy)||.001;
       for(const sign of [1,-1]){
         const factor=(len+sign*.54)/len;
         if(sign<0&&factor>=0)continue;
-        sky.globalAlpha=alpha*.28;
-        vapor(x+dx*r*factor,y+dy*r*factor,r*.029,"#46beff");
+        sky.globalAlpha=alpha*(.036+.079*Math.pow(Math.sin(theta*5.),4));
+        vapor(x+dx*r*factor,y+dy*r*factor,r*(.011+.013*Math.abs(Math.sin(theta))),"#a7daff");
       }
     }
   }
@@ -494,7 +538,7 @@ function skyMap(index,x,y,r){
     label("Milky Way",mx-30,my+25);
     for(const [a,b,c,d] of stars.slice(0,38)){
       const [px,py]=project(a*1.6-.8,b-.5,c*1.6-.8,x,y,r);
-      vapor(px,py,r*(.022+.04*d),"#b2d1ff");
+      island(px,py,r*(.009+.023*d),a,b);
     }
   }else structure(["cluster","flow","thread","universe"][index-6],x,y,r,yaw,pitch);
   if(index!==stop)return;
@@ -503,4 +547,15 @@ function skyMap(index,x,y,r){
     const [px,py]=index===5?project(...o.xyz,x,y,r):galaxyScreenPoint(...o.xyz,yaw/TAU,pitch-.62,x,y,r);
     drawDestinationMark(o,px,py,true);
   }
+}
+
+function island(x,y,r,u,v){
+  sky.save();sky.translate(x,y);sky.rotate(u*TAU);sky.scale(1,.28+v*.7);
+  vapor(0,0,r*1.7,u>.62?"#ffcd95":"#8fbfff");
+  vapor(0,0,r*.5,"#fff4d1");
+  if(u<.65)for(let i=1;i<17;i++){
+    const a=i*.29+(i%2)*Math.PI;
+    sky.globalAlpha*=.97;vapor(r*i/17*Math.cos(a),r*i/17*Math.sin(a),r*.25,"#a3cfff");
+  }
+  sky.restore();
 }

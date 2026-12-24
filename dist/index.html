@@ -7,22 +7,24 @@
   <meta name="theme-color" content="#090a13">
   <title>COSMOS — A journey through scale</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="cinema.css">
-  <script src="cinema.js" defer></script>
+  <link rel="stylesheet" href="cinema.css?v=18a">
+  <script src="cinema.js?v=18a" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-  <script src="worlds.js" defer></script>
-  <script src="planets.js" defer></script>
-  <script src="destinations.js" defer></script>
-  <script src="galaxies.js" defer></script>
-  <script src="free-fall.js" defer></script>
-  <script src="black-hole.js" defer></script>
-  <script src="supernova.js" defer></script>
-  <script src="deep-relief.js" defer></script>
-  <script src="orbit-lab.js" defer></script>
-  <script src="spacetime-scenes.js" defer></script>
-  <script src="spacetime.js" defer></script>
-  <script src="deep-space.js" defer></script>
-  <script src="cosmos.js" defer></script>
+  <script src="terrain.js?v=18a" defer></script>
+  <script src="worlds.js?v=18a" defer></script>
+  <script src="planets.js?v=18a" defer></script>
+  <script src="destinations.js?v=18a" defer></script>
+  <script src="galaxies.js?v=18a" defer></script>
+  <script src="free-fall.js?v=18a" defer></script>
+  <script src="black-hole.js?v=18a" defer></script>
+  <script src="supernova.js?v=18a" defer></script>
+  <script src="deep-relief.js?v=18a" defer></script>
+  <script src="orbit-lab.js?v=18a" defer></script>
+  <script src="spacetime-scenes.js?v=18a" defer></script>
+  <script src="spacetime.js?v=18a" defer></script>
+  <script src="deep-space.js?v=18a" defer></script>
+  <script src="inspection.js?v=18a" defer></script>
+  <script src="cosmos.js?v=18a" defer></script>
 </head>
 <body>
   <header class="top">
@@ -48,8 +50,10 @@
           </div>
         </div>
         <div class="planetFacts">
+          <button id="sheetGrip" aria-label="Resize facts panel" type="button"><span></span></button>
           <div class="eyebrow" id="planetClass"></div>
           <h2 id="planetName"></h2>
+          <div id="extras" hidden></div>
           <section id="supernovaPanel" aria-label="SN 1987A timeline" hidden>
             <p class="snContext">Large Magellanic Cloud · about 168,000 light-years away</p>
             <div class="snActions"><button id="snPlay" type="button">Play explosion</button><button id="snReset" type="button">Reset</button></div>
@@ -141,9 +145,9 @@
           </figure>
           <p class="planetNote" id="planetNote"></p>
           <button id="survey" type="button" aria-pressed="false" hidden>Highlight reconstructed terrain</button>
-          <section id="stellarActivity" class="stellarActivity" aria-label="Proxima Centauri flare demonstration" hidden>
+          <section id="stellarActivity" class="stellarActivity" aria-label="Stellar flare demonstration" hidden>
             <h3>Stellar activity</h3>
-            <p>Proxima can brighten suddenly during a flare. The surface and outburst are illustrated. <a href="https://science.nasa.gov/asset/hubble/proxima-centauri/">NASA on Proxima</a></p>
+            <p>A flare releases energy stored in magnetic fields. The surface and outburst are illustrated. <a href="https://science.nasa.gov/asset/hubble/proxima-centauri/">NASA on Proxima</a></p>
             <button id="starFlare" type="button">Show a flare</button>
           </section>
           <p class="observationNote" id="observationCredit" hidden><a id="observationLink"></a> <span id="observationTeam"></span> The cloud depth and foreground star positions are illustrative.</p>
@@ -158,7 +162,7 @@
         </div>
         <p id="flightHelp">Drag to orbit · Scroll or use + and − to zoom</p>
       </section>
-      <button id="fold" hidden aria-expanded="true">Hide facts</button>
+      <button id="wideView" hidden type="button">Full screen</button><button id="fold" hidden aria-expanded="true">Hide facts</button>
       <div class="story">
         <div class="eyebrow" id="category"></div>
         <h1 id="sceneTitle"></h1>

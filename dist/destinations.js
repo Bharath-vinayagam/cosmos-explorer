@@ -60,3 +60,5 @@ for (const name of ["Phobos","Deimos","Io","Europa","Ganymede","Callisto","Encel
 }
 
 for (const object of [...companions,...deepSky]) worldColors.set(object.name,object.color);
+
+destinationVisuals.Triton=["Voyager 2 mosaic","https://astrogeology.usgs.gov/search/map/triton_voyager_2_global_color_mosaic_600m","USGS Astrogeology · Synthesized colour from Voyager 2 ISS"];

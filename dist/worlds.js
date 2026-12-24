@@ -2,47 +2,6 @@
 // Feather the boundary of unobserved polar regions. Preserve the original
 // observations in memory so the coverage overlay uses the same mask.
 const coverage=new Map();
-function completeTerrain(name,map){
-  const {width:w,height:h,data}=map;
-  const icy=name==="Triton",seed=icy?271:431;
-  let state=seed;
-  const rnd=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-  const mask=new Uint8Array(w*h),relief=new Float32Array(w*h);
-  for(let i=0;i<mask.length;i++)mask[i]=Math.max(data[4*i],data[4*i+1],data[4*i+2])<36?0:36;
-  for(const step of [1,-1]){
-    for(let i=step>0?0:mask.length-1;i>=0&&i<mask.length;i+=step){
-      const k=i-step;
-      mask[i]=Math.min(mask[i],1+(mask[k]??36),1+(mask[i-w*step]??36));
-    }
-  }
-  // Wrapped, multi-scale relief. Rims use a latitude-corrected footprint.
-  for(let n=0;n<(icy?1600:18000);n++){
-    const x=rnd()*w,y=rnd()*h,r=1+Math.pow(rnd(),9)*(icy?6:14);
-    const k=Math.max(.17,Math.sin(y*Math.PI/h));
-    for(let j=Math.max(0,Math.floor(y-r*1.35));j<=Math.min(h-1,y+r*1.35);j++){
-      for(let i=Math.floor(x-r*1.35/k);i<=x+r*1.35/k;i++){
-        const dx=(i-x)*k/r,dy=(j-y)/r,d=Math.sqrt(dx*dx+dy*dy);
-        if(d>1.35)continue;
-        relief[j*w+(i+w)%w]+=(-11*Math.max(0,1-d*d)+Math.exp(-((d-1)**2)*38)*13+(dx+dy)*Math.sin(d*5)*17*(1.35-d));
-      }
-    }
-  }
-  const colors=icy?[151,143,135]:[148,145,141];
-  for(let y=0;y<h;y++){
-    const lat=Math.PI*(y/h-.5),a=Math.cos(lat),b=Math.sin(lat);
-    for(let x=0;x<w;x++){
-      const i=y*w+x;
-      if(mask[i]===36)continue;
-      const lon=x/w*Math.PI*2,u=Math.sin(lon)*a,v=Math.cos(lon)*a;
-      let value=relief[i]+(rnd()-.5)*13;
-      for(let f=4,amp=46;f<=256;f*=2,amp*=.76)
-        value+=amp*(stellarNoise(u*f,b*f,v*f,seed)-.5);
-      const t=mask[i]/36,blend=t*t*(3-2*t);
-      for(let c=0;c<3;c++)data[i*4+c]=data[i*4+c]*blend+(colors[c]+value)*(1-blend);
-    }
-  }
-  coverage.set(name,mask);
-}
 let worldView,worldTime=0,showSurvey=false;
 function makeWorldView(){
   const canvas=document.createElement("canvas");
@@ -60,7 +19,7 @@ function makeWorldView(){
   attach(gl.FRAGMENT_SHADER,`precision highp float;
   varying vec2 uv;
   uniform sampler2D albedo,grain;
-  uniform float spin,tilt,time,extent,kind,scale,mask;
+  uniform float bodyId,spin,tilt,time,extent,kind,scale,mask;
   const float pi=3.14159265;
   float noise(vec3 p){
     vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -74,10 +33,11 @@ function makeWorldView(){
   vec4 ring(float d){
     float gap=smoothstep(1.94,1.96,d)*(1.-smoothstep(2.02,2.04,d));
     float edge=smoothstep(1.23,1.26,d)*(1.-smoothstep(2.25,2.27,d));
-    float lines=.55+.14*sin(115.*d)+.1*sin(253.*d)+.12*cos(57.*d)+.09*sin(490.*d);
+    float fine=smoothstep(130.,540.,bodyId)*smoothstep(.08,.5,abs(sin(.35+tilt)));
+    float lines=.39+.27*noise(vec3(d*66.,2.,0.))+.105*cos(42.*d)+fine*.06*sin(148.*d);
     float b=smoothstep(1.49,1.53,d)*(1.-smoothstep(1.93,1.97,d));
     float alpha=edge*(1.-gap*.97)*(.18+.47*smoothstep(1.42,1.6,d)+.24*b+.18*lines);
-    alpha*=1.-.91*exp(-pow(abs(d-2.211)*165.,2.));
+    alpha*=1.-.76*exp(-pow(abs(d-2.211)*165.,2.));
     return vec4(mix(vec3(.52,.46,.4),vec3(1.,.92,.77),lines*.74+b*.23),alpha);
   }
   void main(){
@@ -97,20 +57,20 @@ function makeWorldView(){
     vec2 tex=vec2(fract(.5+atan(q.x,q.z)/(2.*pi)),.5-asin(clamp(q.y,-1.,1.))/pi);
     vec4 result=vec4(0.);
     if(star){
-      vec3 tint=kind==6.?vec3(1.,.29,.054):vec3(.26,.6,1.);
+      vec3 tint=kind==6.?vec3(.86,.20,.035):kind==8.?vec3(1.,.48,.08):vec3(.38,.62,.95);
       if(d>1.){
         float streams=fb(vec3(n.xy*22.,time*.06));
         float a=exp((1.-d)*(14.-8.*streams))*(.34+.64*streams)+.47*exp((1.-d)*66.);
         result=vec4(tint+vec3(.14),a*(1.-smoothstep(1.29,1.48,d)));
       }else{
         float t=time*.075;
-        float cell=fb(q*17.+t);
+        float cell=fb(q*(kind==6.?11.:kind==8.?28.:20.)+t);
         float band=fb(q*6.+cell+vec3(0.,t,0.));
         float detail=fb(q*107.+cell*2.-t);
         float a=clamp(.56*band+.44*detail+.38*(cell-.5),.0,1.);
-        vec3 hot=kind==6.?vec3(1.45,1.01,.43):vec3(1.22,1.35,1.53);
+        vec3 hot=kind==6.?vec3(1.32,.83,.31):kind==8.?vec3(1.38,1.14,.74):vec3(.98,1.06,1.18);
         vec3 c=mix(tint*.6,hot,smoothstep(.16,.78,a));
-        c*=.56+.56*pow(z,.4);
+        c*=(.5+.51*pow(z,.48))*(1.-.55*smoothstep(.67,.8,band));
         c+=tint*.75*pow(1.-z,6.);
         result=vec4(c,1.);
       }
@@ -125,18 +85,18 @@ function makeWorldView(){
         float lat=q.y+.019*(broad-.5);
         float wind=fb(vec3(flow.x*6.,lat*86.,flow.z*6.));
         float wisps=fb(vec3(flow.x*27.,lat*260.,flow.z*22.));
-        float bands=(wind-.5)*.27+(wisps-.5)*.11;
+        float bands=((wind-.5)*.17+(wisps-.5)*.046)*(kind==1.?1.:.48);
         if(kind==4.){
-          color=mix(vec3(.76,.39,.11),vec3(1.,.78,.43),.47+.29*q.y+.53*(broad-.5)+bands);
-          color+=vec3(.37,.24,.07)*pow(1.-z,1.4);
+          color=mix(vec3(.76,.39,.11),vec3(1.,.78,.43),.52+.25*q.y+.38*(broad-.5)+.23*bands);
+          color=mix(color,vec3(.86,.66,.42),.24+.48*pow(1.-z,1.4));
         }else{
           color*=1.+bands+(broad-.5)*.12;
           if(kind==2.)color=mix(color,vec3(.85,.96,.98),.42*smoothstep(.47,.94,q.y));
           if(kind==3.){
-            color=mix(color,vec3(.25,.59,.8),.31);
+            color=mix(color,vec3(.34,.66,.79),.68);
             float storm=length((flow-vec3(.38,-.34,.86))*vec3(5.,12.,5.));
             color*=1.-.32*(1.-smoothstep(.55,1.2,storm+bands));
-            color+=vec3(.32,.45,.59)*smoothstep(.60,.86,wind*.73+broad*.27+bands*.42)*(.27+.7*smoothstep(.2,.56,abs(q.y)));
+            color+=vec3(.23,.30,.34)*smoothstep(.60,.86,wind*.73+broad*.27+bands*.42)*(.27+.7*smoothstep(.2,.56,abs(q.y)));
           }
         }
         float shade=1.;
@@ -151,8 +111,22 @@ function makeWorldView(){
         vec2 e=vec2(.0008,.0014);
         float dx=texture2D(albedo,tex+vec2(e.x,0.)).g-texture2D(albedo,tex-vec2(e.x,0.)).g;
         float dy=texture2D(albedo,tex+vec2(0.,e.y)).g-texture2D(albedo,tex-vec2(0.,e.y)).g;
-        float bump=clamp((dx+dy)*.56,-.13,.13);
-        color*=scale*(.074+1.08*sqrt(max(0.,sun+bump)));
+        float bump=clamp((dx+dy)*.21,-.057,.057)*smoothstep(-.035,.14,sun);
+        float terrain=fb(q*49.);
+        if(bodyId==1.)color=mix(vec3(.57,.39,.26),vec3(.94,.93,.87),smoothstep(.12,.94,color.g))*(.87+.24*terrain);
+        if(bodyId==2.)color=mix(color,vec3(dot(color,vec3(.3,.58,.12)))*vec3(1.,.86,.54),.48);
+        if(bodyId==3.)color=mix(color,vec3(.64,.73,.84),.16);
+        if(bodyId==4.)color=(color-.55)*1.27+.55;
+        if(bodyId==5.)color*=vec3(.98,.95,.90);
+        if(bodyId==6.||bodyId==7.)color*=1.+.14*(terrain-.5);
+        if(bodyId==8.||bodyId==9.){
+          float wind=fb(vec3(q.x*11.,q.y*64.,q.z*11.)+time*.024);
+          color=texture2D(albedo,tex+vec2(.007*(wind-.5)+.002*sin(time*.24+q.y*20.),.002*(terrain-.5))).rgb;
+          color+=.055*(wind-.5);bump=0.;
+        }
+        if(bodyId==10.||bodyId==11.)color+=.08*(terrain-.5);
+        color*=scale*(.063+.96*sqrt(max(0.,sun+bump)));
+        if(bodyId==8.||bodyId==9.||bodyId==10.)color+=vec3(.31,.16,.08)*limb*max(0.,sun);
         if(mask>.5 && sampleMap.a<.98)color=mix(color,vec3(.05,.48,.76),.58);
       }
       result=vec4(color,1.);
@@ -190,7 +164,7 @@ function makeWorldView(){
     }
   }
   gl.activeTexture(gl.TEXTURE0);
-  const uniforms=["spin","tilt","time","extent","kind","scale","mask"].map(s=>gl.getUniformLocation(program,s));
+  const uniforms=["spin","tilt","time","extent","kind","scale","mask","bodyId"].map(s=>gl.getUniformLocation(program,s));
   let current,key;
   return (name,x,y,r,spin,tilt,kind)=>{
     if(gl.isContextLost())return false;
@@ -207,18 +181,27 @@ function makeWorldView(){
     }
     const extent=kind===1?2.31:kind>=6?1.5:1.11;
     const size=Math.max(128,Math.min(kind===5?1536:1024,Math.ceil(2*extent*r*Math.min(2,devicePixelRatio)/64)*64));
-    const args=[spin*TAU,tilt,kind===5?0:Math.floor(worldTime*24)/24,extent,kind,name==="Enceladus"?1.37:1,Number(showSurvey&&coverage.has(name))];
+    const args=[spin*TAU,tilt,kind===5&&!["Venus","Jupiter"].includes(name)?0:Math.floor(worldTime*24)/24,extent,kind,name==="Enceladus"?1.15:1,Number(showSurvey&&coverage.has(name)),kind===1?r:1+["Europa","Io","Enceladus","Triton","Titania","Ganymede","Callisto","Jupiter","Venus","Mars","Mercury"].indexOf(name)];
     const next=size+"/"+args.join("/");
     if(next!==key){
       if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
       args.forEach((v,i)=>gl.uniform1f(uniforms[i],v));
       gl.drawArrays(gl.TRIANGLES,0,3);key=next;
     }
+    if(name==="Enceladus"){
+      const rand=random(356);sky.save();sky.globalCompositeOperation="lighter";
+      for(let j=0;j<450;j++){
+        const plume=j%5-2,t=(rand()+worldTime*.26)%1;
+        const d=r*(.96+.33*t),px=x+r*(plume*.057*(1+t)+(.04+.17*t)*(rand()-.5)),py=y+d*Math.cos(tilt);
+        if(tilt>0&&Math.hypot(px-x,py-y)<r)continue;
+        sky.globalAlpha=.46*(1-t);vapor(px,py,r*.027,"#9ae0ff");
+      }sky.restore();
+    }
     sky.drawImage(canvas,x-extent*r,y-extent*r,2*extent*r,2*extent*r);return true;
   };
 }
 function world(object,x,y,r,rotation,latitude){
-  const kind=({Saturn:1,Uranus:2,Neptune:3,Titan:4,"Proxima Centauri":6,Sirius:7})[object.name]??(object.type==="moon"?5:0);
+  const kind=({Sun:8,Venus:5,Jupiter:5,Mars:5,Mercury:5,Saturn:1,Uranus:2,Neptune:3,Titan:4,"Proxima Centauri":6,Sirius:7})[object.name]??(object.type==="moon"?5:0);
   if(!kind)return false;
   if(worldView===undefined){
     try{worldView=makeWorldView();}catch(e){console.warn(e);worldView=null;}
@@ -232,15 +215,15 @@ function renderStar(object,x,y,r,rotation,latitude){
   sky.save();sky.globalCompositeOperation="lighter";
   glow(x,y,rad*2.3,tint+"45");glow(x,y,rad*1.43,tint+"98");
   if(!binary){
-    for(let i=0;i<14;i++){
-      const a=i*2.4+angle;
+    for(let i=0;i<9;i++){
+      const a=i*2.41+angle+.44*Math.sin(i*8.3);
       const height=(.016+.18*Math.pow(.5+.5*Math.sin(worldTime*.54+9.8*i),2))*rad;
       sky.save();sky.translate(x,y);sky.rotate(a);sky.translate(rad*.962,0);
       for(let k=0;k<6;k++){
         sky.strokeStyle=k===2?"#ffe3a595":"#ff5a1647";
         sky.lineWidth=rad*.006;
         sky.beginPath();sky.moveTo(0,-height*.6);
-        sky.bezierCurveTo(height*1.46,height*(-1.38+k*.09),height*(1.45-k*.09),height*1.2,0,height*.35);sky.stroke();
+        sky.bezierCurveTo(height*1.46,height*(-1.38+k*.09),height*(.8+.54*Math.sin(i+worldTime*.38)-k*.043),height*(.6+.6*Math.cos(i)),0,height*.35);sky.stroke();
       }
       sky.restore();
     }

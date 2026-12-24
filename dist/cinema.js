@@ -64,23 +64,23 @@ function makeEarth(){
     gl.uniform1i(gl.getUniformLocation(program,["day","night","clouds"][i]),i);
   });
   const uniforms=["turn","drift","tilt"].map(k=>gl.getUniformLocation(program,k));
-  return (radius)=>{
+  return (radius,rotation,latitude)=>{
     if(gl.isContextLost())return null;
     const size=Math.min(1460,Math.ceil(radius*2.38*Math.min(2,devicePixelRatio)/128)*128);
     if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
-    gl.uniform1f(uniforms[0],.091+sceneTime*.004+yaw/TAU);
-    gl.uniform1f(uniforms[1],.018+sceneTime*.00048);
-    gl.uniform1f(uniforms[2],.4+pitch-.65);
+    gl.uniform1f(uniforms[0],rotation??(.091+sceneTime*.004+yaw/TAU));
+    gl.uniform1f(uniforms[1],.018+(sceneTime+worldTime)*.00048);
+    gl.uniform1f(uniforms[2],latitude??(.4+pitch-.65));
     gl.drawArrays(gl.TRIANGLES,0,3);
     return canvas;
   };
 }
-function cinematicEarth(x,y,r){
+function cinematicEarth(x,y,r,rotation,latitude){
   if(!planetMaps.has("Night")||!planetMaps.has("Earth")||!planetMaps.has("Clouds"))return false;
   if(earthGPU===undefined){
     try{earthGPU=makeEarth();}catch(err){console.warn(err);earthGPU=false;}
   }
-  const earth=earthGPU&&earthGPU(r);
+  const earth=earthGPU&&earthGPU(r,rotation,latitude);
   if(!earth)return false;
   sky.save();
   const fx=x-r*.762,fy=y-r*.648;
@@ -91,7 +91,7 @@ function cinematicEarth(x,y,r){
   glow(fx,fy,r*.04,"#ffffff");
   sky.translate(fx,fy);sky.scale(1,.016);glow(0,0,r*.59,"#9fccffce");
   sky.restore();
-  if(r>70 && x>scene.clientWidth*.6)drawPlanetSphere(sky,"Moon",x-r*1.18,y-r*.68,r*.061,.25,[-.8,-.34,.28],{resolution:86,slot:"far"});
+  if(rotation===undefined&&r>70 && x>scene.clientWidth*.6)drawPlanetSphere(sky,"Moon",x-r*1.18,y-r*.68,r*.061,.25,[-.8,-.34,.28],{resolution:86,slot:"far"});
   return true;
 }
 function paintSpace(w,h,pos){
@@ -244,11 +244,11 @@ function orbitLabel(name,x,y,radius,occupied){
   let best,score=Infinity;
   for(const side of [1,-1]){
     for(const dy of [-1,1,-2,2,-3,3,-4,4,-5,5]){
-      const left=Math.max(5,Math.min(screen-width-5,x+side*(radius+5)-(side<0?width:0)));
+      const left=Math.max(5,Math.min(screen-width-12,x+side*(radius+5)-(side<0?width:0)));
       const bottom=y+dy*16+4;
       const box=[left-3,bottom-13,left+width+3,bottom+2];
       const overlaps=occupied.filter(([a,b,c,d])=>a<box[2]&&b<box[3]&&c>box[0]&&d>box[1]).length;
-      const cost=overlaps*100+Math.abs(dy)+(side<0?.4:0)+(bottom<20?500:0);
+      const cost=overlaps*100+Math.abs(dy)+(side<0?.4:0)+(bottom<55||bottom>scene.clientHeight*(scene.clientWidth<751?.495:.88)?500:0);
       if(cost<score){score=cost;best={left,bottom,box};}
     }
   }
