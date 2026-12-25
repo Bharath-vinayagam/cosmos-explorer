@@ -373,7 +373,7 @@ function stopEra(){
  cancelAnimationFrame(eraFrame);eraFrame=0;eraRunning=false;eraPrev=null
 }
 function timeline(){
- return '<h2>Cosmic timeline</h2><section class="movie35"><div id="eraPlayer"><canvas id="eraSky" width="960" height="400" aria-label="Illustrated cosmic history"></canvas><div id="eraCaption"></div><progress id="eraProgress" max="1" value="0" aria-label="Milestone playback"></progress></div><div class="transport35"><div class="controls30">'+btn("Play","movie")+btn("Earlier","earlier")+btn("Later","later")+btn(eraSpeed+"×","tempo")+'</div>'+range("epoch","Milestone",1,8,1,epoch+1)+'<small>Illustrated milestones · time intervals and scale vary</small></div></section><div id="era"></div><div class="actions35">'+btn("See expansion","tab",3)+link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")+"</div>"
+ return '<h2>Cosmic timeline</h2><a href="film/" style="display:inline-block;margin:0 0 16px">▶ Watch Here We Are · 5 min 10 sec</a><section class="movie35"><div id="eraPlayer"><canvas id="eraSky" width="960" height="400" aria-label="Illustrated cosmic history"></canvas><div id="eraCaption"></div><progress id="eraProgress" max="1" value="0" aria-label="Milestone playback"></progress></div><div class="transport35"><div class="controls30">'+btn("Play","movie")+btn("Earlier","earlier")+btn("Later","later")+btn(eraSpeed+"×","tempo")+'</div>'+range("epoch","Milestone",1,8,1,epoch+1)+'<small>Illustrated milestones · time intervals and scale vary</small></div></section><div id="era"></div><div class="actions35">'+btn("See expansion","tab",3)+link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")+"</div>"
 }
 function movieLabel(){
  const button=d.querySelector('[data-movie]');

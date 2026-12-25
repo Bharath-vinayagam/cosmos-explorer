@@ -1,0 +1,41 @@
+0|Before the beginning|Unknown|What existed before the beginning?|
+7|The limits of time|Unknown|A question of time|We don't know. Even the word before may have no meaning here.
+15|The Big Bang|13.8 billion years ago|A hot, dense universe|Nearly fourteen billion years ago, everywhere was hot and dense. Space itself expanded.
+23|Inflation|Hypothesis|Quantum fluctuations|One idea, called inflation, could explain how tiny differences grew to stretch across the sky.
+31|The first nuclei|First minutes|Particles into nuclei|Matter and antimatter mostly destroyed each other. As space cooled, protons and neutrons formed the first light nuclei.
+40|First light|380,000 years|A transparent universe|Electrons settled into atoms. Light could finally travel far without scattering.
+47|The oldest portrait|WMAP · enhanced colour|Microwave background|We still detect that light as microwaves. These colours reveal tiny differences in temperature.
+54|The dark ages|Before stars|The fading glow|The glow faded. No star had yet begun to shine.
+60|The first stars|Possibly 100–200 million years|Clouds of hydrogen and helium|Gravity pulled gas into the denser regions. We don't know exactly when the first stars lit up.
+69|Ignition|Early universe|Nuclear fusion|As a cloud collapsed, its heart grew so hot that hydrogen nuclei began to fuse.
+77|Reionization|First billion years|Light changes matter|Ultraviolet light from young stars stripped electrons from atoms in the surrounding gas.
+85|Galaxies|First billion years|The cosmic web|Dark matter helped draw gas into a vast web. Galaxies grew where the threads crossed.
+93|Galaxy growth|Billions of years|Mergers and black holes|Small galaxies joined larger ones. At their centres, black holes grew by feeding on falling gas.
+101|Stellar ashes|Generations of stars|The elements of life|Stars made oxygen. Exploding stars scattered it into space. Some of those atoms are in your lungs.
+110|Our solar system|4.6 billion years ago|The Milky Way|Inside one spiral galaxy, a cloud enriched by older stars began to fall in on itself.
+118|A newborn Sun|Solar nebula|A disk of dust|Our Sun grew at the centre. Around it, grains of dust began to stick together.
+126|Eight planets|Sizes and distances compressed|Building worlds|Small bodies collided and grew into planets. Between Mars and Jupiter, a belt of rocky fragments remains.
+133|The Moon|Impact hypothesis|Debris in orbit|A giant impact may have thrown enough rock into orbit around Earth to build the Moon.
+140|Earth and life|Early Earth|A cooling crust|Molten rock cooled. Water collected in low places, filling the first oceans.
+147|First life|Ancient oceans|Microbial life|We still don't know how life began. Our earliest evidence points to tiny microbes.
+154|Photosynthesis|Billions of years|A changing atmosphere|Some microbes used sunlight to make food, releasing oxygen that eventually built up in the air.
+161|Complex life|Hundreds of millions of years|From sea to land|Life with many cells flourished in the oceans. Plants and animals spread across the land.
+168|A turning point|66 million years ago|The impact|An asteroid ended the age of the nonavian dinosaurs. Surviving mammals branched into many new forms.
+175|Humanity|The present|Looking up|One branch led to us. We mapped the seasons in the stars, then built telescopes to see farther.
+183|Beyond Earth|Space exploration|A planet of lights|We sent people to the Moon, robots to Mars, and observatories beyond our atmosphere.
+190|Our neighbourhood|13.8 billion years|The Local Group|From far away, our whole solar system disappears into a single arm of the Milky Way.
+197|Our horizon|Today · observable diameter|≈ 93 billion light-years|Space stretched while light travelled. Today the part we can see spans about ninety three billion light years.
+205|The future Sun|Stellar models|A brighter star|Our Sun is slowly brightening. Long before it dies, Earth's oceans could disappear.
+213|Andromeda|Uncertain outcome|A close encounter?|Andromeda is heading our way. We still cannot tell whether our two galaxies will collide.
+220|Red giant|Billions of years from now|A swollen Sun|When the Sun runs out of hydrogen in its core, it will swell. It might even swallow Earth.
+228|White dwarf|Stellar models|The exposed core|The Sun will shed its outer layers, leaving a hot, dense core that slowly cools.
+235|The last stars|Long-term projection|Islands of light|If expansion keeps accelerating, distant galaxies will slip beyond our view. Gas for new stars will dwindle.
+243|Red dwarfs|Trillions of years|The slowest fires|Small red stars spend their fuel so slowly that some could shine for trillions of years.
+251|Stellar remnants|Around 100 trillion years · model|After starlight|Eventually even those embers will fade. Black holes could outlast almost every other source of light.
+260|Possible futures|Standard model projection|Heat death|In the standard picture, space keeps expanding. Even black holes may evaporate, leaving little usable energy.
+268|The Big Rip|Hypothesis|If dark energy strengthens|If dark energy grew strong enough, it could tear even bound systems apart.
+275|The Big Crunch|Speculative|If expansion reverses|Under different assumptions, expansion could reverse. The universe would grow hotter and denser again.
+282|The Big Bounce|Speculative|A new expansion?|Could contraction give way to another expansion? We have no evidence that such a bounce awaits us.
+290|A return to Earth|Artistic coda|13.8 billion years of history.|
+297|Countless worlds|Today|Billions of galaxies.|
+304|COSMOS|Today|Still searching for answers.|
