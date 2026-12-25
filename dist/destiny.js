@@ -224,7 +224,15 @@ function illustrate(time,dt){
  html($("relativityResult"),a===2?$("spacetimeReadout").textContent:a===3?$("solarDeflection").textContent+" light deflection":a===4?$("solarDailyLag").textContent+" lost per far-clock day":a===1?$("solarDeflection").textContent+" bend　·　"+$("solarDailyLag").textContent+" lag per day":$("spacetimeReadout").textContent);return}
  const can=k===3?$("stObject"):q("canvas",pages[k]);ctx=can.getContext("2d");const [w,h]=size(can,ctx);if(w<5||h<5)return;
  const x=w/2,y=h*.52,r=Math.min(w,h)*.38*s.zoom,u=s.yaw+s.clock*.075,v=s.pitch;
- bg(w,h,k,u);
+ if(k===4){
+  const d=Math.min(devicePixelRatio,2);
+  if(!evo.sky||evo.sky.width!==can.width||evo.sky.height!==can.height||evo.skyYaw!==s.yaw){
+   const sky=evo.sky=document.createElement("canvas");sky.width=can.width;sky.height=can.height;
+   const dest=ctx;ctx=sky.getContext("2d");ctx.setTransform(d,0,0,d,0,0);
+   bg(w,h,k,s.yaw);ctx=dest;evo.skyYaw=s.yaw
+  }
+  ctx.drawImage(evo.sky,0,0,can.width/d,can.height/d)
+ }else bg(w,h,k,u);
  if(k===0){
  const j=idx("endPoint"),[name,d]=ranges[j],actual=idx("distanceView"),t=d/299792.458;
  let L=w*.66,dx=L*.5*Math.cos(u*.57)*s.zoom,dy=h*.21*Math.sin(u*.57+v)*s.zoom;
@@ -284,8 +292,8 @@ function loop(t){
  if(k<0)return;
  frame=requestAnimationFrame(loop);
  if($("academy").open||document.hidden){then=t;return}
- if(refresh&&t-refresh< (k===5?58:k===1||k===6?50:34))return;
- let dt=Math.min(.15,(t-then)/1000);then=t;refresh=t;
+ if(k!==4&&refresh&&t-refresh< (k===5?58:k===1||k===6?50:34))return;
+ let dt=Math.max(0,Math.min(k===4?.05:.15,(t-then)/1000));then=t;refresh=t;
  if(states[k].run)states[k].clock+=dt;
  museumTick(t);illustrate(t,dt)
 }
@@ -359,6 +367,7 @@ document.addEventListener("click",e=>{
  let j=topics.findIndex(a=>link.hash==="#"+a[0]);if(j<0)return;e.preventDefault();jumpTo(j)
 });
 win.addEventListener("input",e=>{
+ if(e.target.id==="lifePhase")return;
  if(e.target.id==="ageStep")transitionToScene();if(e.target.id==="atlasScale"){$("sizePair").checked=false;if(idx("atlasScale")!==2)mapSource=idx("atlasScale")}
  if(e.target.id==="stScene"){let sceneID=sceneLinks[idx("stScene")];history.replaceState(null,"","#spacetime/"+sceneID);setScene();prepRoom()}
  if(e.target.id==="phaseD"){wave=false;q('[data-act="wavePlay"]').textContent="Play"}
@@ -702,7 +711,7 @@ function transitionToScene(){
  previousArt=document.createElement("canvas");previousArt.width=c.width;previousArt.height=c.height;previousArt.getContext("2d").drawImage(c,0,0);changeTime=performance.now()
 }
 function overlayLab(w,h,r,x,y,time){
- if(previousArt&&k===6){let f=Math.min(1,(time-changeTime)/720);ctx.save();ctx.globalAlpha=Math.max(0,1-f);ctx.drawImage(previousArt,0,0,w,h);ctx.restore();if(f>=1)previousArt=null}
+ if(previousArt&&(k===6||k===4)){let f=Math.min(1,(time-changeTime)/720);ctx.save();ctx.globalAlpha=k===4?1-smooth24(f):Math.max(0,1-f);ctx.drawImage(previousArt,0,0,w,h);ctx.restore();if(f>=1)previousArt=null}
  if(h<215&&!(k===5&&holeView.mode==="fall"&&$("seeStrain").checked))return;
  if(k===0){
  let [name,d]=ranges[idx("endPoint")],p=depart===null?0:Math.min(1,(time-depart)/(idx("endPoint")?6000:1282));
@@ -831,25 +840,27 @@ function setPhase(value){
  evo.phase=Math.max(1,Math.min(6,value));life.value=evo.phase;
  const step=Math.round(evo.phase);
  if(evo.step!==step||evo.mass!==idx("birthMass")){evo.step=step;evo.mass=idx("birthMass");if(k===4)details()}
- $("lifePhaseVal").textContent=step+" / 6";
+ html($("lifePhaseVal"),step+" / 6");
  let from=Math.floor(evo.phase),to=Math.min(6,from+1),b=idx("birthMass");
  const name=stellarName(from-1,b);
  let progress=evo.phase-from;
  let text=progress<.01||from===6?name:name+" → "+stellarName(to-1,b);
- life.setAttribute("aria-valuetext",text);
+ if(life.getAttribute("aria-valuetext")!==text)life.setAttribute("aria-valuetext",text);
  html($("evoReading"),text+" · time compressed");
  if(k===4)hud(text.length>33&&mobile()?name+" · "+Math.round(progress*100)+"%":text);
- $("playLife").textContent=evo.play?"Pause evolution":evo.phase>=6||!evo.started?"Play full life":"Resume evolution"
+ html($("playLife"),evo.play?"Pause evolution":evo.phase>=6||!evo.started?"Play full life":"Resume evolution")
 }
 function driftTo(value){
  evo.play=false;evo.started=true;
- if(reduced.matches){evo.target=null;setPhase(value)}else evo.target=value;
+ if(reduced.matches){evo.target=null;setPhase(value)}else{
+  evo.start=evo.phase;evo.elapsed=0;evo.duration=.45+.65*Math.abs(value-evo.phase);evo.target=value;
+ }
 }
 $("playLife").onclick=()=>{
- evo.target=null;if(!evo.started||evo.phase>=6)evo.phase=1;
+ evo.target=null;if(!evo.started||evo.phase>=6){if(evo.phase!==1)transitionToScene();evo.phase=1}
  evo.started=true;evo.play=!evo.play;setPhase(evo.phase)
 };
-$("restartLife").onclick=()=>{evo.target=null;evo.play=false;evo.started=false;setPhase(1)};
+$("restartLife").onclick=()=>{if(evo.phase!==1)transitionToScene();evo.target=null;evo.play=false;evo.started=false;setPhase(1)};
 $("lifeRate").onclick=e=>{evo.rate=evo.rate===1?2:evo.rate===2?.5:1;e.currentTarget.textContent=evo.rate+"×"};
 life.addEventListener("input",()=>{evo.play=false;evo.started=true;evo.target=null;setPhase(+life.value)});
 life.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();sliderChange("lifePhase",evo.phase+(e.key==="ArrowRight"?.05:-.05))}});
@@ -857,14 +868,116 @@ const smooth24=t=>{t=Math.max(0,Math.min(t,1));return t*t*(3-2*t)};
 function evolve(dt){
  if(evo.play){evo.phase+=dt*evo.rate/5;if(evo.phase>=6)evo.play=false}
  if(evo.target!==null){
- let dx=evo.target-evo.phase;let step=dt*Math.max(1.1,Math.abs(dx)*2);
- if(Math.abs(dx)<=step){evo.phase=evo.target;evo.target=null}else evo.phase+=Math.sign(dx)*step
+ evo.elapsed+=dt;
+ const p=Math.min(1,evo.elapsed/evo.duration);
+ evo.phase=evo.start+(evo.target-evo.start)*smooth24(p);
+ if(p===1){evo.phase=evo.target;evo.target=null}
  }
  if(evo.phase!==evo.last||evo.mass!==idx("birthMass")||k===4&&$("playLife").textContent==="Pause evolution"&&!evo.play){setPhase(evo.phase);evo.last=evo.phase}
 }
 const shell24=(()=>{let seed=random(771);return Array.from({length:2400},()=>{
  let a=seed()*TAU,z=2*seed()-1,m=Math.sqrt(1-z*z);
  return [m*Math.cos(a),z,m*Math.sin(a),seed(),seed()]})})();
+// Life of stars only. Rotate the sampled longitude continuously, including
+// sub-texel motion. Keep one drawing surface across changes in stellar radius.
+let sunGPU, sunCPU;
+function solarRenderer(){
+ const canvas=document.createElement('canvas');
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,premultipliedAlpha:true});
+ if(!gl)return null;
+ const program=gl.createProgram();
+ function shader(type,code){
+  const obj=gl.createShader(type);gl.shaderSource(obj,code);gl.compileShader(obj);
+  if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj));
+  gl.attachShader(program,obj);gl.deleteShader(obj)
+ }
+ shader(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x,-p.y);gl_Position=vec4(p,0.,1.);}');
+ shader(gl.FRAGMENT_SHADER,`precision highp float;
+ varying vec2 uv;
+ uniform sampler2D surface;
+ uniform vec4 spin;
+ uniform vec2 tone;
+ void main(){
+  float d=length(uv);
+  if(d>1.)discard;
+  float z=sqrt(max(0.,1.-d*d));
+  vec2 yz=vec2(uv.y*spin.y-z*spin.z,z*spin.y+uv.y*spin.z);
+  vec2 st=vec2(0.5+atan(uv.x,yz.y)/6.28318530718+spin.x,0.5+asin(clamp(yz.x,-1.,1.))/3.14159265359);
+  vec3 col=texture2D(surface,st).rgb*(.35+.65*sqrt(z));
+  col=mix(col,vec3(dot(col,vec3(.2126,.7152,.0722))),tone.x)*tone.y;
+  float edge=smoothstep(0.,spin.w,1.-d);
+  gl_FragColor=vec4(min(col,vec3(1.))*edge,edge);
+ }`);
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(program,'p'),spin=gl.getUniformLocation(program,'spin'),tone=gl.getUniformLocation(program,'tone');
+ gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ let loaded;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();sunGPU=null});
+ return (map,x,y,r,a,v,heat,gain)=>{
+  if(loaded!==map){
+   if((map.width&(map.width-1))||(map.height&(map.height-1)))throw Error('Non power-of-two solar map');
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,map);gl.generateMipmap(gl.TEXTURE_2D);loaded=map
+  }
+  const n=Math.min(896,Math.max(64,Math.ceil(r*2*Math.min(devicePixelRatio,2))));
+  if(canvas.width<n){canvas.width=canvas.height=Math.ceil(n/256)*256}
+  gl.viewport(0,0,n,n);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform4f(spin,a,Math.cos(v),Math.sin(v),2/n);gl.uniform2f(tone,heat,gain);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  ctx.drawImage(canvas,0,canvas.height-n,n,n,x-r,y-r,2*r,2*r)
+ }
+}
+function solarSurface(x,y,r,u,v,heat,cool){
+ const map=planetMaps.get("Sun"),turn=u/TAU%1,gain=1+.6*heat-.23*cool;
+ halo(x,y,r*2.3,"#ff7514",.67*(1-heat));
+ if(!map){mark(x,y,r,'#ffac46');return}
+ try{
+  if(sunGPU===undefined)sunGPU=solarRenderer();
+  if(sunGPU){sunGPU(map,x,y,r,turn,v,heat,gain);return}
+ }catch(e){sunGPU=null}
+ // Software fallback. Cache sphere geometry and interpolate neighbouring
+ // texture samples across the wrap seam instead of rounding the angle.
+ if(!sunCPU){
+  const c=document.createElement('canvas'),N=336;c.width=c.height=N;
+  const g=c.getContext('2d');sunCPU={c,g,img:g.createImageData(N,N),pts:normals(N)}
+ }
+ const {c,g,img,pts}=sunCPU,out=img.data,src=map.data,w=map.width,h=map.height;
+ if(sunCPU.pitch!==v){
+  const cs=Math.cos(v),sn=Math.sin(v);
+  for(let i=0;i<pts.length;i+=6){
+   let Y=pts[i+2],Z=pts[i+3];
+   pts[i+4]=(.5+Math.atan2(pts[i+1],Z*cs+Y*sn)/TAU)*w;
+   pts[i+5]=Math.min(h-1,Math.floor((.5+Math.asin(Math.max(-1,Math.min(1,Y*cs-Z*sn)))/Math.PI)*h))*w
+  }
+  sunCPU.pitch=v
+ }
+ for(let i=0;i<pts.length;i+=6){
+  const p=pts[i],f=pts[i+4]+(1+turn)*w,l=Math.floor(f),t=f-l,j=4*(pts[i+5]+l%w),m=l%w===w-1?j-4*(w-1):j+4;
+  const light=.35+.65*Math.sqrt(pts[i+3]);
+  for(let ch=0;ch<3;ch++)out[p+ch]=(src[j+ch]*(1-t)+src[m+ch]*t)*light;
+  out[p+3]=Math.min(255,pts[i+3]*pts[i+3]*10752)
+ }
+ g.putImageData(img,0,0);ctx.save();
+ if(heat||cool)ctx.filter="grayscale("+heat+") brightness("+gain+")";
+ ctx.drawImage(c,x-r,y-r,2*r,2*r);ctx.restore()
+}
+const stellarGlows=new Map();
+function solarGlow(x,y,r,color,alpha){
+ let c=stellarGlows.get(color);
+ if(!c){
+  c=document.createElement('canvas');c.width=c.height=96;
+  const g=c.getContext('2d'),fill=g.createRadialGradient(48,48,0,48,48,48);
+  fill.addColorStop(0,color);fill.addColorStop(1,color+'00');
+  g.fillStyle=fill;g.fillRect(0,0,96,96);stellarGlows.set(color,c)
+ }
+ ctx.globalAlpha=alpha;ctx.drawImage(c,x-r,y-r,2*r,2*r)
+}
+
 function starFilm(x,y,r,u,v,dt){
  evolve(dt);
  let b=idx("birthMass"),f=evo.phase,early=1-smooth24((f-1.1)/1.47),shed=smooth24((f-4.07)/.9);
@@ -885,16 +998,15 @@ function starFilm(x,y,r,u,v,dt){
  let sy=Y*cp-dz*sp,depth=Y*sp+dz*cp,D=r*size/(1+.19*depth),px=x+dx*D,py=y+sy*D;
  if(shed>.001&&j%2===0){
  let lace=Math.pow(1-Math.min(1,Math.abs(depth)),2),bright=.12+.8*lace;
- halo(px,py,Math.max(2,r*(.018+.09*a)),b?(hue>.54?"#ff7143":"#86a0fc"):(a>.27?"#00cfff":"#f75899"),opacity*bright*.48)
+ solarGlow(px,py,Math.max(2,r*(.018+.09*a)),b?(hue>.54?"#ff7143":"#86a0fc"):(a>.27?"#00cfff":"#f75899"),opacity*bright*.48)
  }
- if(j%11===0)halo(px,py,r*(.06+.27*a),early>.01?(a>.45?"#995bbd":"#fa6b65"):b?(a>.5?"#fe6736":"#899dff"):(a>.35?"#2ce8f4":"#e9548e"),opacity*.12);
+ if(j%11===0)solarGlow(px,py,r*(.06+.27*a),early>.01?(a>.45?"#995bbd":"#fa6b65"):b?(a>.5?"#fe6736":"#899dff"):(a>.35?"#2ce8f4":"#e9548e"),opacity*.12);
  ctx.fillStyle=hue>.5?"#fff2c6":"#98c9ff";ctx.globalAlpha=opacity*(.07+a*.5);ctx.fillRect(px,py,.6+a,.6+a)
  }
  ctx.restore();
  }
  const heat=Math.max(blue,shed);
- ctx.save();ctx.filter="grayscale("+heat+") brightness("+(1+.6*heat-.23*cool)+")";
- globe("Sun",x,y,Math.max(2,R),u/TAU,v,"stellar",true);ctx.restore();
+ solarSurface(x,y,Math.max(2,R),u,v,heat,cool);
  if(heat>0)halo(x,y,R*1.9,"#63aaff",heat*.76);
  if(cool>0)halo(x,y,R*1.22,"#ff4220",cool*.38);
  if(flash>.002)halo(x,y,r*2.1,"#fff8db",flash);
