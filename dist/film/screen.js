@@ -104,6 +104,8 @@ async function init(){
  stage.onpointerdown=e=>{if(mode==='scroll'){anchor=e.clientY;stage.setPointerCapture(e.pointerId)}};
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)&&mode==='scroll'){seek(pos+(anchor-e.clientY)*.09);anchor=e.clientY}};
  document.onkeydown=e=>{if(e.key==='Escape'&&document.body.classList.contains('wide'))$('#wide').click();if(e.target.matches('input,video,button,a'))return;if(e.key==='ArrowRight')$('#forward').click();if(e.key==='ArrowLeft')$('#back').click()};
- change(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData?'read':'movie');
+ const watch=new URLSearchParams(location.search).get('watch');
+ if(watch==='trailer'||watch==='film')change(watch==='trailer'?'preview':'movie');
+ else change(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData?'read':'movie');
 }
 init().catch(()=>$('#help').textContent='Story unavailable. Please reload the page.');

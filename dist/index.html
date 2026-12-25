@@ -27,19 +27,25 @@
   <script src="inspection.js?v=21a" defer></script>
   <script src="field.js?v=31" defer></script>
   <script src="cosmos.js?v=21a" defer></script>
-  <script src="learn.js?v=36" defer></script>
+  <script src="learn.js?v=37" defer></script>
   <link rel="stylesheet" href="destiny.css?v=24">
   <script src="destiny.js?v=30" defer></script>
-<link rel="stylesheet" href="lab25.css?v=35"><script defer src="lab25.js?v=35"></script></head>
+<link rel="stylesheet" href="lab25.css?v=35"><script defer src="lab25.js?v=35"></script><link rel="stylesheet" href="film/entry.css"></head>
 <body>
   <header class="top">
     <a href="#" class="wordmark" aria-label="COSMOS home"><svg width="43" height="40" viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="24" cy="21" r="14"/><ellipse cx="24" cy="21" rx="24" ry="6" transform="rotate(-34 24 21)"/><circle cx="39" cy="7" r="2.2" fill="white"/></svg>COSMOS</a>
     <nav aria-label="Sections"><a href="#explore">Journey</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a></nav>
-    <div class="actions"><button data-study="0" class="study">Learn</button>
+    <div class="actions"><button id="openFilm" popovertarget="filmCard" aria-label="Watch film or trailer"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path fill="currentColor" d="M1 1 12 7 1 13Z"/></svg>Film</button><button data-study="0" class="study">Learn</button>
     <button id="audioBtn" aria-label="Ambient sound" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 22 22" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" aria-hidden="true"><path d="M2 9v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Sound off</span></button>
     <button id="menuBtn" aria-label="Open navigation" aria-controls="menu" aria-expanded="false"><svg width="23" height="20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 5h21M1 14h21"/></svg></button></div>
-    <div id="menu" hidden><a href="film/">▶ Watch the film</a><a href="#explore">Journey</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a><button id="holeJump">Sagittarius A*</button><button id="novaJump">SN 1987A</button><button id="methodButton">Model &amp; sources</button></div>
+    <div id="menu" hidden><a href="film/?watch=trailer">Watch trailer · 36s</a><a href="film/?watch=film">▶ Watch the film</a><a href="#explore">Journey</a><a href="#galaxyGuide">Galaxies</a><a href="#laboratory">Orbit lab</a><a href="#spacetime">Spacetime</a><button id="holeJump">Sagittarius A*</button><button id="novaJump">SN 1987A</button><button id="methodButton">Model &amp; sources</button></div>
   </header>
+  <div id="filmCard" popover aria-label="Here We Are">
+    <button popovertarget="filmCard" popovertargetaction="hide" aria-label="Close film choices">×</button>
+    <small>COSMOS ORIGINAL · 4K</small>
+    <h2>Here We Are</h2>
+    <div><a href="film/?watch=film">▶ Full film · 5:10</a><a href="film/?watch=trailer">Trailer · 0:36</a></div>
+  </div>
   <main>
     <section id="explore" aria-labelledby="sceneTitle">
       <div class="explore">
