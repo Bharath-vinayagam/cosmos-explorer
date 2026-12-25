@@ -33,7 +33,7 @@ cd cosmos-explorer
 python -m http.server 8176 --bind 127.0.0.1 --directory dist
 ```
 
-Open [localhost](http://127.0.0.1:8176/) and stop the server with Ctrl+C. A private repository requires GitHub access to clone. Use HTTP so modules, workers and data requests load from a common origin.
+Open [localhost](http://127.0.0.1:8176/) and stop the server with Ctrl+C. Use HTTP so modules, workers and data requests load from a common origin.
 
 There is no package installation, build step, database, application API or environment configuration. The browser loads the checked-in files directly. Node.js 22+ is only needed for the tests below.
 
