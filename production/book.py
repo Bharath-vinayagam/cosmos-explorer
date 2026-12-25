@@ -22,7 +22,7 @@ for i,(_,name,age,label,s) in enumerate(shots):
  if i==6:note+=' Temperature contrast is amplified using WMAP nine-year data.'
  if i in [16,17]:note+=' Object sizes, distances and time are compressed independently.'
  data.append(dict(t=a,title=name,age=age,chapter=names[j],text=note,source=src,status=status))
- if s:vtt+=stamp(a+1)+' --> '+stamp(b)+'\n'+s+'\n\n'
+ if s:vtt+=stamp(a+1)+' --> '+stamp(b)+' line:8%\n'+s+'\n\n'
  nxt=visuals[i+1].split(' / ')[0] if i<40 else 'interactive Earth'
  book+=f"""## {i+1:02} · {names[j]} · {clock(a)}–{clock(b)} ({b-a}s)
 
