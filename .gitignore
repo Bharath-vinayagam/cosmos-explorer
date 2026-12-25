@@ -17,5 +17,6 @@ coverage/
 __pycache__/
 .vscode/
 .idea/
+.vercel/
 .DS_Store
 Thumbs.db
