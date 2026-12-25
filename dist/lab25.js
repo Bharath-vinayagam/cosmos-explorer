@@ -157,7 +157,13 @@ window.terms25=terms;window.guide25=(d,page,dict)=>{
  let menu=document.createElement('section');menu.id='index25';menu.className='atlas25';menu.hidden=true;header.after(menu);
  for(let r of recent)button("Recent · "+r[1],()=>launch(...r),menu).className="recent26";chapters.forEach(([name,q],i)=>{let b=button('',()=>launch(i),menu);b.dataset.topic=i;b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+name+'</small><b>'+q+' ↗</b>'});
  let bar=document.createElement('div');bar.className='atlas25 guideNav25';article.prepend(bar);
- let topic=[0,3,5,10,7,11,8][page];button('▷ '+chapters[topic][1],()=>launch(topic),bar);
+ let topic=[0,3,5,10,7,11,8][page],experiment;
+ if(page===0){
+  const stage=Number(article.querySelector('.stops32 [aria-current]').dataset.step);
+  [topic,experiment]=[[0],[3,'Earth & Moon'],[3,'Binary stars'],[7,'Stellar life'],[8,'Rotation curves'],[8,'Encounter'],[4,'Einstein ring'],[10,'Travelling photon'],[10,'Cosmic history'],[10,'Microwave sky']][stage];
+  article.querySelector('.journeyActions32').append(bar)
+ }
+ button('▷ '+chapters[topic][1],()=>launch(topic,experiment),bar);
 if(page===5){
   header.querySelector('.levels').hidden=true;bar.remove();
   const title=article.querySelector('h2');
