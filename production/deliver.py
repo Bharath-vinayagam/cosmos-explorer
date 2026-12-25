@@ -4,7 +4,7 @@ import sys,subprocess as sp,re,shutil
 sys.path.insert(0,'../../journey-qa/encoder')
 import imageio_ffmpeg
 ff=imageio_ffmpeg.get_ffmpeg_exe()
-src=Path('../../cinema/native')
+src=Path('../../cinema/cut')
 out=Path('../dist/film')
 t=[int(l.split('|')[0]) for l in Path('shots.txt').read_text('utf8').splitlines()]+[310]
 def run(*args):sp.run([ff,'-loglevel','error','-y',*map(str,args)],check=True)
@@ -16,31 +16,70 @@ def playlist(name,parts,audio,seconds,offset=0):
  f=src/(name+'.txt')
  f.write_text(''.join(f"file 'shot{i:02}.mp4'\n"+(f'inpoint 0\noutpoint {d}\nduration {d}\n' if d else '') for i,d in parts))
  dest=src/(name+'.mp4')
- run('-f','concat','-safe',0,'-i',f,'-ss',offset,'-i',src.parent/audio,'-t',seconds,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-ar',48000,'-b:a','160k','-af',f'afade=out:st={seconds-1}:d=1','-movflags','faststart',dest)
+ run('-f','concat','-safe',0,'-i',f,'-ss',offset,'-i',src/audio,'-t',seconds,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-ar',48000,'-b:a','160k','-af',f'afade=out:st={seconds-1}:d=1','-movflags','faststart',dest)
  check(dest,seconds*24)
  print(dest,dest.stat().st_size,flush=True)
  return dest
-def encode(inp,dest,rate,mobile=False):
- args=['-hwaccel','qsv','-hwaccel_output_format','qsv','-i',inp]
- if mobile:args+=['-vf','scale_qsv=w=1280:h=720']
- args+=['-c:v','h264_qsv','-preset','medium','-profile:v','high','-b:v',rate+'k','-maxrate',str(int(int(rate)*1.4))+'k','-bufsize',str(int(rate)*2)+'k','-g','48','-bf','0','-c:a','copy','-movflags','faststart']
- run(*args,dest)
- check(dest,864 if 'intro' in dest.name else 7440,'1280x720' if mobile else '3840x2160')
- print(dest,dest.stat().st_size,flush=True)
+def trailer():
+ # Each edit starts beyond the incoming transition. Frame-accurate trims
+ # are rendered before joining, so there is no preceding GOP at a cut.
+ chunks=[]
+ for i,start,duration in (map(int,l.split()) for l in Path('trailer.txt').read_text().splitlines()):
+  part=src/f'clip{i}.mp4'
+  run('-ss',start,'-i',src/f'shot{i:02}.mp4','-frames:v',duration*24,
+      '-vf','format=nv12','-c:v','h264_qsv','-preset','veryfast','-global_quality',19,'-bf',0,'-g',48,part)
+  check(part,duration*24)
+  chunks.append(f"file '{part.name}'")
+ f=src/'trailer-list.txt'
+ f.write_text(chr(10).join(chunks))
+ master=src/'intro-native.mp4'
+ run('-f','concat','-safe',0,'-i',f,'-i',src/'trailer.wav','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-ar',48000,'-b:a','160k','-movflags','faststart',master)
+ check(master,864)
+ return master
+
+def deliver(inp,preview):
+ folder=out/('teaser' if preview else 'uhd')
+ folder.mkdir(exist_ok=True)
+ lines=['#EXTM3U','#EXT-X-VERSION:7','#EXT-X-INDEPENDENT-SEGMENTS']
+ for level,width,rate in [('hd',1280,1650),('full',1920,3800),('uhd',3840,10800)]:
+  height=width*9//16
+  dest=(out/('intro.mp4' if preview else 'cosmos.mp4') if level=='hd' else
+        out/'intro-4k.mp4' if preview and level=='uhd' else src/'stream.mp4')
+  args=['-hwaccel','qsv','-hwaccel_output_format','qsv','-i',inp]
+  if width<3840:args+=['-vf',f'scale_qsv=w={width}:h={height}']
+  if not preview and level=='uhd':dest=inp
+  else:run(*args,'-c:v','h264_qsv','-preset','veryfast','-profile:v','high','-b:v',f'{rate}k',
+      '-maxrate',f'{int(rate*1.35)}k','-bufsize',f'{rate*2}k','-g',48,'-bf',0,'-flags','+cgop',
+      '-c:a','copy','-movflags','faststart',dest)
+  count=864 if preview else 7440
+  dim=f'{width}x{height}'
+  check(dest,count,dim)
+  stem='part' if not preview and level=='uhd' else level
+  init='init' if stem=='part' else level
+  run('-i',dest,'-c','copy','-f','hls','-hls_segment_type','fmp4','-hls_fmp4_init_filename',init+'.mp4',
+      '-hls_time',4,'-hls_list_size',0,'-hls_playlist_type','vod','-hls_flags','independent_segments',
+      '-hls_segment_filename',folder/(stem+'%03d.m4s'),folder/(level+'.m3u8'))
+  if Path(init+'.mp4').exists():Path(init+'.mp4').replace(folder/(init+'.mp4'))
+  check(folder/(level+'.m3u8'),count,dim)
+  durations=re.findall(r'#EXTINF:([0-9.]+)',(folder/(level+'.m3u8')).read_text())
+  if level=='hd':reference=durations
+  assert durations==reference,(level,durations)
+  lines.extend([f'#EXT-X-STREAM-INF:BANDWIDTH={rate*1350+190000},AVERAGE-BANDWIDTH={rate*1000+160000},RESOLUTION={dim},FRAME-RATE=24.000',level+'.m3u8'])
+  print(folder,level,dest.stat().st_size,flush=True)
+ if not preview:shutil.copy(folder/'uhd.m3u8',folder/'film.m3u8')
+ (folder/'auto.m3u8').write_text(chr(10).join(lines)+chr(10))
+
 if __name__=='__main__':
- for i in range(41):
-  check(src/f'shot{i:02}.mp4',24*(t[i+1]-t[i]))
-  shutil.copy(src/f'{i}.webp',out)
- print('All 41 shots verified',flush=True)
- trailer=playlist('intro-native',[(0,6),(9,5),(12,5),(19,5),(21,5),(33,4),(40,6)],'score.wav',36,66)
- encode(trailer,out/'intro-4k.mp4','9500')
- encode(trailer,out/'intro.mp4','1770',True)
- master=playlist('Here-We-Are-4K',[(j,None) for j in range(41)],'mix.wav',310)
- encode(master,out/'cosmos.mp4','1700',True)
- encode(master,src/'web4k.mp4','9550')
- folder=out/'uhd';folder.mkdir(exist_ok=True)
- run('-i',src/'web4k.mp4','-c','copy','-f','hls','-hls_segment_type','fmp4','-hls_time','4','-hls_list_size','0','-hls_playlist_type','vod','-hls_flags','independent_segments','-hls_segment_filename',folder/'part%03d.m4s',folder/'film.m3u8')
- if not (folder/'init.mp4').exists() and Path('init.mp4').is_file():
-  shutil.move('init.mp4',folder/'init.mp4')
- check(folder/'film.m3u8',7440)
- print('HLS complete',flush=True)
+ if 'teaser' in sys.argv:deliver(trailer(),True)
+ if 'feature' in sys.argv:
+  for i in range(41):
+   check(src/f'shot{i:02}.mp4',24*(t[i+1]-t[i]))
+   shutil.copy(src/f'{i}.webp',out)
+  master=src/'Here-We-Are-4K.mp4'
+  listing=src/'feature-list.txt'
+  listing.write_text(chr(10).join(f"file 'shot{i:02}.mp4'" for i in range(41)))
+  run('-hwaccel','qsv','-hwaccel_output_format','qsv','-f','concat','-safe',0,'-i',listing,'-i',src/'feature.wav',
+      '-map','0:v','-map','1:a','-c:v','h264_qsv','-preset','veryfast','-profile:v','high','-b:v','10800k','-maxrate','14580k',
+      '-bufsize','21600k','-g',48,'-bf',0,'-flags','+cgop','-c:a','aac','-ar',48000,'-b:a','160k','-movflags','faststart',master)
+  check(master,7440)
+  deliver(master,False)

@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Here We Are · COSMOS</title>
-<link rel="stylesheet" href="screen.css?v=4"><script defer src="hls.light.min.js"></script><script defer src="screen.js?v=4"></script></head>
+<link rel="stylesheet" href="screen.css?v=6"><script defer src="hls.light.min.js"></script><script defer src="screen.js?v=6"></script></head>
 <body><header><a href="../" class="brand">◯　C O S M O S</a><a href="../#explore">Explore the universe ↗</a></header>
 <main><div class="head"><div><small>A COSMOS ORIGINAL　 /　 05:10</small><h1>Here We Are</h1></div>
 <nav aria-label="Viewing mode"><button id="movie">Film</button><button id="preview">36s trailer</button><button id="scroll">Scroll</button><button id="read">Read</button></nav></div>
 <div class="layout"><section>
-<div id="stage"><video playsinline preload="none" controls poster="40.webp" aria-label="Here We Are"><track id="cc" kind="captions" srclang="en" label="English" src="en.vtt"></video>
-<img id="still" src="40.webp" alt="" hidden>
+<div id="stage"><video playsinline preload="none" controls poster="40.webp" aria-label="Here We Are"><track id="cc" kind="captions" srclang="en" label="English" src="en.vtt?v=6"></video>
+<button id="retry" hidden>Retry in Auto</button><button id="watch" hidden>Watch full film</button><span id="load" hidden role="status">Buffering...</span><img id="still" src="40.webp" alt="" hidden>
 <a id="end" href="../#explore" hidden>Explore the universe →</a></div>
-<div class="bar"><button id="back" aria-label="Previous shot">←</button><input type="range" min="0" max="309.96" step=".04" value="0" aria-label="Time in film"><button id="forward" aria-label="Next shot">→</button><output>00:00</output></div>
-<div id="quality" role="group" aria-label="Video quality"><span>Playback quality</span><button id="hd" aria-pressed="true">HD</button><button id="uhd" aria-pressed="false">4K UHD</button></div>
+<div class="bar" hidden><button id="back" aria-label="Previous shot">←</button><input type="range" min="0" max="309.96" step=".04" value="0" aria-label="Time in film"><button id="forward" aria-label="Next shot">→</button><output>00:00</output></div>
+<div id="quality" role="group" aria-label="Video quality"><button id="auto">Auto</button><button id="hd" aria-pressed="true">HD</button><button id="full">1080p</button><button id="uhd" aria-pressed="false">4K</button><button id="wide">Cinema</button></div>
 <p id="help" role="status"></p>
 <div id="note"><small id="age"></small><h2></h2><p id="story"></p><a id="source" target="_blank" rel="noopener">Explore the science ↗</a></div>
-</section><aside><small>CHAPTERS　 /　 12</small><div id="list"></div></aside></div>
+</section><aside><details open><summary>Chapters</summary><div id="list"></div></details></aside></div>
 <footer>Illustrated reconstructions · Time, motion and scale are compressed. Planet placements, the cosmic web and microscopic scenes are symbolic. Narration is synthetic. Sound in space is artistic.<br>
 Planet maps adapted for lighting and projection from <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Enhanced temperature colours use <a href="https://lambda.gsfc.nasa.gov/product/wmap/dr5/ilc_map_get.html">NASA WMAP</a> data.<br>
 Nebula imagery adapted from the <a href="https://github.com/Bharath-vinayagam/cosmos-explorer/blob/main/README.md">COSMOS astronomy collection and credits</a>. The marine organisms are artistic reconstructions.<br>

@@ -4,10 +4,13 @@
 
 The 41 camera shots are rendered to 3840 × 2160 RGB buffers at 24 fps. The renderer uses projections, procedural layers, raster textures, simulated lighting and projected 3D particles. Source maps have individual resolutions. The biological sequences are animated illustrations of microbes, photosynthetic colonies and jellyfish. Galaxy positions, accretion, the microwave background colour range and gas motion are illustrative.
 
-1. Run in this directory on Windows with the original audio in `../../cinema` and the scientific Python packages described below. The delivery scripts use Intel Quick Sync for H.264. Compile `zig cc -O3 -ffast-math -march=native -shared deep.c -o ../../cinema/deep.dll` with Zig 0.13.
+1. Run in this directory on Windows with the original audio in `../../cinema` and the scientific Python packages described below. The delivery scripts use Intel Quick Sync for H.264. Compile `zig cc -O3 -ffast-math -march=native -shared deep.c -o ../../cinema/motion.dll` with Zig 0.13.
 2. Run `python native.py test` and then `python native.py 0 41`. Each new shot uses the preceding shot's saved final frame. Resume at the first missing shot with the same ending index of 41.
-3. Run `python deliver.py`. It checks each shot before concatenation, renders a trailer from the native shots and packages HD and UHD delivery files. Keep the uncompressed audio and local high bitrate master outside Git. The website serves the 4K movie as fragmented MP4 over HLS, with native HLS or the bundled hls.js light player. The 4K trailer uses a single MP4. HD and Scroll use 720p derivatives.
-4. Publish `dist` including the complete `film/uhd` directory. Check that the playlist and its initialization and media segments load. Verify both video qualities, the last frame, chapter jumps and caption playback after deployment.
+3. Run `python soundtrack.py` with the existing 24 kHz stereo `mix.wav`. The new trailer score is synthesized independently of the narration. Each line in `trailer.txt` gives a shot number, trim start and duration in seconds.
+4. Run `python deliver.py teaser feature`. This verifies the shot counts, trims clean trailer frames, builds the 3840 × 2160 masters and packages aligned HD, Full HD and UHD streams at 24 fps. The working directory is `../../cinema/cut`. Keep raw audio and intermediate files outside Git.
+5. Publish the complete `dist` tree. Check both `film/teaser/auto.m3u8` and `film/uhd/auto.m3u8`, the manual quality settings, captions, closing action, chapter jumps, cinema mode and the direct MP4 fallback.
+
+The impact, lensing, expansion and cell motion are visual models. The apparent sizes, timing, density contrasts and lighting are exaggerated for teaching. The observer and probe are illustrated silhouettes and the coastline is an imagined reconstruction.
 
 The notes below document the earlier 720p release. Its renderer and upscaling scripts are retained for reference. Running the old master script would overwrite current web assets.
 

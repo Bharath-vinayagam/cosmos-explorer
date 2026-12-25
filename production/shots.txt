@@ -21,8 +21,8 @@
 154|Photosynthesis|Billions of years|A changing atmosphere|Some microbes used sunlight to make food, releasing oxygen that eventually built up in the air.
 161|Complex life|Hundreds of millions of years|From sea to land|Life with many cells flourished in the oceans. Plants and animals spread across the land.
 168|A turning point|66 million years ago|The impact|An asteroid ended the age of the nonavian dinosaurs. Surviving mammals branched into many new forms.
-175|Humanity|The present|Looking up|One branch led to us. We mapped the seasons in the stars, then built telescopes to see farther.
-183|Beyond Earth|Space exploration|A planet of lights|We sent people to the Moon, robots to Mars, and observatories beyond our atmosphere.
+175|Humanity|The present|A planet of lights|One branch led to us. We mapped the seasons in the stars, then built telescopes to see farther.
+183|Beyond Earth|Space exploration|Beyond Earth|We sent people to the Moon, robots to Mars, and observatories beyond our atmosphere.
 190|Our neighbourhood|13.8 billion years|The Local Group|From far away, our whole solar system disappears into a single arm of the Milky Way.
 197|Our horizon|Today · observable diameter|≈ 93 billion light-years|Space stretched while light travelled. Today the part we can see spans about ninety three billion light years.
 205|The future Sun|Stellar models|A brighter star|Our Sun is slowly brightening. Long before it dies, Earth's oceans could disappear.

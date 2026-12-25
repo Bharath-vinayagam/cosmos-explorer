@@ -21,28 +21,33 @@ def micro(size,seed,green=False):
  g=np.random.default_rng(seed);w=size;h=int(size*.65)
  nr=noise(w,h,seed,7,8,.73)
  Y,X=np.ogrid[-1:1:complex(h),-1:1:complex(w)]
- X=X*1.04;Y=Y+.13*np.cos(X*3.3)
- dx=X-np.clip(X,-.5,.5)
- d=np.hypot(dx,Y*.69)*2+.019*nr
- z=np.sqrt(np.maximum(0,1-d*d));rim=np.exp(-np.abs(1-d)*30)
+ X=X*1.04;Y=Y+g.uniform(-.16,.16)*np.cos(X*g.uniform(2,5))
+ dx=X-np.clip(X,-.46,.46)
+ d=np.hypot(dx,Y*g.uniform(.69,.94))*2+.019*nr
+ z=np.sqrt(np.maximum(0,1-d*d));rim=np.exp(-np.abs(1-d)*46)+.38*np.exp(-np.abs(.93-d)*53)
  n=np.maximum(0,.52*z-.9*(dx+.38*Y)+nr*.048)
  grain=g.random((h,w));speck=np.clip((nr-1.6)*.74,0,1)
  L=.15+.31*n+.09*grain+.3*speck+.17*np.sin(nr*2+z*9)**8
  rgb=np.zeros((h,w,4),'uint8')
  for k,v in enumerate((96,200,123) if green else (218,155,73)):
   rgb[:,:,k]=(np.minimum(255,L*v+rim*(122+122*n)+95*np.maximum(0,n-.68)**3)).clip(0,255)
- rgb[:,:,3]=np.where(d>1.08,0,np.clip(65+119*z+rim*165,0,250))
+ rgb[:,:,3]=np.where(d>1.08,0,np.clip(13+134*z+rim*165,0,250))
  im=Image.fromarray(rgb);p=ImageDraw.Draw(im)
- for j in range(700):
+ for j in range(97):
   x=int(g.uniform(.08,.92)*w);y=int(g.uniform(.17,.83)*h)
   if d[y,x]>.87:continue
-  r=g.power(.35)*w*.013
+  r=g.power(.35)*w*.018
   p.ellipse((x-r,y-r,x+r,y+r),fill=(20,56,45,162),outline=(190,235,158,191),width=max(1,int(w/760)))
   p.ellipse((x-.74*r,y-.74*r,x-.1*r,y-.16*r),fill=(242,248,186,169))
- return im
+ # Tangled internal material and a narrow scattering membrane
+ for k in range(18):
+  a=g.uniform(0,6);b=g.uniform(0,6)
+  pts=[(w*(.5+.24*np.cos(t+a)+.023*np.sin(13*t+b)),h*(.5+.12*np.sin(t*3+b)+.045*np.sin(t*7+a))) for t in np.linspace(0,5,128)]
+  p.line(pts,(185,228,149,86),max(1,w//640))
+ return im.filter(ImageFilter.GaussianBlur(float(max(.35,w/1450))))
 def bubbles(s):
  g=s.g;im=Image.new('RGBA',(1960,2590));p=ImageDraw.Draw(im)
- for j in range(150):
+ for j in range(64):
   a=g.integers(150,1800);b=g.integers(90,2400);r=int(g.power(.24)*83)+2
   p.ellipse((a-r,b-r,a+r,b+r),outline=(171,226,232,135),width=max(1,r//21))
   for j in range(2):
@@ -75,11 +80,11 @@ def jelly(s,cx,cy,w,seed,blur=0):
  for j in range(8):
   phase=j*1.113
   for k in range(45):
-   line=[((.56+j*.05+.07*np.sin(5*t+phase)+.021*np.sin(45*t+phase+k*.09)+.015*np.cos(185*t+k*.09))*w,t*w) for t in np.linspace(.063,1.15+.19*np.sin(j),306)]
+   line=[((.56+j*.05+.07*np.sin(5*t+phase)+.021*np.sin((18+j)*t+phase+k*.09)+.015*np.cos((56+j*3)*t+k*.09))*w,t*w) for t in np.linspace(.063,1.15+.19*np.sin(j),306)]
    dr.line(line,(247,175+k,135+k,int(g.uniform(40,144))),max(1,w//280))
  if blur:tail=tail.filter(ImageFilter.GaussianBlur(blur));im=im.filter(ImageFilter.GaussianBlur(blur))
- s.add(tail,cx-w*.25,cy+h*.5,-124,-235,1)
- s.add(im,cx,cy,-124,-235,3)
+ s.add(tail,cx-w*.25,cy+h*.5,-84-seed*2,-175-seed*3,1)
+ s.add(im,cx,cy,-84-seed*2,-175-seed*3,3)
 def scene(s):
  i=s.i;g=s.g
  if i==18:
@@ -94,14 +99,14 @@ def scene(s):
  if i==19:
   for j in range(29):
    w=g.integers(145,660);img=micro(w,j+5).rotate(float(g.uniform(-80,80)),3,expand=True)
-   s.add(img,g.integers(0,3850),g.integers(-150,2240),74,-123,2,.33)
+   s.add(img.filter(ImageFilter.GaussianBlur(4)),g.integers(0,3850),g.integers(-150,2240),g.uniform(-159,159),g.uniform(-181,55),2,.24)
   for j,(x,y,a,w) in enumerate([(425,990,28,815),(2000,512,22,1475),(1385,380,-32,953)]):
    cell=micro(w,72+j).rotate(a,3,expand=True)
    fil=Image.new('RGBA',(1410,860));dr=ImageDraw.Draw(fil)
    for k in range(3):
     dr.line([(t*1410,410+(1-t)*(146*np.sin((11+2*k)*t+2*k)+109*k)) for t in np.linspace(0,1,235)],(176,208,144,113),4)
-   s.add(fil,x-1410+cell.width*.38,y+cell.height*.52-410,175,-162,2)
-   s.add(cell,x,y,175,-162,2)
+   s.add(fil,x-1410+cell.width*.38,y+cell.height*.52-410,129+j*41,-95-j*52,2)
+   s.add(cell,x,y,129+j*41,-95-j*52,2)
  elif i==20:
   for j in range(10):
    w=100 if j<5 else 245
@@ -109,11 +114,44 @@ def scene(s):
    for k in range(int(5000/(.78*w))):
     img=micro(w+27,104+k+j,True)
     strand.alpha_composite(img,(int(k*w*.78),int(w*2+.9*w*np.sin(.27*k+j))))
-   strand=strand.rotate(-14+j*4,3,expand=True)
-   s.add(strand,-595,220+j*128-strand.height*.35,192,-71,4,.42 if j<5 else .98)
+   strand=strand.rotate(float(g.uniform(-32,32)),3,expand=True)
+   s.add(strand,-595,220+j*128-strand.height*.35,g.uniform(-140,210),g.uniform(-151,50),4,.42 if j<5 else .98)
   bubbles(s)
  else:
   for j in range(9):
    jelly(s,g.integers(0,3790),g.integers(0,1530),g.integers(140,383),j,3)
   jelly(s,790,555,654,21,1)
   jelly(s,2120,375,1284,61)
+
+  coast(s)
+
+def coast(s):
+ # Low sun seen over a tidal shelf, with irregular ripples and fern silhouettes.
+ w,h=4100,2220
+ n=noise(w,h,514,8,9)
+ sky=np.empty((h,w,3),'uint8')
+ for j in range(0,h,60):
+  y,x=np.ogrid[j:j+60,:w];y=y-1040;x=x-2580
+  v=n[j:j+60]
+  wave=np.sin(y*.35+v*5+x*.006)+np.sin(y*.18+v*12)
+  reflex=np.exp(-abs(x+wave*(50+y*.15))/(110+np.maximum(y,0)*.51))
+  for c,(a,b,f) in enumerate(zip((19,49,68),(251,160,83),(251,185,106))):
+   air=a+(b-a)*np.exp(y*.0025)+v*9+f*np.exp(-np.hypot(x,y+133)*.004)
+   sea=a*.48+(b*.4+wave*13)*np.exp(-y*.002)+reflex*(1+.51*wave)*f*.71
+   sky[j:j+60,:,c]=np.clip(np.where(y<0,air,sea),0,255)
+ img=Image.fromarray(sky);p=ImageDraw.Draw(img)
+ p.ellipse((2498,825,2662,989),(255,249,189))
+ g=s.g
+ for k in range(3):
+  pts=[(x,1070+34*k-200*abs(x/w-.64)**1.5-42*n[240*k,x]) for x in range(w)]
+  p.polygon(pts+[(w,1140+k*32),(0,1140+k*32)],[(87,79,77),(52,60,63),(32,47,54)][k])
+ p.polygon([(x,1810-420*np.cos(x*.001)-75*n[1550,x]) for x in range(w)]+[(w,h),(0,h)],(6,20,22))
+ for k in range(180):
+  x=g.uniform(0,w);y=1980-420*np.cos(x*.001)
+  L=g.uniform(160,860);bend=g.uniform(-420,420)
+  for f in np.linspace(.04,1,54):
+   X=x+bend*f*f;Y=y-f*L;size=L*.14*np.sin(f*pi)
+   p.line((X,Y,X-2*bend*f*.025,Y+.025*L),(9,26,23),6)
+   for side in (-1,1):
+    p.polygon([(X,Y),(X+side*size,Y-size*.6),(X+side*size*.4,Y-size*.43),(X,Y-6)],(9,26+int(f*12),24))
+ s.add(img,-16,0,-146,-44,0,lambda u:ease((u-.53)*4))

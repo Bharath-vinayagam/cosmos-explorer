@@ -7,12 +7,12 @@ from scipy.ndimage import gaussian_filter
 sys.path.insert(0,'../../journey-qa/encoder')
 import imageio_ffmpeg
 ff=imageio_ffmpeg.get_ffmpeg_exe()
-root=Path('../../cinema'); dest=root/'native';dest.mkdir(exist_ok=True)
+root=Path('../../cinema'); dest=root/'cut';dest.mkdir(exist_ok=True)
 D=Path('../dist')
 shots=[s.split('|') for s in Path('shots.txt').read_text('utf8').splitlines()]
 T=[int(s[0]) for s in shots]+[310]
 W,H=3840,2160
-lib=C.CDLL(str((root/'deep.dll').resolve()))
+lib=C.CDLL(str((root/'motion.dll').resolve()))
 def addr(a):return C.c_void_p(a.ctypes.data)
 F=C.c_float
 def ease(u):return np.clip(u,0,1)**2*(3-2*np.clip(u,0,1))
@@ -57,7 +57,10 @@ def space(i):
  rng=np.random.default_rng(i)
  w,h=4272,2400
  bg=Image.new('RGB',(w,h),(1,3,9))
- if i in [0,1,38]:return bg
+ if i in [0,1]:
+  glow(bg,2110,1190,1960,(13,32,54) if not i else (68,38,27),2)
+  return bg
+ if i==38:return bg
  hot=[(29,4,7),(90,21,9),(183,57,12),(251,131,42),(255,202,112),(255,244,221)]
  cold=[(1,2,7),(2,4,11),(6,12,24),(19,33,51),(82,96,119),(243,192,140)]
  if i in (2,3,4,5,7,8,9,10,13,14,15,30):
@@ -73,7 +76,13 @@ def space(i):
    s=min(neb.width/w,neb.height/h)
    neb=neb.crop((0,0,int(s*w),int(s*h))).resize((w,h),1)
    bg=Image.blend(bg,neb,.44 if i!=13 else .74)
-  if i==2:glow(bg,2640,970,2400,(178,150,115),2)
+  if i<=5:
+   # Density differences are amplified. No preferred centre of expansion.
+   palettes=[[(54,45,98),(115,100,170),(207,180,202),(250,221,176),(254,248,226)],
+             [(18,19,63),(44,67,115),(127,116,162),(245,181,145),(252,240,192)],
+             [(9,12,26),(26,39,71),(87,91,129),(182,136,125),(241,215,171)],
+             [(100,50,25),(178,102,52),(211,147,83),(238,194,118),(255,241,181)]]
+   bg=tint(.58*v+.23*np.sin(v*2),palettes[i-2]).filter(ImageFilter.GaussianBlur(17))
   if i==8:bg=bg.point(lambda v:v*.29)
  elif i==6:
   data=np.fromfile(D/'wmap9.bin',dtype='uint8').reshape(512,1024)
@@ -96,23 +105,29 @@ class Scene:
   self.i=i;self.layers=[];self.planets=[];self.clouds=[]
   g=np.random.default_rng(i+55);self.g=g
   self.bg=space(i)
-  if i>=2 and i!=6 and i<38:
-   n=9200 if i>7 else 34000
+  if i!=6 and i<38:
+   n=9200 if i>7 else 14600 if i<2 else 34000
    pos=g.uniform([-3350,-1800,-1900],[3350,1800,2300],(n,3))
-   self.field(pos,g.random(n)**6*1.9,[188,216,255] if i>7 else [255,235,148],0)
+   self.field(pos,g.random(n)**6*1.9,[188,216,255] if i>7 else [255,235,148],5 if i<6 else 0)
   if i in (8,9,10,13,30):
    n=79000
    vec=g.normal(size=(n,3));v=vec/np.linalg.norm(vec,axis=1)[:,None];d=g.random(n)
    v*=((d**1.9)*1350+80+170*np.sin(v[:,0]*5)**4)[:,None]
    self.field(v,d**3*1.8,(255,205,128) if i<8 else (179,216,255),3 if i==8 else 2)
-   if i!=8:
+   if i not in (8,9):
     glow(self.bg,2136,1190,1380,(218,285,393),4)
     glow(self.bg,2136,1190,395,(545,476,371))
+  if i==1:
+   for j in range(48):
+    x,y=g.integers([100,100],[4120,2250]);glow(self.bg,x,y,g.integers(40,340),(77,56,49),4)
   if i==4:
    for j in range(40):
     x,y=g.integers([130,105],[4110,2240]);r=g.integers(18,92)
     for k in range(4):
      glow(self.bg,x+g.normal()*r*.27,y+g.normal()*r*.27,r,(330,163,64) if k%2 else (137,206,255),3)
+  if i==9:
+   from worlds import ball
+   ball(self,'sun',1920,1030,255,dr=206,rot=.086)
   if i>=11:
    import worlds
    worlds.scene(self)
@@ -125,15 +140,26 @@ class Scene:
   self.layers.append((np.ascontiguousarray(img.convert('RGBA')),x,y,dx,dy,kind,opacity))
  def draw(self,a,u,t):
   i=self.i
-  lib.plate(addr(a),addr(self.bg),self.bg.shape[1],int(102+216*u),int(75+86*u))
+  if 2<=i<=5:lib.expand(addr(a),addr(self.bg),self.bg.shape[1],F(u),i)
+  else:lib.plate(addr(a),addr(self.bg),self.bg.shape[1],int(102+216*u),int(75+86*u))
   for p,m in self.clouds:lib.points(addr(a),addr(p),len(p),F(u),m)
-  for img,x,y,dx,dy,kind,op in self.layers:
+  for img,x,y,dx,dy,kind,op in ([] if i in (23,24) else self.layers):
    alpha=op(u) if callable(op) else op
-   lib.layer(addr(a),addr(img),img.shape[1],img.shape[0],round(x+dx*u),round(y+dy*u),F(u),kind,F(alpha))
+   lib.layer(addr(a),addr(img),img.shape[1],img.shape[0],round(x+dx*u),round(y+dy*u),F(u+(x%179)/115 if kind in (1,2,3,4) else u),kind,F(alpha))
   for img,x,y,b,dx,dy,dr,rot,phase,kind in self.planets:
+   if i==17 and kind==0:
+    if .39<=u<.59:continue
+    if u<.39:x,y,dx,dy=3650,290,-3180,1225
+    else:
+     x,y,dx,dy=2560,874,624,-259
+     b,dr=148*ease((u-.59)/.39),0
+     if b<2:continue
    lib.globe(addr(a),addr(img),img.shape[1],img.shape[0],F(x+dx*u),F(y+dy*u),F(b+dr*u),F(.38+rot*u),F(phase),kind)
-  if i<=1 or 2<=i<38:
-   alpha=ease((t-2.4)/1.2) if not i else 1
+  if i in (16,17,22,23,24):
+   import worlds
+   worlds.after(self,a,u)
+  if i==0:
+   alpha=ease((t-.5)/1.2) if not i else 1
    lib.layer(addr(a),addr(self.cap),W,640,0,755 if not i else 1520,F(0),0,F(alpha))
 def run(i,sample=False):
  start=time.time();path=dest/f'shot{i:02}.mp4';s=Scene(i);a=np.empty((H,W,3),'uint8')
@@ -144,12 +170,12 @@ def run(i,sample=False):
   black=np.zeros_like(a)
  for j in ([count//2] if sample else range(count)):
   u=j/(count-1);t=T[i]+j/24
-  s.draw(a,u,t)
+  s.draw(a,.63*u+.37*ease(u),t)
   if not sample:
    if j<21 and i:lib.mix(addr(a),addr(prev),int(ease(j/21)*256))
-   if t<3 or 289<t<294:lib.mix(addr(a),addr(black),int(256*ease(t/3 if t<3 else 290-t if t<291 else t-293)))
+   if t<1 or 289<t<294:lib.mix(addr(a),addr(black),int(256*ease(t if t<1 else 290-t if t<291 else t-293)))
    p.stdin.write(a)
-  if j==count//2:Image.fromarray(a).resize((960,540),1).save(dest/f'{i}.webp',quality=90)
+  if j==(count*3//4 if i==38 and not sample else count//2):Image.fromarray(a).resize((960,540),1).save(dest/f'{i}.webp',quality=90)
  if not sample:
   p.stdin.close();assert p.wait()==0;np.save(dest/f'end{i:02}',a)
  print(i,round(time.time()-start,1),flush=True)

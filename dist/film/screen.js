@@ -2,20 +2,39 @@
 const $=s=>document.querySelector(s), video=$('video'),stage=$('#stage'),range=$('input');
 const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
 async function init(){
- const shots=await fetch('story.json').then(r=>r.json());
+ const shots=await fetch('story.json?v=6').then(r=>r.json());
  const chapters=shots.filter((s,i)=>s.chapter!==shots[i-1]?.chapter);
- let mode='',idx=-1,pos=0,frame=0,anchor=0,high=false,stream=null;
+ let mode='',idx=-1,pos=0,frame=0,anchor=0,high="auto",direct=false,stream=null;
  function fallback(){
-  if(!high)return;
-  high=false;change(mode,true);
-  $('#help').textContent='4K playback was unavailable. Continuing in HD.';
+  if(direct){change('read');return}direct=true;
+  high="hd";change(mode,true);
+  $('#help').textContent='Streaming was unavailable. Continuing in HD.';
  }
- function quality(value){
-  if(value===high)return;
-  high=value;change(mode,true);
- }
- $('#hd').onclick=()=>quality(false);
- $('#uhd').onclick=()=>quality(true);
+ const levels=['auto','hd','full','uhd'];
+ levels.forEach(id=>$('#'+id).onclick=()=>{
+  if(high===id&&!direct)return;
+  high=id;direct=false;
+  if(video.readyState)pos=video.currentTime;
+  change(mode,!video.paused);
+ });
+ function mark(){levels.forEach(id=>$('#'+id).setAttribute('aria-pressed',String(high===id)))}
+ $('#wide').onclick=()=>{
+  const wide=document.body.classList.toggle('wide');
+  $('#wide').textContent=wide?'Exit':'Cinema';
+  if(wide)stage.scrollIntoView({block:'center'});
+ };
+ $('#watch').onclick=()=>change('movie',true);
+ $('details').open=innerWidth>940;
+ let waitTimer;
+ function clearWait(){clearTimeout(waitTimer);$('#load').hidden=true;$('#retry').hidden=true}
+ $('#retry').onclick=()=>{direct=false;high='auto';change(mode,true)};
+ video.onwaiting=()=>{
+  clearWait();
+  if(video.paused||mode==='scroll')return;
+  $('#load').hidden=false;
+  waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},8500);
+ };
+ for(const event of ['playing','pause','canplay','error'])video.addEventListener(event,clearWait);
  const modes=['movie','preview','scroll','read'];
  const buttons=chapters.map(s=>{
   const b=document.createElement('button'),pic=new Image(),title=document.createElement('span'),time=document.createElement('time');
@@ -27,7 +46,7 @@ async function init(){
   pos=t;range.value=t;$('output').textContent=fmt(t);range.setAttribute('aria-valuetext',fmt(t));
   $('#end').hidden=!(mode==='movie'&&t>=307);
   const i=mode==='preview'?0:shots.findLastIndex(s=>s.t<=t);
-  if(idx===i)return;
+  if(idx===i||i<0)return;
   idx=i;const s=shots[i];
   buttons.forEach((b,k)=>b.setAttribute('aria-current',String(mode!=='preview'&&chapters[k].chapter===s.chapter)));
   $('#age').textContent=mode==='preview'?'TRAILER · MUSIC ONLY':s.age+'　/　'+s.status;
@@ -36,31 +55,35 @@ async function init(){
   $('#source').hidden=mode==='preview';$('#source').href=s.source;
   if(mode==='read'){$('#still').src=i+'.webp';$('#still').alt=s.title}
  }
- function seek(t){
+ function seek(t){$('#watch').hidden=true;
   t=Math.max(0,Math.min(+range.max,t));update(t);
   if(mode!=='read'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{video.currentTime=pos})}
  }
  function change(next,play=false){
   const reset=(mode==='preview')!==(next==='preview');mode=next;idx=-1;
   if(stream){stream.destroy();stream=null}
-  video.pause();cancelAnimationFrame(frame);
+  clearWait();video.pause();cancelAnimationFrame(frame);
   modes.forEach(m=>$('#'+m).setAttribute('aria-pressed',String(next===m)));
   const read=next==='read',trailer=next==='preview',scrub=next==='scroll';
   $('#quality').hidden=read||scrub;
-  $('#hd').setAttribute('aria-pressed',String(!high));
-  $('#uhd').setAttribute('aria-pressed',String(high));
+  mark();$('.bar').hidden=!read&&!scrub;$('#watch').hidden=true;$('#load').hidden=true;
   if(reset||pos>=309.95||trailer&&pos>=35.96)pos=0;
   video.hidden=read;$('#still').hidden=!read;range.max=trailer?36:309.96;
   video.controls=!scrub;video.muted=scrub;
+  if((read||scrub)&&document.body.classList.contains('wide'))$('#wide').click();
   stage.style.touchAction=scrub?'none':'auto';
   $('#help').textContent={movie:'Play with sound · Use the video controls for captions, speed and fullscreen.',preview:'Choose Film to skip the trailer.',scroll:'Scroll or swipe over the film to travel through time. Use the arrows for individual scenes.',read:'Still frames and transcript · Use the arrows to move through the story.'}[mode];
   if(read){video.removeAttribute('src');video.load()}
   else{
-   const path=trailer?(high?'intro-4k.mp4':'intro.mp4?v=4'):high&&!scrub?'uhd/film.m3u8':'cosmos.mp4?v=4';
-   if(path.endsWith('m3u8')&&!video.canPlayType('application/vnd.apple.mpegurl')){
+   const base=trailer?'teaser':'uhd';
+   const path=direct||scrub?(trailer?'intro.mp4?v=6':'cosmos.mp4?v=6'):
+    base+'/'+high+'.m3u8';
+   if(path.endsWith('m3u8')&&(window.Hls?.isSupported()||!video.canPlayType('application/vnd.apple.mpegurl'))){
     if(!window.Hls?.isSupported())return fallback();
-    const session=new Hls({startPosition:pos,maxBufferLength:18,maxMaxBufferLength:32,backBufferLength:10});
+    const session=new Hls({capLevelToPlayerSize:high==="auto",startLevel:0,startPosition:pos,maxBufferLength:18,maxMaxBufferLength:32,backBufferLength:10});
     stream=session;
+    session.on(Hls.Events.MANIFEST_PARSED,()=>{if(high==='auto'&&innerWidth<700)session.autoLevelCapping=1});
+
     session.on(Hls.Events.ERROR,(_,event)=>{if(event.fatal&&stream===session)fallback()});
     session.attachMedia(video);session.loadSource(path);
    }else if(video.getAttribute('src')!==path)video.src=path;
@@ -73,14 +96,14 @@ async function init(){
  range.oninput=()=>seek(+range.value);
  $('#back').onclick=()=>seek(mode==='preview'?pos-5:shots[Math.max(0,idx-1)].t);
  $('#forward').onclick=()=>seek(mode==='preview'?pos+5:shots[Math.min(shots.length-1,idx+1)].t);
- video.ontimeupdate=()=>{if(['movie','preview'].includes(mode)&&!video.seeking&&!video.paused)update(video.currentTime)};
+ video.onplay=()=>$('#watch').hidden=true;video.ontimeupdate=()=>{if(['movie','preview'].includes(mode)&&!video.seeking&&!video.paused)update(video.currentTime)};
  video.onseeked=()=>{if(mode==='movie'||mode==='preview')update(video.currentTime)};
- video.onended=()=>{if(mode==='preview')change('movie');else update(310)};
- video.onerror=()=>{if(high&&mode!=='scroll')return fallback();if(mode!=='read'&&video.hasAttribute('src')){change('read');$('#help').textContent='Video unavailable. Continue with the illustrated transcript.'}};
+ video.onended=()=>{if(mode==='preview')$('#watch').hidden=false;else update(310)};
+ video.onerror=()=>{if(!direct&&mode!=='scroll')return fallback();if(mode!=='read'&&video.hasAttribute('src')){change('read');$('#help').textContent='Video unavailable. Continue with the illustrated transcript.'}};
  stage.addEventListener('wheel',e=>{if(mode!=='scroll'||e.ctrlKey)return;e.preventDefault();seek(pos+e.deltaY*(e.deltaMode?1:.035))},{passive:false});
  stage.onpointerdown=e=>{if(mode==='scroll'){anchor=e.clientY;stage.setPointerCapture(e.pointerId)}};
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)&&mode==='scroll'){seek(pos+(anchor-e.clientY)*.09);anchor=e.clientY}};
- document.onkeydown=e=>{if(e.target.matches('input,video,button,a'))return;if(e.key==='ArrowRight')$('#forward').click();if(e.key==='ArrowLeft')$('#back').click()};
+ document.onkeydown=e=>{if(e.key==='Escape'&&document.body.classList.contains('wide'))$('#wide').click();if(e.target.matches('input,video,button,a'))return;if(e.key==='ArrowRight')$('#forward').click();if(e.key==='ArrowLeft')$('#back').click()};
  change(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData?'read':'movie');
 }
 init().catch(()=>$('#help').textContent='Story unavailable. Please reload the page.');

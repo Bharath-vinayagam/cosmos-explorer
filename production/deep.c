@@ -38,6 +38,12 @@ API void points(B*dst,float*p,int n,float t,int mode){
    float X=x*c-z*s;z=x*s+z*c;x=X;y=.93f*y-.36f*z;}
   if(mode==2){f=.14f+1.35f*t;}
   if(mode==3){f=1.2f-t*.94f;}
+  if(mode==5){f=.68f+.68f*t;}
+  if(mode==6){f=.98f+2.6f*t*t;}
+  if(mode==7){f=1.25f-1.21f*t*t;}
+  if(mode==8){f=.04f+1.4f*t;}
+  if(mode==9){float a=.54f*t/(1+fabsf(z)*.003f),c=cosf(a),s=sinf(a);
+   float X=x*c-z*s;z=x*s+z*c;x=X;y+=t*z*.13f;}
   if(mode==4){y-=t*(400+p[3]*70);x+=40*sinf(4*t+z);}
   float d=3600/(4200+z*cs-x*sn-670*t);
   if(d<=0||d>4)continue;
@@ -67,11 +73,31 @@ API void globe(B*dst,B*map,int w,int h,float cx,float cy,float R,float u,float p
    int j=(int)U%w;float f=U-(int)U;
    B*pix=map+(row*w+j)*3,*next=j==w-1?map+row*w*3:pix+3,*q=dst+(y*W+x)*3;
    float light=-a*.79f-v*.44f+phase*z;
+   if(kind==4){float dx=1900-cx,dy=950-cy;light=(dx*a+dy*v)/sqrtf(dx*dx+dy*dy)+phase*z;}
    float l=kind==2?(.6f+z*.6f):.018f+sqrtf(sat(light))*.98f;
    float r=1-z,air=kind==1?r*r*r*(.11f+sat(light)):0;
    for(int c=0;c<3;c++){
     float rgb=pix[c]+(next[c]-pix[c])*f;
     q[c]=imin(255,rgb*l+air*(c==0?82:c==1?176:255));
+   }
+  }
+ }
+}
+
+API void expand(B*dst,B*src,int w,float t,int i){
+ float f=1.075f-.29f*t;
+ for(int j=0;j<H;j++){
+  float y=1200+(j-1080)*f;
+  int iy=(int)y,dy=(y-iy)*256;
+  float x=2136-1920*f+14*sinf(y*.009f+t*5)+5*sinf(y*.028f-t*3);
+  for(int k=0;k<W;k++,x+=f){
+   int ix=(int)x,dx=(x-ix)*256;
+   B*p=src+(iy*w+ix)*3;
+   for(int c=0;c<3;c++){
+    int a=p[c]*256+(p[c+3]-p[c])*dx;
+    int b=p[w*3+c]*256+(p[w*3+c+3]-p[w*3+c])*dx;
+    int v=(a*256+(b-a)*dy)>>16;
+    *dst++=i<6?(v*(256-(int)(t*(c==0?54:18))))>>8:v;
    }
   }
  }
