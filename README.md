@@ -106,7 +106,9 @@ For a visual check, run the local server, open a planet and its moon, change the
 
 ## Deployment
 
-The [production site](https://cosmos-explorer-delta-three.vercel.app/) runs on Vercel. This release was published by uploading the `dist/` folder directly to the `cosmos-explorer` project. GitHub pushes do not trigger deployments until the repository is connected to Vercel. The [Vercel configuration](vercel.json) sets `dist/` as the output directory for a repository import.
+Vercel automatically deploys pushes to `main` from this GitHub repository to the [production site](https://cosmos-explorer-delta-three.vercel.app/). The [Vercel configuration](vercel.json) publishes the contents of `dist/` without a build step.
+
+Run `node --test tests/release.test.cjs` before pushing. After the push, check the Vercel status on the GitHub commit and confirm that the production deployment lists the same commit ID.
 
 For other static hosts, publish only the contents of `dist/`. Preserve subdirectories and file names. Serve JavaScript modules with a JavaScript MIME type and WebAssembly as `application/wasm`. Test the model viewer and refresh a fragment link after publishing.
 
