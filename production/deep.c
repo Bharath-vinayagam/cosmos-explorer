@@ -19,6 +19,8 @@ API void layer(B* dst,B* src,int w,int h,int x,int y,float t,int type,float op){
   if(type==1)left+=r*r*(70*sinf(6*r+7*t)+45*sinf(12*r-9*t));
   if(type==2)left+=9*sinf(7*r+5*t);
   if(type==3)line=j*(1+.042f*sinf(12*t)*sinf(r*3.14159f));
+  if(type==5)left+=(1-r)*16*sinf(t*19+r*9);
+  if(type==6)left+=11*sinf(6*r+6*t)+4*cosf(12*r-9*t);
   if(type==4)left+=20*sinf(6*r-3*t);
   line=imin(h-1,imax(0,line));
   B *bg=dst+3*((j+y)*W+left),*fg=src+line*w*4;
@@ -38,7 +40,11 @@ API void points(B*dst,float*p,int n,float t,int mode){
    float X=x*c-z*s;z=x*s+z*c;x=X;y=.93f*y-.36f*z;}
   if(mode==2){f=.14f+1.35f*t;}
   if(mode==3){f=1.2f-t*.94f;}
-  if(mode==5){f=.68f+.68f*t;}
+  if(mode==5){f=.89f+.31f*t;}
+  if(mode==10){
+   float r=sqrtf(x*x+z*z)+1, a=(t-.5f)*660/(r+320), c=cosf(a),s=sinf(a);
+   float X=x*c-z*s;z=x*s+z*c;x=X;y-=.195f*z+.114f*x;
+  }
   if(mode==6){f=.98f+2.6f*t*t;}
   if(mode==7){f=1.25f-1.21f*t*t;}
   if(mode==8){f=.04f+1.4f*t;}

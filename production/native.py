@@ -7,12 +7,12 @@ from scipy.ndimage import gaussian_filter
 sys.path.insert(0,'../../journey-qa/encoder')
 import imageio_ffmpeg
 ff=imageio_ffmpeg.get_ffmpeg_exe()
-root=Path('../../cinema'); dest=root/'cut';dest.mkdir(exist_ok=True)
+root=Path('../../cinema'); dest=Path(os.getenv('COSMOS_CUT',root/'cut'));dest.mkdir(exist_ok=True)
 D=Path('../dist')
 shots=[s.split('|') for s in Path('shots.txt').read_text('utf8').splitlines()]
 T=[int(s[0]) for s in shots]+[310]
 W,H=3840,2160
-lib=C.CDLL(str((root/'motion.dll').resolve()))
+lib=C.CDLL(str((root/'motion9.dll').resolve()))
 def addr(a):return C.c_void_p(a.ctypes.data)
 F=C.c_float
 def ease(u):return np.clip(u,0,1)**2*(3-2*np.clip(u,0,1))
@@ -126,6 +126,12 @@ class Scene:
   if i==1:
    for j in range(48):
     x,y=g.integers([100,100],[4120,2250]);glow(self.bg,x,y,g.integers(40,340),(77,56,49),4)
+  if 2<=i<=5:
+   # Stratified knots along the high density ridges. Particle depth supplies parallax.
+   z=g.uniform(-1400,1450,275000)
+   x,y=g.integers([0,0],[4272,2400],(len(z),2)).T
+   l=np.asarray(self.bg)[y,x,1]/255
+   self.field(np.stack([(x-2136)*(1+z/4500),(y-1200)*(1+z/4500),z],1),g.random(len(z))**3*l*l*3.5,(247,217,161),5)
   if i==4:
    for j in range(40):
     x,y=g.integers([130,105],[4110,2240]);r=g.integers(18,92)
@@ -172,13 +178,23 @@ def run(i,sample=False):
  count=(T[i+1]-T[i])*24
  if not sample:
   p=encode(path)
-  if i:prev=np.load(dest/f'end{i-1:02}.npy')
+  if i:
+   last=dest/f'end{i-1:02}.npy'
+   if last.exists():prev=np.load(last)
+   else:
+    raw=sp.check_output([ff,'-loglevel','error','-sseof','-0.06','-i',dest/f'shot{i-1:02}.mp4','-frames:v','1','-pix_fmt','rgb24','-f','rawvideo','-'])
+    prev=np.frombuffer(raw,'uint8').reshape(H,W,3)
   black=np.zeros_like(a)
  for j in ([count//2] if sample else range(count)):
   u=j/(count-1);t=T[i]+j/24
   s.draw(a,.63*u+.37*ease(u),t)
   if not sample:
    if j<21 and i:lib.mix(addr(a),addr(prev),int(ease(j/21)*256))
+   if 182*24<=T[i]*24+j<185*24:
+    k=(T[i]-182)*24+j
+    with Image.open(dest/'eva'/f'{k}.jpg') as frame:
+     shot=np.ascontiguousarray(frame.convert('RGB'))
+     lib.mix(addr(a),addr(shot),int(256*(1-ease(min(k,71-k)/12))))
    if t<1 or 289<t<294:lib.mix(addr(a),addr(black),int(256*ease(t if t<1 else 290-t if t<291 else t-293)))
    p.stdin.write(a)
   if j==(count*3//4 if i==38 and not sample else count//2):Image.fromarray(a).resize((960,540),1).save(dest/f'{i}.webp',quality=90)

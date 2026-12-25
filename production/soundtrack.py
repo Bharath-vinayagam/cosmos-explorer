@@ -5,7 +5,8 @@ from scipy.io import wavfile
 from scipy.signal import butter,sosfilt
 
 work=Path('../../cinema')
-dest=work/'cut'
+import os
+dest=Path(os.getenv('COSMOS_CUT',work/'cut'))
 fs=24000
 g=np.random.default_rng(204)
 
@@ -51,4 +52,22 @@ for t in [146,153,161,164,177,183,212,249,281]:
  add(t,4,.031,2600,'air',-.85)
 for t,f in [(67,110),(99,82.41),(156,164.81),(173,110),(181,146.83),(244,55),(293,110),(297,164.81)]:
  add(t,9,.068,f,'chord',.75)
+# Thin the score around first steps, then return with a wider, higher motif.
+from scipy.ndimage import uniform_filter1d
+speech=wavfile.read(work/'voice.wav')[1].astype('f')/32768
+original=mix.copy()
+for time,root,intervals in [
+ (59,73.42,[1,1.5,2,2.5]),(99,65.406,[1,1.5,1.875,2.24]),
+ (143,82.41,[1,1.25,1.5,2]),(176,98,[1,1.5,2,3]),
+ (191,65.406,[1,1.5,2,2.5]),(247,49,[1,1.06,1.5]),
+ (286,55,[1,1.5,2]),(295,73.42,[1,1.5,2.5,3])]:
+ for k,ratio in enumerate(intervals):
+  add(time+1.35*k,8,.07,root*ratio,'chord',(-1)**k*.8)
+for t in [148,150,151.5,155,159,162,165]:
+ add(t,.58,.033,248+(t-148)*12,'chord',.7)
+duck=1-.67*np.clip(uniform_filter1d(abs(speech),fs//2)/.036,0,1)
+mix=original+(mix-original)*duck[:,None]
+u=np.arange(len(mix))/fs
+space=np.exp(-((u-183.3)/1.37)**4)*.83
+mix=mix*(1-space[:,None])+np.tanh(speech[:,None]*1.35)*space[:,None]
 wavfile.write(dest/'feature.wav',fs,(np.tanh(mix*1.1)*32000).astype('int16'))

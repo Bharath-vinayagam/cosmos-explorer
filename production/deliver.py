@@ -4,7 +4,8 @@ import sys,subprocess as sp,re,shutil
 sys.path.insert(0,'../../journey-qa/encoder')
 import imageio_ffmpeg
 ff=imageio_ffmpeg.get_ffmpeg_exe()
-src=Path('../../cinema/cut')
+import os
+src=Path(os.getenv('COSMOS_CUT','../../cinema/cut'))
 out=Path('../dist/film')
 t=[int(l.split('|')[0]) for l in Path('shots.txt').read_text('utf8').splitlines()]+[310]
 def run(*args):sp.run([ff,'-loglevel','error','-y',*map(str,args)],check=True)
@@ -25,7 +26,7 @@ def trailer():
  # are rendered before joining, so there is no preceding GOP at a cut.
  chunks=[]
  for i,start,duration in (map(int,l.split()) for l in Path('trailer.txt').read_text().splitlines()):
-  part=src/f'clip{i}.mp4'
+  part=src/f'clip{i}-{start}.mp4'
   run('-ss',start,'-i',src/f'shot{i:02}.mp4','-frames:v',duration*24,
       '-vf','format=nv12','-c:v','h264_qsv','-preset','veryfast','-global_quality',19,'-bf',0,'-g',48,part)
   check(part,duration*24)
@@ -41,7 +42,7 @@ def deliver(inp,preview):
  folder=out/('teaser' if preview else 'uhd')
  folder.mkdir(exist_ok=True)
  lines=['#EXTM3U','#EXT-X-VERSION:7','#EXT-X-INDEPENDENT-SEGMENTS']
- for level,width,rate in [('hd',1280,1650),('full',1920,3800),('uhd',3840,10800)]:
+ for level,width,rate in [('lite',854,700),('hd',1280,1650),('full',1920,3800),('uhd',3840,10800)]:
   height=width*9//16
   dest=(out/('intro.mp4' if preview else 'cosmos.mp4') if level=='hd' else
         out/'intro-4k.mp4' if preview and level=='uhd' else src/'stream.mp4')
@@ -57,12 +58,12 @@ def deliver(inp,preview):
   stem='part' if not preview and level=='uhd' else level
   init='init' if stem=='part' else level
   run('-i',dest,'-c','copy','-f','hls','-hls_segment_type','fmp4','-hls_fmp4_init_filename',init+'.mp4',
-      '-hls_time',4,'-hls_list_size',0,'-hls_playlist_type','vod','-hls_flags','independent_segments',
+      '-hls_time',2,'-hls_list_size',0,'-hls_playlist_type','vod','-hls_flags','independent_segments',
       '-hls_segment_filename',folder/(stem+'%03d.m4s'),folder/(level+'.m3u8'))
   if Path(init+'.mp4').exists():Path(init+'.mp4').replace(folder/(init+'.mp4'))
   check(folder/(level+'.m3u8'),count,dim)
   durations=re.findall(r'#EXTINF:([0-9.]+)',(folder/(level+'.m3u8')).read_text())
-  if level=='hd':reference=durations
+  if level=='lite':reference=durations
   assert durations==reference,(level,durations)
   lines.extend([f'#EXT-X-STREAM-INF:BANDWIDTH={rate*1350+190000},AVERAGE-BANDWIDTH={rate*1000+160000},RESOLUTION={dim},FRAME-RATE=24.000',level+'.m3u8'])
   print(folder,level,dest.stat().st_size,flush=True)

@@ -12,6 +12,21 @@ const planetCatalog = [
 ];
 
 const planetMaps = new Map();
+// A single small atlas gets the real colour, cloud and night maps on screen together.
+const earthPreview=new Image();
+earthPreview.fetchPriority="high";
+earthPreview.onload=()=>{
+  const tile=document.createElement("canvas");
+  tile.width=512;tile.height=256;
+  const ctx=tile.getContext("2d",{willReadFrequently:true});
+  ["Earth","Night","Clouds"].forEach((key,i)=>{
+    if(planetMaps.has(key))return;
+    ctx.drawImage(earthPreview,0,-i*256);
+    planetMaps.set(key,ctx.getImageData(0,0,512,256));
+  });
+  performance.mark("earth-preview");
+};
+earthPreview.src="earth-preview.webp";
 const sphereBuffers = new Map();
 const sphereGeometry = new Map();
 const worldColors = new Map(planetCatalog.map(({name,color})=>[name,color]));
@@ -20,6 +35,7 @@ worldColors.set("Moon","#a5a3a0");
 
 function loadPlanetMap(name, file) {
   const image = new Image();
+  if(["Earth","Night","Clouds"].includes(name))image.fetchPriority="high";
   image.onload = () => {
     const map = document.createElement("canvas");
     map.width = Math.min(2048, image.naturalWidth);

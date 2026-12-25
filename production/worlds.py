@@ -38,9 +38,9 @@ def web(s):
   if abs(x*d)<2200 and abs(y*d)<1200:glow(s.bg,2136+x*d,1160+y*d,460*d,(45,29,19) if hot else (25,41,79))
 def galaxy(s,x,y,b,tilt,angle,warm=False):
  g=s.g;n=345000
- r=g.gamma(1.65,.27,n);arm=g.integers(0,3,n)
- a=3.65*np.log(.17+r)+arm*2.094+g.normal(0,.29,n)+.17*np.sin(17*r+arm)
- a+=.12*np.cos(31*r)
+ r=g.gamma(1.65,.27,n);arms=2 if s.i in (14,28) else 3;arm=g.integers(0,arms,n)
+ a=3.65*np.log(.17+r)+arm*(2*pi/arms)+g.normal(0,.29,n)+.17*np.sin(17*r+arm)
+ a+=.12*np.cos(31*r)+.23*np.sin(a*2.3+arm*.68)*r
  h=g.normal(size=n)*(.023+.127*np.exp(-r*11))
  X=r*np.cos(a)*b;Y=(r*np.sin(a)*tilt+h)*b;Z=r*np.sin(a)*b*.68
  c,d=np.cos(angle),np.sin(angle)
@@ -48,6 +48,21 @@ def galaxy(s,x,y,b,tilt,angle,warm=False):
  s.field(p,g.power(.55,n)*1.72,(255,184,99) if warm else (140,191,253),9)
  k=g.integers(0,n,1400);clouds=p[k].repeat(110,axis=0)+g.normal(0,b*.011,(len(k)*110,3))
  s.field(clouds,g.random(len(clouds))*.97,(254,143,98) if warm else (244,152,181),9)
+ # Backlit dust lanes and star-forming complexes occupy the same tilted disc.
+ w=int(min(4100,b*2.6));h=int(min(2200,b*1.5))
+ texture=noise(w,h,701+s.i,7,8,.71)
+ rgba=np.zeros((h,w,4),'uint8')
+ for row in range(0,h,80):
+  Y,X=np.ogrid[row:min(row+80,h),:w];X=(X-w/2)/b;Y=(Y-h/2)/b
+  xx=X*c+Y*d;yy=(Y*c-X*d)/tilt
+  radius=np.hypot(xx,yy);ang=np.arctan2(yy,xx)
+  v=texture[row:row+80]
+  lane=np.sin(arms*(ang-3.65*np.log(.17+radius))+.61*v)
+  shade=np.clip((v*.29+.48)*np.exp(-radius*1.25)*np.minimum(radius*12,1),0,1)
+  patch=rgba[row:row+80]
+  patch[:,:,:3]=np.where((lane>.22)[:,:,None],[24,13,12],[172,149,144])
+  patch[:,:,3]=np.clip(shade*(77+135*lane**4)*np.clip((1.05-radius)*4,0,1)*np.clip((h/2-np.abs(Y*b))/100,0,1),0,221)
+ s.add(Image.fromarray(rgba),x-w/2+48,y-h/2,-80,34)
  glow(s.bg,x+210,y+110,b*1.18,(74,63,73),3)
  glow(s.bg,x+210,y+110,b*.39,(255,172,94),3)
  glow(s.bg,x+210,y+110,b*.12,(510,421,305),3)
@@ -71,6 +86,11 @@ def scene(s):
   for j,n in enumerate(['mercury','venus_atmosphere','earth_daymap','mars','jupiter','saturn','uranus','neptune']):
    a=2.37*j+.17;b=370+197*j
    ball(s,n,1900+b*np.cos(a),970+b*.47*np.sin(a),[18,37,42,26,122,96,65,63][j],-43*np.sin(a)/(j+1),22*np.cos(a)/(j+1))
+  # Preserve the ordering of the planets; use a common radius scale
+  # for the planetary bodies. Orbital distances remain compressed.
+  sizes=[4.88,12.104,12.742,6.779,139.82,116.46,50.72,49.24]
+  for k,r in enumerate(sizes,1):
+   planet=list(s.planets[k]);planet[3]=r*.824;s.planets[k]=tuple(planet)
   a=g.uniform(0,2*pi,20500);r=g.normal(1090,49,len(a))
   s.field(np.column_stack((r*np.cos(a),g.normal(0,24,len(a)),r*np.sin(a))),g.random(len(a))*1.8,(215,194,165),1)
  if i==17:
@@ -88,7 +108,13 @@ def scene(s):
   if i==23:observer(s)
 
   if i==27:glow(s.bg,777,244,2340,(473,334,199),4)
- if i==33:blackhole(s)
+ if i==33:
+  blackhole(s)
+  # Uneven front side of a rotating disk. Far side is represented by the lensed arc.
+  r=g.uniform(570,2370,177000);theta=g.uniform(0,pi,len(r))
+  x,z=r*np.cos(theta),r*np.sin(theta)
+  f=1.1+.53*np.cos(31*np.log(r)+theta*2.5)+.27*np.cos(.056*r-theta*4)
+  s.field(np.stack([x,g.normal(4,23,len(x))+.34*z,z],1),f*g.random(len(x))**2*(1-x/2500)*.98,(253,152,63),10)
  if i==17:flash(s,2400,768)
  if i==22:flash(s,1420,584)
  if i in [38,39,40]:
@@ -134,6 +160,8 @@ def blackhole(s):
   layer[j:j+112,:,:3]=np.clip(rgb*255,0,255)
   layer[j:j+112,:,3]=np.clip((L+.018)*2550,0,255)
   layer[j:j+112,:,3][d<1]=255
+ # Retain just enough transparency to see the foreground gas.
+ layer[:,:,3]=np.where((layer[:,:,0]>105)&(layer[:,:,1]<241),layer[:,:,3]*.69,layer[:,:,3]).astype('uint8')
  s.bg=Image.fromarray(lensed)
  s.add(Image.fromarray(layer),-212,-13,146,85,2)
 
@@ -168,6 +196,17 @@ def flash(s,x,y):
  img[:,:,3]=np.clip(348*np.maximum(0,1-r)**2,0,255)
  s.flare=np.asarray(img)
  s.origin=x,y
+ if s.i==22:
+  # Oblique re-entry flash and pressure wave with a broken, cooling outer edge.
+  size=1536
+  yy,xx=np.ogrid[-1:1:complex(size),-1:1:complex(size)]
+  vapor=noise(size,size,91,9,8,.73)
+  radius=np.hypot(xx,yy+.27*xx)+.043*vapor
+  energy=np.clip((.98-radius)*1.3+.16*vapor,0,1)
+  emission=tint(energy*4-2,[(39,18,12),(99,53,28),(201,84,23),(254,172,51),(255,249,199)])
+  alpha=np.minimum(1,np.clip((1-radius)*8,0,1)*(.53+.43*energy)+.64*np.exp(-np.abs(radius-.93)*31))
+  emission.putalpha(Image.fromarray((alpha*255).astype('uint8')))
+  s.burst=emission
  g=s.g
  a=g.uniform(-pi,pi,67000);v=g.power(1.7,len(a))*1340
  s.debris=np.zeros((len(a),8),'f')
@@ -224,6 +263,17 @@ def after(s,a,u):
    q[:,3]*=1-t*.82
   lib.points(addr(a),addr(q),len(q),F(.5),0)
   if i==22:
+   w=max(8,int(1480*math.sqrt(t)))
+   h=int(w*.68)
+   patch=np.ascontiguousarray(s.burst.resize((w,h),Image.Resampling.BILINEAR))
+   lib.layer(addr(a),addr(patch),w,h,round(x-w*.5-75*t),round(y-h*.5-148*t),F(t),0,F(.98-.79*t))
+   # Ballistic spray and high-altitude light scattered by the expanding plume.
+   plume=s.debris.copy()
+   plume[:,0]=(x-1920)+plume[:,0]*t*.56-340*t
+   plume[:,1]=(y-1030)-np.abs(plume[:,1])*t*1.9+1250*t*t
+   plume[:,3]*=1.3*(1-t)**1.3
+   plume[:,5]+=55*(1-t)
+   lib.points(addr(a),addr(plume),len(plume),F(.5),0)
    # Expanding limb of the pressure front, foreshortened along the surface.
    r=s.debris[:13000]
    q=q[:len(r)]

@@ -32,11 +32,14 @@ def micro(size,seed,green=False):
  for k,v in enumerate((96,200,123) if green else (218,155,73)):
   rgb[:,:,k]=(np.minimum(255,L*v+rim*(122+122*n)+95*np.maximum(0,n-.68)**3)).clip(0,255)
  rgb[:,:,3]=np.where(d>1.08,0,np.clip(13+134*z+rim*165,0,250))
+ # Spatially varying transmission through the cell and a second scattering boundary.
+ rgb[:,:,:3]=np.clip(rgb[:,:,:3].astype(float)*(1+.23*nr[:,:,None])+
+    np.exp(-abs(d-.84)*56)[:,:,None]*[56,85,61],0,255)
  im=Image.fromarray(rgb);p=ImageDraw.Draw(im)
- for j in range(97):
+ for j in range(156):
   x=int(g.uniform(.08,.92)*w);y=int(g.uniform(.17,.83)*h)
   if d[y,x]>.87:continue
-  r=g.power(.35)*w*.018
+  r=g.power(.53)*w*.014
   p.ellipse((x-r,y-r,x+r,y+r),fill=(20,56,45,162),outline=(190,235,158,191),width=max(1,int(w/760)))
   p.ellipse((x-.74*r,y-.74*r,x-.1*r,y-.16*r),fill=(242,248,186,169))
  # Tangled internal material and a narrow scattering membrane
@@ -99,14 +102,14 @@ def scene(s):
  if i==19:
   for j in range(29):
    w=g.integers(145,660);img=micro(w,j+5).rotate(float(g.uniform(-80,80)),3,expand=True)
-   s.add(img.filter(ImageFilter.GaussianBlur(4)),g.integers(0,3850),g.integers(-150,2240),g.uniform(-159,159),g.uniform(-181,55),2,.24)
+   s.add(img.filter(ImageFilter.GaussianBlur(4)),g.integers(0,3850),g.integers(-150,2240),g.uniform(-159,159),g.uniform(-181,55),6,.24)
   for j,(x,y,a,w) in enumerate([(425,990,28,815),(2000,512,22,1475),(1385,380,-32,953)]):
    cell=micro(w,72+j).rotate(a,3,expand=True)
    fil=Image.new('RGBA',(1410,860));dr=ImageDraw.Draw(fil)
    for k in range(3):
     dr.line([(t*1410,410+(1-t)*(146*np.sin((11+2*k)*t+2*k)+109*k)) for t in np.linspace(0,1,235)],(176,208,144,113),4)
-   s.add(fil,x-1410+cell.width*.38,y+cell.height*.52-410,129+j*41,-95-j*52,2)
-   s.add(cell,x,y,129+j*41,-95-j*52,2)
+   s.add(fil,x-1410+cell.width*.38,y+cell.height*.52-410,129+j*41,-95-j*52,5)
+   s.add(cell,x,y,129+j*41,-95-j*52,6)
  elif i==20:
   for j in range(10):
    w=100 if j<5 else 245

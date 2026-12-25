@@ -41,15 +41,15 @@ async function init(){
   clearWait();
   if(video.paused||mode==='scroll')return;
   $('#load').hidden=false;
-  waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},5500);
-  recoveryTimer=setTimeout(recover,12000);
+  waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},4000);
+  recoveryTimer=setTimeout(recover,8500);
  };
  for(const event of ['playing','pause','canplay','error'])video.addEventListener(event,clearWait);
  const modes=['movie','preview','scroll','read'];
  const buttons=chapters.map(s=>{
   const b=document.createElement('button'),pic=new Image(),title=document.createElement('span'),time=document.createElement('time');
   pic.src=shots.indexOf(s)+'.webp';pic.alt='';time.textContent=fmt(s.t);title.append(time,s.chapter);b.append(pic,title);
-  b.onclick=()=>{if(mode==='preview')change('movie');seek(s.t);stage.scrollIntoView({block:'nearest'})};
+  b.onclick=()=>{if(mode==='preview')change('movie');seek(s.t);if(mode==="movie")video.play().catch(()=>{});stage.scrollIntoView({block:'nearest'})};
   $('#list').append(b);return b
  });
  function update(t){
@@ -72,6 +72,7 @@ async function init(){
  function change(next,play=false){
   const reset=(mode==='preview')!==(next==='preview');mode=next;idx=-1;
   if(stream){stream.destroy();stream=null}
+  video.onplay=()=>$('#watch').hidden=true;
   clearWait();video.pause();cancelAnimationFrame(frame);
   modes.forEach(m=>$('#'+m).setAttribute('aria-pressed',String(next===m)));
   const read=next==='read',trailer=next==='preview',scrub=next==='scroll';
@@ -86,23 +87,44 @@ async function init(){
   if(read){video.removeAttribute('src');video.load()}
   else{
    const base=trailer?'teaser':'uhd';
-   const path=direct||scrub?(trailer?'intro.mp4?v=6':'cosmos.mp4?v=6'):
+   const path=direct||scrub?(trailer?'intro.mp4?v=9':'cosmos.mp4?v=9'):
     base+'/'+high+'.m3u8';
    if(path.endsWith('m3u8')&&(window.Hls?.isSupported()||!video.canPlayType('application/vnd.apple.mpegurl'))){
     if(!window.Hls?.isSupported())return fallback();
-    const session=new Hls({capLevelToPlayerSize:high==="auto",startLevel:0,startPosition:pos,maxBufferLength:innerWidth<700?28:48,maxMaxBufferLength:60,backBufferLength:8});
+    const session=new Hls({startLevel:high==='auto'&&!navigator.connection?.saveData&&navigator.connection?.effectiveType!=='2g'?1:0,startPosition:pos,maxBufferLength:innerWidth<700?16:24,maxMaxBufferLength:32,backBufferLength:6,autoStartLoad:false,abrEwmaDefaultEstimate:1800000});
     stream=session;
-    session.on(Hls.Events.MANIFEST_PARSED,()=>{if(high==='auto'&&innerWidth<700)session.autoLevelCapping=1});
+    let ready=false,started=false;
+    function start(){
+     if(!ready||started||stream!==session)return;
+     started=true;session.startLoad(pos);
+    }
+    video.onplay=()=>{$('#watch').hidden=true;start()};
+    session.on(Hls.Events.MANIFEST_PARSED,()=>{
+     if(stream!==session)return;
+     ready=true;
+     if(high==='auto'){
+      const cap=()=>{session.autoLevelCapping=navigator.connection?.saveData?1:
+       (document.fullscreenElement||video.clientWidth*devicePixelRatio>1920)?3:2};
+      cap();
+      const observer=new ResizeObserver(cap);
+      observer.observe(video);
+      session.on(Hls.Events.DESTROYING,()=>observer.disconnect());
+     }
+     if(!video.paused||play||pos>0)start();
+    });
 
     session.on(Hls.Events.ERROR,(_,event)=>{if(event.fatal&&stream===session)fallback()});
     session.attachMedia(video);session.loadSource(path);
    }else if(video.getAttribute('src')!==path)video.src=path;
    $('#cc').track.mode=trailer||scrub?'disabled':'showing';
   }
-  if(pos||scrub||video.ended)seek(pos);else update(0);
+  if(stream)update(pos);else if(pos||scrub||video.ended)seek(pos);else update(0);
   if(play&&!read&&!scrub)video.play().catch(()=>{});
  }
- modes.forEach(m=>$('#'+m).onclick=()=>change(m,true));
+ modes.forEach(m=>$('#'+m).onclick=()=>{
+  if(m===mode&&['movie','preview'].includes(m)){video.play().catch(()=>{});return}
+  change(m,true)
+ });
  range.oninput=()=>seek(+range.value);
  $('#back').onclick=()=>seek(mode==='preview'?pos-5:shots[Math.max(0,idx-1)].t);
  $('#forward').onclick=()=>seek(mode==='preview'?pos+5:shots[Math.min(shots.length-1,idx+1)].t);

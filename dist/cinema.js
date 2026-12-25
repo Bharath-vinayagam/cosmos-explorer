@@ -56,16 +56,29 @@ function makeEarth(){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const p=gl.getAttribLocation(program,"p");
   gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
-  ["Earth","Night","Clouds"].forEach((key,i)=>{
-    gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  const maps=["Earth","Night","Clouds"].map((key,i)=>{
+    gl.activeTexture(gl.TEXTURE0+i);const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,planetMaps.get(key));
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(gl.getUniformLocation(program,["day","night","clouds"][i]),i);
+    return {key,texture,pixels:planetMaps.get(key)};
   });
+  let waiting=maps.some(m=>m.pixels.width<2048);
   const uniforms=["turn","drift","tilt"].map(k=>gl.getUniformLocation(program,k));
   return (radius,rotation,latitude)=>{
     if(gl.isContextLost())return null;
+    if(waiting){
+      maps.forEach((m,i)=>{
+        const current=planetMaps.get(m.key);
+        if(!current||current===m.pixels)return;
+        gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,m.texture);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,current);
+        gl.generateMipmap(gl.TEXTURE_2D);m.pixels=current;
+      });
+      waiting=maps.some(m=>m.pixels.width<2048);
+      if(!waiting)performance.mark("earth-full");
+    }
     const size=Math.min(1460,Math.ceil(radius*2.38*Math.min(2,devicePixelRatio)/128)*128);
     if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
     gl.uniform1f(uniforms[0],rotation??(.091+sceneTime*.004+yaw/TAU));
