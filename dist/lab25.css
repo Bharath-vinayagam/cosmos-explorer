@@ -350,3 +350,111 @@
  #academy #options34 section>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  #academy .compare34{margin-top:12px}
 }
+
+/* Field Guide chapters with their own diagrams and controls */
+#academy .study35{--edge:#304963;--mist:#adc4db;--paper:linear-gradient(120deg,#0e2036,#07111f);padding-top:22px}
+#academy .study35 h2{margin:0;text-wrap:balance;font-size:clamp(27px,3.1vw,36px);line-height:1.14}
+#academy .study35 .title35{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+#academy .study35 [data-terms]{margin:0;flex:none;font-size:13px;min-height:42px;padding:7px 12px;color:#bde7ff}
+#academy .study35 [data-terms][aria-expanded=true]{color:#0c1c2a;background:#a3e2ff}
+#academy .study35 #terms35{padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid var(--edge)}
+#academy .study35 .definitions{margin:0}
+#academy .study35 .definitions button{margin:0;min-height:38px}
+#academy .study35 .panel35,#academy .study35 .movie35{
+ border:1px solid var(--edge);border-radius:18px;background:var(--paper);padding:20px;margin:16px 0
+}
+#academy .study35>.panel35+h3,#academy .study35>a+h3{margin-top:30px}
+#academy .study35 p{max-width:unset;line-height:1.56}
+#academy .study35 .split35,#academy .study35 .studioPanel35{
+ display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center
+}
+#academy .study35 .panel35>*,#academy .study35 #labResult>*{min-width:0}
+#academy .study35 .panel35 svg,#academy .study35 #gravityWorld{display:block;background:radial-gradient(ellipse at 45% 35%,#112c4c,#030b19 78%);border-radius:12px;padding:8px;margin:0 auto 10px;box-sizing:border-box}
+#academy .study35 .panel35 label[for],#academy .study35 .transport35 label{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;margin:0;color:#c5e4fa;line-height:1.4
+}
+#academy .study35 input[type=range]{grid-column:1/-1;margin:4px 0;min-width:0;width:100%;height:31px;accent-color:#91daff}
+#academy .study35 output{font:600 14px/1.35 var(--mono);color:#ffdb9f;float:none}
+#academy .study35 .adjust35 label+label,#academy .study35 .events35 label+label{margin-top:10px}
+#academy .study35 .adjust35 p:first-child{margin:0 0 16px}
+#academy .study35 .adjust35 p:last-child{margin:12px 0 0;color:var(--mist);font-size:15px}
+#academy .study35 .panel35 small,#academy .study35 .movie35 small,#academy .study35 #era small{color:var(--mist);font:400 14px/1.45 system-ui}
+#academy .study35 .pair{gap:12px;font-size:15px;border-top:1px solid #263c54;padding:11px 0;line-height:1.4}
+#academy .study35 .pair b{min-width:min-content;font-variant-numeric:tabular-nums}
+#academy .study35 .pair:last-child{padding-bottom:0}
+#academy .study35 .panel35 small+.pair{margin-top:12px}
+#academy .study35 .actions35{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 0;padding-top:18px;border-top:1px solid var(--edge)}
+#academy .study35 .actions35 .guideNav25{margin:0;flex:none;order:-1}
+#academy .study35 .actions35 button,#academy .study35 .actions35 a{margin:0;min-height:44px;display:flex;justify-content:center;align-items:center}
+#academy .study35 .actions35>a{margin-left:auto}
+#academy .study35 .clocks35 h3{margin-top:0}
+#academy .spacetime35 pre{overflow:auto;font-size:14px}
+#academy .spacetime35 #cube svg{height:224px}
+#academy .spacetime35 #cube .pair{border:0;padding:0}
+#academy .study35 .inventory35{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:16px 24px}
+#academy .donut35{display:grid;place-items:center}
+#academy .donut35>*{grid-area:1/1}
+#academy .donut35 .pie{width:min(100%,186px);margin:0}
+#academy .donut35 strong{font:600 clamp(20px,3vw,32px) var(--mono);color:#eff6ff}
+#academy .inventory35 #evidence{grid-column:1/-1;border-top:1px solid var(--edge);padding-top:14px;margin:0}
+#academy .study35 .picks25{display:grid;max-height:none;overflow:visible;gap:7px;margin:8px 0 0}
+#academy .study35 .picks25 button{min-height:46px;width:100%;margin:0;font-size:14px;padding:9px}
+#academy .inventory35 .picks25 button{--slice:#ffd089;display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start;background:#091526;color:#e1f0ff}
+#academy .inventory35 .picks25 button:nth-child(2){--slice:#6fcfff}
+#academy .inventory35 .picks25 button:nth-child(3){--slice:#997bee}
+#academy .inventory35 .picks25 button:before{content:"";display:block;flex:none;width:11px;height:11px;border-radius:50%;background:var(--slice)}
+#academy .inventory35 .picks25 button:is(:hover,[aria-pressed=true]){border-color:var(--slice);background:#1a304a;box-shadow:inset 3px 0 var(--slice)}
+#academy .expansion35 button{margin:10px 0;width:100%}
+#academy .timeline35 .movie35{padding:0;overflow:hidden}
+#academy .movie35 #eraPlayer{margin:0;border:0;border-radius:0}
+#academy .movie35 #eraProgress{margin:0}
+#academy .movie35 .transport35{padding:14px 18px 16px}
+#academy .movie35 .controls30{margin:0 0 14px;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#academy .movie35 .controls30 button{padding:5px 2px}
+#academy .timeline35 #era p:first-child{margin:0}
+#academy .timeline35 .epochTrack{height:6px}
+#academy .glossary35 .lex30{margin:18px 0}
+#academy .glossary35 .topics30{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:10px 0 16px}
+#academy .glossary35 .topics30 button{padding:5px 2px;min-width:0}
+#academy .glossary35 .lex30 input{height:48px;cursor:text}
+#academy .glossary35 .terms30 section{min-width:0;padding:17px}
+#academy .glossary35 .terms30 h3{line-height:1.25;letter-spacing:-.018em;gap:7px}
+#academy .glossary35 .terms30 button{border-top:1px solid #2e465e;border-radius:0;width:100%;min-height:42px;padding:10px 0 0}
+#academy .studio35 .picks25{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
+#academy .studio35 .studioPanel35{align-items:start;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+#academy .studio35 #gravityWorld{cursor:default;touch-action:auto;padding:0;margin-top:14px}
+#academy .studio35 .pair+svg{margin-top:14px}
+@media(max-width:760px){
+ #academy .study35{padding-top:16px}
+ #academy .study35 h2{font-size:clamp(22px,5.9vw,28px)}
+ #academy .study35 .title35{gap:8px;margin-bottom:12px}
+ #academy .study35 [data-terms]{padding:5px 9px;font-size:12px}
+ #academy .study35 .panel35{padding:14px;margin:12px 0;border-radius:15px}
+ #academy .study35 .split35,#academy .study35 .studioPanel35{grid-template-columns:minmax(0,1fr);gap:15px}
+ #academy .spacetime35 #cube svg{height:165px}
+ #academy .spacetime35 .events35{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+ #academy .spacetime35 .events35 label[for]{margin:0;align-content:end;column-gap:4px;font-size:13px}
+ #academy .study35 .pair{font-size:14px}
+ #academy .study35 .inventory35{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:12px}
+ #academy .inventory35 .picks25 button{font-size:13px;padding:7px;gap:6px}
+ #academy .inventory35 .picks25{margin:0}
+ #academy .inventory35 label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #academy .movie35 .transport35{padding:12px}
+ #academy .movie35 .controls30{gap:5px;margin-bottom:10px}
+ #academy .study35 .actions35{display:grid;grid-template-columns:1fr;gap:7px}
+ #academy .study35 .actions35>*{width:100%}
+ #academy .study35 .actions35 button{width:100%}
+ #academy .glossary35 .topics30{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+ #academy .glossary35 .topics30 button{grid-column:span 3;font-size:13px}
+ #academy .glossary35 .topics30 button:nth-child(n+5){grid-column:span 4}
+ #academy .glossary35 .terms30{grid-template-columns:1fr}
+ #academy .glossary35 .terms30 section{padding:14px}
+ #academy .studio35 .picks25{gap:5px}
+ #academy .studio35 .picks25 button{font-size:13px;line-height:1.25;padding:8px 4px;text-wrap:balance}
+}
+@media(max-width:360px){
+ #academy .study35 .panel35{padding:11px}
+ #academy .glossary35 .topics30 button,#academy .studio35 .picks25 button,#academy .inventory35 .picks25 button{font-size:12px}
+ #academy .spacetime35 .events35{grid-template-columns:1fr}
+ #academy .study35 .inventory35{grid-template-columns:1fr 1.9fr;gap:10px}
+}

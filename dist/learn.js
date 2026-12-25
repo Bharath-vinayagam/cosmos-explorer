@@ -276,12 +276,13 @@ const diameter="Diameter · km";
 let experiment=0;
 const labTitles=["Gravity & size","Starlight & spectra","Galaxy rotation"];
 function experiments(){
-return `<h2>Physics studio</h2>${select("demo","Experiment",labTitles,labTitles[experiment])}<div class="box">
+return `<h2>Physics studio</h2>${select("demo","Experiment",labTitles,labTitles[experiment])}<section class="panel35 studioPanel35"><div class="adjust35">
 ${[
 `<p>Change the mass and radius independently. The surface moves as the radius changes. A falling object accelerates faster where gravity is stronger.</p>${range("massEarth","Mass · Earths",.1,5,.1,1)}${range("radiusEarth","Radius · Earths",.5,2,.1,1)}`,
 `<p>A star’s temperature changes where its light is strongest. Slide from a cool red star to a hotter blue star. The rainbow marks only the narrow band our eyes can see.</p>${range("tempK","Surface temperature · K",2500,18000,100,5800)}`,
 `<p>The blue line models stars orbiting a concentrated visible mass. Add an extended dark halo and compare the gold line at large distances.</p>${range("halo","Halo contribution · km/s",0,250,5,180)}`][experiment]}
-<div id="labResult"></div></div>
+${experiment===0?'<canvas id="gravityWorld" width="1080" height="390" aria-label="Radius shown by the size of the globe"></canvas>':""}
+</div><div id="labResult"></div></section>
 ${[`<p>Doubling mass doubles the pull at a fixed radius. Doubling radius at fixed mass spreads that pull over four times the area.</p>${btn("Open orbit lab","lab","laboratory")}`,
 `<p>Infrared waves are longer than visible light. They can pass through some clouds of dust that hide young stars in visible light. Ultraviolet waves are shorter and more energetic.</p><figure class="orion"><img src="nebula-orion.jpg" alt="Orion Nebula with illuminated gas and dark dust lanes"><figcaption>Orion · projected image. A single view records brightness across the sky. The depth in the 3D journey is reconstructed.</figcaption></figure>${link(nasa+"photojournal/orion-nebula-in-infrared/","View infrared observations ↗")}`,
 `<p>In many spiral galaxies the outer stars move faster than the visible matter alone predicts. An extended distribution of unseen mass can account for this. These curves illustrate the reasoning with synthetic data.</p>${link(nasa+"mission/hubble/science/science-behind-the-discoveries/hubble-dark-matter/","Hubble · dark matter ↗")}`][experiment]}
@@ -292,7 +293,7 @@ function demopaint(){
  const axes='<path d="M20 10V145H385" fill="none" stroke="#9bdfff88"/>';
  if(experiment===0){
  let m=+$("massEarth").value,r=+$("radiusEarth").value,acc=9.82*m/r**2;
- out='<canvas id="gravityWorld" width="1080" height="390" aria-label="Radius shown by the size of the globe"></canvas>'+row("Surface gravity",fmt(acc)+" m/s²")+row("Relative to Earth",fmt(m/r**2)+" ×");
+ out=row("Surface gravity",fmt(acc)+" m/s²")+row("Relative to Earth",fmt(m/r**2)+" ×");
  extra="The graph shows gravity falling with distance outside a spherical body. The gold dot marks the selected surface.";
  out+=svg(axes+chart(x=>1/(1+3*x)**2,"#80d8ff")+'<circle cx="20" cy="20" r="4" fill="#ffc681"/>')+"<small>Acceleration relative to surface gravity · one to four radii →</small>";
  deep="g = GM/R². Here g ≈ 9.82 × "+m+" / "+r+"² m/s². No atmospheric drag, spin or change of shape.";
@@ -308,7 +309,7 @@ function demopaint(){
  deep="Circular orbits in a spherical model. v² = GM(&lt;r)/r. A central mass gives v ∝ r⁻¹ᐟ². A halo whose enclosed mass grows linearly with r contributes a constant speed in quadrature.";
  }
  $("labResult").innerHTML=out+(level?"<p>"+extra+"</p>":"")+(level===2?"<p class='insight'>"+deep+"</p>":"");
- if(!experiment){let ctx=$("gravityWorld").getContext("2d");drawPlanetSphere(ctx,"Earth",540,195,92*+$("radiusEarth").value,.03,[-.5,-.25,.82],{resolution:300,slot:"gravity"})}
+ if(!experiment){let ctx=$("gravityWorld").getContext("2d");ctx.clearRect(0,0,1080,390);drawPlanetSphere(ctx,"Earth",540,195,92*+$("radiusEarth").value,.03,[-.5,-.25,.82],{resolution:300,slot:"gravity"})}
 }
 function duo(){
  if(!$("duo"))return;
@@ -321,16 +322,16 @@ function duo(){
 }
 
 function physics(){return `<h2>Where meets when</h2><p>To meet someone you need a place and a time. Three directions locate the place. Together with time they define an event.</p>
-<div class="box">${range("dims","Spatial dimensions",0,4,1,3)}<div id="cube"></div>${range("angle","Projection angle in degrees",0,360,1,32)}<p>A fourth spatial direction is a mathematical possibility. The fourth coordinate of ordinary spacetime is time. Extra spatial dimensions remain unconfirmed.</p></div>
+<section class="panel35 split35"><div id="cube"></div><div class="adjust35">${range("dims","Spatial dimensions",0,4,1,3)}${range("angle","Projection angle · degrees",0,360,1,32)}<p>A fourth spatial direction is a mathematical possibility. The fourth coordinate of ordinary spacetime is time. Extra spatial dimensions remain unconfirmed.</p></div></section>
 <h3>Can a signal connect two events?</h3><p>Event A is here at time zero. Move B below. Light travels one light-second each second.</p>
-<div class="spread">${range("dt","B time · seconds",-8,8,.5,2)}${range("dx","X · light-seconds",-6,6,.5,3)}${range("dy","Y · light-seconds",-6,6,.5,0)}${range("dz","Z · light-seconds",-6,6,.5,0)}</div><div id="result"></div>
+<section class="panel35 split35"><div id="result"></div><div class="events35">${range("dt","B time · seconds",-8,8,.5,2)}${range("dx","X · light-seconds",-6,6,.5,3)}${range("dy","Y · light-seconds",-6,6,.5,0)}${range("dz","Z · light-seconds",-6,6,.5,0)}</div></section>
 ${level===2?`<div class="box"><h3>Flat spacetime metric</h3><pre>      −1   0   0   0
 η =    0   1   0   0
        0   0   1   0
        0   0   0   1</pre>In coordinates (ct, x, y, z), multiplying the displacement by this matrix and taking the dot product with the displacement gives Δs² = −(cΔt)² + Δx² + Δy² + Δz². For a straight timelike path, proper time = √(−Δs²)/c. Gravity can make the metric vary across spacetime.<div id="transform"></div></div>`:""}
-<h3>Two clocks reunite</h3><p>Move the slider to compare how much time passes on the ship and at the station.</p>${range("shipSpeed","Ship speed · fraction of light speed",0,.99,.01,.8)}<div id="clocks"></div><p>Each traveller feels their own clock tick normally. Compare after two equal legs with an instant turnaround and no gravity. ${level===2?"Ship time = station time × √(1 − v²/c²). At 0.8c the factor is 0.6. Apply it separately on each leg.":""}</p>
-<details><summary>Why six years at 0.8c?</summary><p>Six ship years. Each five-year leg takes three years on the moving clock because √(1 − 0.8²) = 0.6. The turnaround takes no time in this model.</p></details><h3>What changes with perspective?</h3><p>Two flashes simultaneous in the station frame can occur at different times in a moving frame. For flashes three light-seconds apart along the ship’s outward path, the ship assigns the forward flash an earlier time when moving. ${level===2?"Δt′ = γ(Δt − vΔx/c²), where γ = 1/√(1 − v²/c²).":""}</p>
-<h3>Gravity in a lift</h3><p>In a freely falling lift you float. In a tiny cabin, this feels like drifting in empty space. Over larger distances, different pulls on your head and feet reveal tidal gravity. A passing gravitational wave alternately stretches one direction and compresses the other.</p><div id="wave"></div>${range("phase","Wave phase · exaggerated strain",0,360,5,70)}
+<section class="panel35 clocks35"><h3>Two clocks reunite</h3><p>Move the slider to compare how much time passes on the ship and at the station.</p>${range("shipSpeed","Ship speed · fraction of light speed",0,.99,.01,.8)}<div id="clocks"></div><p>Each traveller feels their own clock tick normally. Compare after two equal legs with an instant turnaround and no gravity. ${level===2?"Ship time = station time × √(1 − v²/c²). At 0.8c the factor is 0.6. Apply it separately on each leg.":""}</p>
+<details><summary>Why six years at 0.8c?</summary><p>Six ship years. Each five-year leg takes three years on the moving clock because √(1 − 0.8²) = 0.6. The turnaround takes no time in this model.</p></details></section><h3>What changes with perspective?</h3><p>Two flashes simultaneous in the station frame can occur at different times in a moving frame. For flashes three light-seconds apart along the ship’s outward path, the ship assigns the forward flash an earlier time when moving. ${level===2?"Δt′ = γ(Δt − vΔx/c²), where γ = 1/√(1 − v²/c²).":""}</p>
+<h3>Gravity in a lift</h3><p>In a freely falling lift you float. In a tiny cabin, this feels like drifting in empty space. Over larger distances, different pulls on your head and feet reveal tidal gravity. A passing gravitational wave alternately stretches one direction and compresses the other.</p><section class="panel35 split35"><div id="wave"></div><div>${range("phase","Wave phase · degrees",0,360,5,70)}<small>Strain exaggerated for visibility</small></div></section>
 <p>A hovering clock near a black hole requires thrust. A falling clock can cross the horizon in finite personal time. For a nonspinning hole, hovering at three horizon radii gives 60 × √(1 − 1/3) ≈ 48.99 seconds per distant minute. A 1 g tidal difference across two metres is a comparison, not a universal injury threshold.</p>
 ${btn("Open the 3D experiments","lab","spacetime")} ${link(ein+"cosmicDance/")}`}
 function calc(){
@@ -345,7 +346,7 @@ function calc(){
  [x,y]=rot(x,y,n<3?a:.1);
  let f=34/(1-w*.25-z*.11);
  return [200+x*f,100+y*f]});
- $("cube").innerHTML=svg(points.map(([x,y],j)=>points.map(([u,v],k)=>j<k&&Number.isInteger(Math.log2(j^k))?`<path d="M${x} ${y}L${u} ${v}" stroke="${j^k^8?"#78baff":"#ffca88"}"/>`:"").join("")+`<circle cx="${x}" cy="${y}" r="3" fill="white"/>`).join(""),200)+row(["Point","Line segment","Square","Cube","Tesseract · projected"][n],points.length+" vertices");
+ $("cube").innerHTML=svg(points.map(([x,y],j)=>points.map(([u,v],k)=>j<k&&Number.isInteger(Math.log2(j^k))?`<path d="M${x} ${y}L${u} ${v}" stroke="${j^k^8?"#78baff":"#ffca88"}"/>`:"").join("")+`<circle cx="${x}" cy="${y}" r="3" fill="white"/>`).join(""),200)+row(["Point","Line segment","Square","Cube","Tesseract · projected"][n],points.length+(n?" vertices":" vertex"));
  const t=num("dt"),r2=num("dx")**2+num("dy")**2+num("dz")**2,r=Math.sqrt(r2),s=r2-t*t,v=num("shipSpeed");
  $("result").innerHTML=svg(`<path d="M120 10L280 170H120L280 10Z" fill="#22496e" stroke="#81cffe"/><path d="M200 0V180M80 90H320" stroke="#8295ad"/><circle cx="200" cy="90" r="4" fill="white"/><circle cx="${200+10*r}" cy="${90-10*t}" r="5" fill="#ffc47d"/>`,180)+
  "<small>Diagram · time ↑ · separation → · A white, B gold</small>"+row("Light needs",r.toFixed(2)+" s")+row(!r&&!t?"Same event":s>0?"Spacelike":s<0?"Timelike":"Lightlike",!r&&!t?"Coincident":s>0?"No signal possible":(t>0?"A → B":"B → A")+(s===0?" at c":" below c"))+(level===2?row("Δs² · light-seconds²",r2+" − "+t*t+" = "+s):"");
@@ -372,7 +373,7 @@ function stopEra(){
  cancelAnimationFrame(eraFrame);eraFrame=0;eraRunning=false;eraPrev=null
 }
 function timeline(){
- return '<h2>A history of the universe</h2><div id="eraPlayer"><canvas id="eraSky" width="960" height="400" aria-label="Illustrated cosmic history"></canvas><div id="eraCaption"></div><progress id="eraProgress" max="1" value="0" aria-label="Milestone playback"></progress></div><div class="controls30">'+btn("Play","movie")+btn("Earlier","earlier")+btn("Later","later")+btn(eraSpeed+"×","tempo")+'</div>'+range("epoch","Milestone",1,8,1,epoch+1)+'<small>Illustration · unequal intervals · changing scale</small><div id="era"></div><div class="line">'+btn("See expansion","tab",3)+'</div>'+link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")
+ return '<h2>Cosmic timeline</h2><section class="movie35"><div id="eraPlayer"><canvas id="eraSky" width="960" height="400" aria-label="Illustrated cosmic history"></canvas><div id="eraCaption"></div><progress id="eraProgress" max="1" value="0" aria-label="Milestone playback"></progress></div><div class="transport35"><div class="controls30">'+btn("Play","movie")+btn("Earlier","earlier")+btn("Later","later")+btn(eraSpeed+"×","tempo")+'</div>'+range("epoch","Milestone",1,8,1,epoch+1)+'<small>Illustrated milestones · time intervals and scale vary</small></div></section><div id="era"></div><div class="actions35">'+btn("See expansion","tab",3)+link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")+"</div>"
 }
 function movieLabel(){
  const button=d.querySelector('[data-movie]');
@@ -439,9 +440,9 @@ function era(){
  movieLabel();runMovie()
 }
 
-function universe(){return `<h2>What fills the universe?</h2><small>Model · estimated share of total energy today · rounded</small><div class="spread"><div class="pie"></div><div>${select("ingredient","Explore a slice",["Ordinary matter · 5%","Dark matter · 27%","Dark energy · 68%"],"Dark matter · 27%")}<p id="evidence"></p></div></div>${link(nasa+"dark-matter/","NASA · cosmic inventory ↗")}
+function universe(){return `<h2>What fills the universe?</h2><p>Estimated shares of the universe’s total energy today, rounded to whole percentages.</p><section class="panel35 inventory35"><div class="donut35"><div class="pie"></div><strong id="share35"></strong></div><div>${select("ingredient","Explore a slice",["Ordinary matter · 5%","Dark matter · 27%","Dark energy · 68%"],"Dark matter · 27%")}</div><p id="evidence" role="status"></p></section>${link(nasa+"dark-matter/","NASA · cosmic inventory ↗")}
 <h3>How far can we see?</h3><p>Follow the same two gold galaxies in an expanding region. Their separation grows even if neither moves through its local space. Gravity can hold nearby systems together.</p>
-<div class="box"><div id="spacePair"></div>${level===2?range("hubbleValue","H₀ · km/s/Mpc",55,85,.1,67.4):""}${range("factor","Scale relative to today",.01,1,.01,1)}${btn("Play expansion","play")}<small>Playback starts at 1% of today’s scale. Earlier eras are in Timeline.</small><div id="age"></div></div>
+<section class="panel35 split35 expansion35"><div><div id="spacePair"></div>${level===2?range("hubbleValue","H₀ · km/s/Mpc",55,85,.1,67.4):""}${range("factor","Scale relative to today",.01,1,.01,1)}${btn("Play expansion","play")}<small>Playback starts at 1% of today’s scale. Earlier eras are in Timeline.</small></div><div id="age"></div></section>
 <p>Imagine adding up every small step a light signal could take since the beginning. Earlier steps have stretched. In the reference model their lengths measured today add up to about 46 billion light-years in each direction. This limit is called the particle horizon.</p>
 ${level?"<p>The pair is an illustration. The diameter describes the entire observable region. The horizon is a causal limit. Light was trapped in hot plasma until about 380,000 years after the Big Bang.</p>":""}
 ${level===2?"<p>Flat expansion model with default H₀ = 67.4 km/s/Mpc, matter fraction 0.315, radiation 0.000092 and the remainder constant dark energy. E(a)² = Ωᵣ/a⁴ + Ωₘ/a³ + ΩΛ. Age integrates da/(aH₀E). The physical horizon radius at scale a multiplies the integral of c da/(a²H₀E) by a. H₀ is today’s expansion rate. E is the expansion rate relative to today. Ω denotes present energy fractions for radiation, matter and dark energy. The chart rounds ordinary and dark matter to about 32% combined. This model uses 31.5%. The H₀ slider holds the fractions fixed to isolate the effect of the expansion rate. Changing H₀ here is a sensitivity test, not a new observational fit.</p>":""}
@@ -454,6 +455,7 @@ function measure(a,H=67.4){
  return [time*67.4/H,2*a*horizon*67.4/H]
 }
 function expand(){
+ $("share35").textContent=["5%","27%","68%"][$("ingredient").selectedIndex];
  $("evidence").textContent=["Gold · the atoms of stars, planets, gas and people. Even invisible cold gas counts.","Blue · unseen matter inferred from gravity, including galaxy motions and the bending of light. Its particles remain unidentified.","Violet · the name for whatever drives accelerated expansion. A constant energy density of space fits many observations."][$("ingredient").selectedIndex];
  const a=+$("factor").value,H=+$("hubbleValue")?.value||67.4,[age,width]=measure(a,H);
  $("age").innerHTML=row("Gold pair · million ly",Math.round(100*a))+row("Age · billion years",age.toFixed(3))+row("Time until today · billion years",(measure(1,H)[0]-age).toFixed(3))+row("Observable diameter then · billion ly",width.toFixed(1))+row("Diameter today · billion ly",measure(1,H)[1].toFixed(1))+(level===2?row("Emission redshift z",(1/a-1).toFixed(2)):"");
@@ -487,7 +489,19 @@ function render(keep=false,grid=null){
  Field.stopScene();
  d.innerHTML=`<header><div class="spread"><small>COSMOS / FIELD GUIDE</small>${btn("Close ×","close")}</div><div class="levels">${["Overview","In depth","Equations"].map((s,k)=>btn(s,"level",k,k===level)).join("")}</div><div class="tabs">${tabs.map((s,k)=>btn(s,"tab",k,k===page)).join("")}</div></header><article>${[lesson,compare,physics,universe,timeline,glossary,experiments][page]()}</article>`;
  if(grid)d.querySelector(".stops32").replaceWith(grid);
- d.querySelector(page===0?".plate":page===1?".compare34":"article h2").insertAdjacentHTML("afterend",hints());
+ if(page<2){
+  d.querySelector(page===0?".plate":".compare34").insertAdjacentHTML("afterend",hints());
+ }else{
+  const article=d.querySelector('article'), title=article.querySelector('h2'), termsHTML=hints();
+  article.className="study35 "+tabs[page].toLowerCase()+"35";
+  if(termsHTML){
+   const toolbar=document.createElement("div");
+   toolbar.className="title35";
+   title.before(toolbar);toolbar.append(title);
+   toolbar.insertAdjacentHTML("beforeend",'<button data-terms aria-expanded="false" aria-controls="terms35">Key terms</button>');
+   toolbar.insertAdjacentHTML("afterend",'<div id="terms35" hidden>'+termsHTML+'</div>');
+  }
+ }
  for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  const value=inputs.get((page===0?"chapter"+i:"lab")+el.id);if(value!==undefined)el.value=value
  }
@@ -507,7 +521,7 @@ d.onclose=()=>{stopEra();Field.stopScene();clearInterval(timer);document.documen
 d.oninput=e=>{
  if(e.target.id==="epoch"){eraRunning=false;eraAge=0}
  remember();
- if(e.target.type==="search")return; if(e.target.id==="demo"){experiment=e.target.selectedIndex;render();$("demo").focus();return}
+ if(e.target.type==="search")return; if(e.target.id==="demo"){experiment=e.target.selectedIndex;render();d.querySelector(".studio35 .picks25 [aria-pressed=true]")?.focus({preventScroll:true});return}
  refresh()
 };
 d.onclick=e=>{
@@ -522,6 +536,10 @@ d.onclick=e=>{
  }
  if("swap"in x){if(!$("catalog34").hidden)pickWorld(null);[A,B]=[B,A];stats();el.focus({preventScroll:true});return}
  if("match"in x){B=x.match;stats();d.querySelector('[data-pick="1"]').focus({preventScroll:true});return}
+ if("terms"in x){
+  const panel=$("terms35");panel.hidden=!panel.hidden;
+  el.setAttribute("aria-expanded",String(!panel.hidden));return
+ }
  if("define"in x){$("definition").textContent=terms[x.define];return}
  if("experiment"in x){experiment=+x.experiment;page=6}
  if("close"in x)return d.close();

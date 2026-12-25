@@ -216,10 +216,20 @@ if(word==='Eccentricity')button('Compare escape paths ↗',()=>{d.close();window
   find.oninput=filter;clear.onclick=()=>{find.value='';active='All';filter();find.focus()};filter()
  }
 
- if(page===4)article.append(bar);
+ if([2,3,4,6].includes(page)){
+  let footer=article.querySelector('.actions35');
+  if(!footer){
+   footer=document.createElement('div');footer.className='actions35';
+   footer.append(...article.querySelectorAll(':scope > button,:scope > a:last-of-type'));
+   article.append(footer)
+  }
+  footer.append(bar)
+ }
  if(page===1)article.querySelector("#more34").append(bar);
  for(let sel of article.querySelectorAll('select')){
  let box=document.createElement('div');box.className='atlas25 picks25';sel.parentElement.after(box);sel.hidden=true;
+ box.setAttribute('role','group');
+ box.setAttribute('aria-label',sel.parentElement.firstChild.textContent);
  let opts=[...sel.options],buttons=opts.map((o,j)=>button(o.textContent,b=>{sel.selectedIndex=j;sel.dispatchEvent(new Event('input',{bubbles:true}));sync()},box));
  function sync(){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===sel.selectedIndex))}
  sync();
