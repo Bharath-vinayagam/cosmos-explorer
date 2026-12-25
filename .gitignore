@@ -1,0 +1,21 @@
+# dist contains the maintained site. Keep it tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.tmp
+*.bak
+*.tar
+*.zip
+*.sqlite*
+node_modules/
+coverage/
+.cache/
+.venv/
+__pycache__/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
