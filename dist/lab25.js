@@ -150,7 +150,7 @@ window.terms25=terms;window.guide25=(d,page,dict)=>{
  let nav=document.createElement('div');nav.className='atlas25 guideNav25';header.firstElementChild.prepend(nav);header.firstElementChild.querySelector('small').hidden=true;
  button('☷ Chapters',b=>{index(d);b.textContent=by('index25').hidden?'☷ Chapters':'← Back'},nav);
  let menu=document.createElement('section');menu.id='index25';menu.className='atlas25';menu.hidden=true;header.after(menu);
- if(recent.length)button("Resume · "+recent[0][1],()=>launch(...recent[0]),nav);for(let r of recent)button("Recent · "+r[1],()=>launch(...r),menu).className="recent26";chapters.forEach(([name,q],i)=>{let b=button('',()=>launch(i),menu);b.dataset.topic=i;b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+name+'</small><b>'+q+' ↗</b>'});
+ for(let r of recent)button("Recent · "+r[1],()=>launch(...r),menu).className="recent26";chapters.forEach(([name,q],i)=>{let b=button('',()=>launch(i),menu);b.dataset.topic=i;b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+name+'</small><b>'+q+' ↗</b>'});
  let bar=document.createElement('div');bar.className='atlas25 guideNav25';article.prepend(bar);
  let topic=[0,3,5,10,7,11,8][page];button('▷ '+chapters[topic][1],()=>launch(topic),bar);
  if(page===5){bar.querySelector('button').remove();header.querySelector('.levels').hidden=true;

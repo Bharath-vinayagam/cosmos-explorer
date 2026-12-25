@@ -98,7 +98,7 @@
 #academy #index25 button.recent26{min-height:44px;color:#aceaff;grid-column:1/-1}
 #academy #index25 button.recent26:after{display:none}
 #academy .guideNav25{flex:1}
-#academy header .guideNav25 button{max-width:54%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#academy header .guideNav25 button{max-width:100%;white-space:nowrap}
 #academy .tabs{scroll-snap-type:x proximity}
 #academy .tabs button{scroll-snap-align:start}
 @media(max-width:780px) and (orientation:portrait){
@@ -146,3 +146,19 @@
 #observatory25 .tools25 button:active{transform:scale(.98)}
 #observatory25 #status26{background:#050b1688;padding:4px;border-radius:5px}
 #observatory25 #read25{font-variant-numeric:tabular-nums}
+
+#academy header .spread{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#academy header .guideNav25{margin:0}
+#academy header .spread button{min-height:42px;padding:6px 12px;margin:0}
+#academy header .levels,#voyage .drawer .studyNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px}
+#academy header .levels button,#voyage .drawer .studyNav button:not(.pull){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;margin:0;padding:4px 0;min-height:44px;line-height:1.15;border-radius:9px;box-sizing:border-box;font-weight:600;letter-spacing:0}
+#academy header .levels button:focus-visible,#voyage .drawer .studyNav button:not(.pull):focus-visible{outline-offset:-3px}
+#academy .mode27{font-size:14px;line-height:1.5;color:#bbdaef;margin:8px 0 14px}
+#academy #era .math27{padding:12px 15px;border-left:2px solid #88d5ff;background:#102238}
+#academy #era .math27 b{display:block;color:#a5e3ff;margin-bottom:5px}
+@media(max-width:420px){#academy header .levels button,#voyage .drawer .studyNav button:not(.pull){font-size:clamp(12px,3.5vw,14px)}}
+@media(max-width:760px){
+ #academy header .tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;overflow:visible;scroll-snap-type:none}
+ #academy header .tabs button{grid-column:span 2;min-width:0;padding:4px 0;font-size:clamp(11px,3.3vw,14px);min-height:40px}
+ #academy header .tabs button:nth-child(5){grid-column:2/span 2}
+}
