@@ -166,29 +166,109 @@ data.M87={[dist]:54e6,class:"Elliptical galaxy",source:sources[6]};
 data.ISS={"Altitude · km":400,class:"Above Earth · illustrative",source:companions[1].source};
 data.Hubble={"Altitude · km":483,class:"Above Earth · illustrative",source:companions[2].source};
 const names=Object.keys(data),fmt=x=>Math.abs(x)>=1e9||Math.abs(x)>0&&Math.abs(x)<.001?x.toExponential(2).replace(/e\+?(-?\d+)/," × 10<sup>$1</sup>"):x.toLocaleString("en",{maximumSignificantDigits:4});
-function compare(){return `<h2>Compare worlds</h2><div class="spread choices">${select("worldA","First object",names,A)}${select("worldB","Second object",names,B)}</div><div id="stats"></div>`}
+function category(n){
+ if(planetCatalog.some(p=>p.name===n))return "Planets";
+ if(companions.some(o=>o.name===n&&o.type==="moon"))return "Moons";
+ if(data[n][mass])return "Black holes";
+ if(data[n]["Altitude · km"])return "Spacecraft";
+ if(data[n]["Star temperature · K"])return "Stars";
+ return deepSky.some(o=>o.name===n)?"Star clusters & nebulae":"Galaxies"
+}
+function compare(){
+ return `<h2>Compare worlds</h2>
+ <div class="compare34">
+  <div class="objects34">
+   <button class="object34" data-pick="0" aria-controls="catalog34" aria-expanded="false"></button>
+   <button class="swap34" data-swap aria-label="Swap objects" title="Swap objects">⇄</button>
+   <button class="object34" data-pick="1" aria-controls="catalog34" aria-expanded="false"></button>
+  </div>
+  <section id="catalog34" hidden>
+   <div class="find34"><input type="search" placeholder="Search objects" id="search34" autocomplete="off"><button data-cancel>Cancel</button></div>
+   <div id="options34"></div>
+  </section>
+  <div id="stats"></div>
+ </div><div id="more34"></div>`
+}
+function shared(a,b){
+ return Object.keys(data[a]).filter(key=>Number.isFinite(data[a][key])&&Number.isFinite(data[b][key]))
+}
+function pickWorld(side){
+ const panel=$("catalog34"),input=$("search34"),options=$("options34");
+ const cards=d.querySelectorAll('[data-pick]');
+ const close=side===null||(!panel.hidden&&panel.dataset.side===side);
+ panel.hidden=close;
+ $("stats").hidden=!close;
+ cards.forEach(card=>card.setAttribute("aria-expanded",!close&&card.dataset.pick===side));
+ if(close){
+  cards[panel.dataset.side]?.focus({preventScroll:true});
+  return
+ }
+ panel.dataset.side=side;
+ input.setAttribute("aria-label",side==="0"?"Find first object":"Find second object");
+ const current=side==="0"?A:B;
+ const groups=new Map();
+ for(const name of names){
+  const key=category(name);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(name)
+ }
+ function search(){
+  const query=input.value.trim().toLowerCase();
+  options.innerHTML=Array.from(groups,([group,items])=>{
+   const matches=items.filter(n=>(n+" "+group).toLowerCase().includes(query));
+   return matches.length?`<section><h3>${group}</h3><div>${matches.map(n=>btn(n,"world",n,n===current)).join("")}</div></section>`:""
+  }).join("")||'<p role="status">No objects found. Try a shorter name or clear the search.</p>';
+  options.scrollTop=0
+ }
+ input.value="";input.oninput=search;search();
+ input.onkeydown=e=>{
+  if(e.key==="Enter"&&options.querySelectorAll("button").length===1){
+   e.preventDefault();options.querySelector("button").click()
+  }
+ };
+ input.focus({preventScroll:true});
+ d.scrollTop=0
+}
+d.addEventListener('cancel',e=>{
+ if(page===1&&$("catalog34")&&!$("catalog34").hidden){e.preventDefault();pickWorld(null)}
+});
 function stats(){
- A=$("worldA").value;B=$("worldB").value;
- const a=data[A],b=data[B],keys=Object.keys(a).filter(k=>Number.isFinite(a[k])&&Number.isFinite(b[k]));
+ const a=data[A],b=data[B],keys=shared(A,B);
+ d.querySelectorAll('[data-pick]').forEach((card,side)=>{
+  const label=side?"Second object":"First object",name=side?B:A;
+  card.innerHTML=`<span>${label}</span><strong>${name}</strong>`;
+  card.setAttribute("aria-label",label+", "+name+". Change object")
+ });
  if(!keys.length||A===B){
- const options=names.filter(n=>n!==A&&Object.keys(a).some(k=>Number.isFinite(a[k])&&Number.isFinite(data[n][k])));
- $("stats").innerHTML=`<p>${A===B?"Both selections show the same object.":"These objects have no measurements in common here."} Compare ${A} with one of these instead.</p><div class="line">${options.map(n=>btn(n,"match",n)).join("")}</div>`;return}
+  const options=names.filter(n=>n!==A&&shared(A,n).length).sort((x,y)=>shared(A,y).length-shared(A,x).length).slice(0,4);
+  $("stats").innerHTML=`<div class="suggest34"><p role="status">${A===B?"You selected the same object twice.":A+" and "+B+" have no shared measurements in this guide."} Try comparing ${A} with</p><div class="line">${options.map(n=>btn(n,"match",n)).join("")}</div></div>`;
+  return
+ }
  const size=keys.includes("Diameter · km"),orb="Orbit · Earth days",same=a.around===b.around;
+
  const title=keys.includes(orb)&&same?`${a.around==="Sun"&&(A==="Earth"||B==="Earth")?`One year on ${A==="Earth"?B:A} lasts about ${Math.round((A==="Earth"?b:a)[orb])} Earth days${(A==="Earth"?b:a)[orb]>730?" ("+fmt((A==="Earth"?b:a)[orb]/365.25)+" Earth years)":""}.`:`While ${a[orb]>b[orb]?A:B} completes one orbit, ${a[orb]>b[orb]?B:A} completes about ${fmt(Math.max(a[orb],b[orb])/Math.min(a[orb],b[orb]))}.` }`:keys.includes(orb)?`${A} orbits ${a.around}. ${B} orbits ${b.around}. Their orbital periods refer to different paths.`:"";
- $("stats").innerHTML=`${size?'<canvas id="duo" width="1200" height="336" aria-label="Bodies shown at the same diameter scale"></canvas><small>Same diameter scale · spacing arranged · rings excluded from diameter</small>':""}<p>${title}</p><small>${[A,B].map(n=>link(data[n].source,n+" ↗")+" · "+(data[n].class||"orbits "+(data[n].around==="Sun"?"the Sun":data[n].around))).join("<br>")}</small><p>Each pair of bars starts at zero and uses its own scale. Values are rounded. ${!level?"Mass measures how much matter an object contains. Gravity tells you how quickly a falling object speeds up.":""}</p>`+
- keys.map(k=>{
- const x=a[k],y=b[k],m=Math.max(x,y),positive=Math.min(x,y)>0&&!k.includes("°C"),ratio=m/Math.min(x,y);
- const print=n=>k==="Diameter · km"?n.toLocaleString("en"):fmt(n);
- return `<div class="metric"><small>${k}</small>${row(A+" · "+print(x),B+" · "+print(y))}${positive?`<div class="bars"><i style="width:${100*x/m}%"></i><i style="width:${100*y/m}%"></i></div>${level||k.startsWith("Volume")?`<small>${x===y?"Equal values":(x>y?A:B)+" ≈ "+fmt(ratio)+" × "+(x>y?B:A)}</small>`:""}`:""}</div>`}).join("")+
-
-
-
-
-
-
-
-
-
+const diameter="Diameter · km";
+ const lead=size?diameter:keys.includes(mass)?mass:keys.includes(dist)?dist:keys[0];
+ const larger=a[lead]>=b[lead]?A:B,smaller=larger===A?B:A;
+ const factor=(data[larger][lead]/data[smaller][lead]).toLocaleString('en',{maximumSignificantDigits:3});
+ const subject=(n,first=false)=>["Moon","Sun","Large Magellanic Cloud","Orion Nebula","Pleiades","ISS"].includes(n)?(first?"The ":"the ")+n:n;
+ const meaning=size?"as wide as":lead===dist?"as far away as":lead==="Altitude · km"?"as high above Earth as":"as massive as";
+ const headline=`${subject(larger,true)} is about <strong>${factor}×</strong> ${meaning} ${subject(smaller)}.`;
+ const rows=keys.map(key=>{
+  const x=a[key],y=b[key],max=Math.max(x,y),positive=Math.min(x,y)>0&&!key.includes("°C");
+  const line=(n,value)=>`<div><span>${n}</span><b>${key===diameter?value.toLocaleString("en"):fmt(value)}</b>${positive?`<div class="track34"><i style="width:${100*value/max}%"></i></div>`:""}</div>`;
+  const ratio=positive&&(level||key.startsWith("Volume"))?`<small>${x===y?"Equal values":(x>y?A:B)+" ≈ "+fmt(max/Math.min(x,y))+" × "+(x>y?B:A)}</small>`:"";
+  return `<section class="metric34"><h3>${key}</h3><div>${line(A,x)}${line(B,y)}</div>${ratio}</section>`
+ }).join("");
+ $("stats").innerHTML=`<div class="summary34">
+ ${size?`<canvas id="duo" width="1200" height="290" role="img" aria-label="Bodies shown on the same diameter scale"></canvas><div class="caption34"><span>${A}</span><span>${B}</span></div>`:""}
+ <p role="status">${headline}</p>
+ ${size?'<small>Diameters to scale · spacing illustrative · rings excluded</small>':""}</div>
+ ${rows}
+ <div class="notes34">
+ ${title?`<p>${title}</p>`:""}
+ <small>${[A,B].map(n=>link(data[n].source,n+" ↗")+" · "+(data[n].class||"orbits "+(data[n].around==="Sun"?"the Sun":data[n].around))).join("<br>")}</small>
+ <p>Each pair of bars starts at zero and uses its own scale. Values are rounded. ${!level&&size?"Mass measures how much matter an object contains. Gravity tells you how quickly a falling object speeds up.":""}</p></div>`+
  `<p>${keys.includes("Altitude · km")?"Typical examples, not live positions. Height above the surface changes over time. Add about 6,371 km to estimate the distance from Earth’s centre.":keys.includes(dist)?"Approximate distance from Earth or the Sun on interstellar scales. Black hole masses are inferred from motion or imaging. Stellar values are rounded, and luminosity means total energy emitted per second.":"Bars start at zero. Blue shows the first body, gold the second. Orbit size is the semimajor axis around each named parent. Spin is the length of a rotation, ignoring direction."}</p>`+
  (keys.includes("Diameter · km")?`<p>Calculated for spheres of mean radius, ignoring spin and terrain. Moons assume synchronous spin. The Sun rotates faster at its equator. ${link(nasa+"resource/solar-system-temperatures/","Planet temperatures ↗")} refer to surfaces or the one-bar pressure level on giants.</p>${level===2?"<p class='box'>With gravitational parameter μ = GM and radius r, acceleration g = μ/r² and escape speed = √(2μ/r). Density = mass / (4πr³/3). Values use rounded inputs. Irregular moons can differ strongly from this approximation.</p>":""}`:"")
  duo();
@@ -235,8 +315,8 @@ function duo(){
  const ctx=$("duo").getContext("2d"),max=Math.max(...[A,B].map(n=>data[n]["Diameter · km"]*(n==="Saturn"?1.75:1)));
  [A,B].forEach((n,k)=>{
  const r=131*data[n]["Diameter · km"]/max;
- ctx.fillStyle=k?"#ffd093":"#96dcff";ctx.font=innerWidth<650?"600 39px system-ui":"500 27px system-ui";ctx.textAlign="center";ctx.fillText(n,300+600*k,322);
- if(r>.5)drawPlanetSphere(ctx,n,300+600*k,144,r,.04,[-.58,-.32,.76],{resolution:r>40?256:96,slot:"compare",emissive:n==="Sun",tilt:n==="Saturn"?-.22:0});else ctx.fillText("Below one pixel",300+600*k,144)
+ if(r>.5)drawPlanetSphere(ctx,n,300+600*k,144,r,.04,[-.58,-.32,.76],{resolution:r>40?256:96,slot:"compare",emissive:n==="Sun",tilt:n==="Saturn"?-.22:0});
+ else d.querySelectorAll('.caption34 span')[k].textContent+=" · below one pixel";
  })
 }
 
@@ -407,7 +487,7 @@ function render(keep=false,grid=null){
  Field.stopScene();
  d.innerHTML=`<header><div class="spread"><small>COSMOS / FIELD GUIDE</small>${btn("Close ×","close")}</div><div class="levels">${["Overview","In depth","Equations"].map((s,k)=>btn(s,"level",k,k===level)).join("")}</div><div class="tabs">${tabs.map((s,k)=>btn(s,"tab",k,k===page)).join("")}</div></header><article>${[lesson,compare,physics,universe,timeline,glossary,experiments][page]()}</article>`;
  if(grid)d.querySelector(".stops32").replaceWith(grid);
- d.querySelector(page===0?".plate":"article h2").insertAdjacentHTML("afterend",hints());
+ d.querySelector(page===0?".plate":page===1?".compare34":"article h2").insertAdjacentHTML("afterend",hints());
  for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  const value=inputs.get((page===0?"chapter"+i:"lab")+el.id);if(value!==undefined)el.value=value
  }
@@ -434,7 +514,14 @@ d.onclick=e=>{
  const el=e.target.closest("button");if(!el)return;
  const x=el.dataset;if(el.closest(".atlas25"))return;
  if("rotate"in x||"resetfield"in x||"pulsefield"in x)return;
- if("match"in x){$("worldB").value=x.match;stats();return}
+ if("pick"in x){pickWorld(x.pick);return}
+ if("cancel"in x){pickWorld(null);return}
+ if("world"in x){
+  if($("catalog34").dataset.side==="0")A=x.world;else B=x.world;
+  pickWorld(null);stats();return
+ }
+ if("swap"in x){if(!$("catalog34").hidden)pickWorld(null);[A,B]=[B,A];stats();el.focus({preventScroll:true});return}
+ if("match"in x){B=x.match;stats();d.querySelector('[data-pick="1"]').focus({preventScroll:true});return}
  if("define"in x){$("definition").textContent=terms[x.define];return}
  if("experiment"in x){experiment=+x.experiment;page=6}
  if("close"in x)return d.close();

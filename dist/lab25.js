@@ -217,11 +217,12 @@ if(word==='Eccentricity')button('Compare escape paths ↗',()=>{d.close();window
  }
 
  if(page===4)article.append(bar);
+ if(page===1)article.querySelector("#more34").append(bar);
  for(let sel of article.querySelectorAll('select')){
  let box=document.createElement('div');box.className='atlas25 picks25';sel.parentElement.after(box);sel.hidden=true;
  let opts=[...sel.options],buttons=opts.map((o,j)=>button(o.textContent,b=>{sel.selectedIndex=j;sel.dispatchEvent(new Event('input',{bubbles:true}));sync()},box));
  function sync(){buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===sel.selectedIndex))}
- sync();if(opts.length>12){let f=document.createElement('input');f.placeholder='Find '+(sel.id==='worldA'?'first':'second')+' object';f.type='search';f.setAttribute('aria-label',f.placeholder);box.prepend(f);f.oninput=()=>buttons.forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(f.value.toLowerCase()))}
+ sync();
  }
 };
 
