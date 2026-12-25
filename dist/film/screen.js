@@ -40,7 +40,7 @@ async function init(){
   $('#help').textContent={movie:'Play with sound · Use the video controls for captions, speed and fullscreen.',preview:'Choose Film to skip the trailer.',scroll:'Scroll or swipe over the film to travel through time. Use the arrows for individual scenes.',read:'Still frames and transcript · Use the arrows to move through the story.'}[mode];
   if(read){video.removeAttribute('src');video.load()}
   else{
-   const path=trailer?'intro.mp4':'cosmos.mp4';
+   const path=trailer?'intro.mp4?v=2':'cosmos.mp4?v=2';
    if(video.getAttribute('src')!==path)video.src=path;
    $('#cc').track.mode=trailer||scrub?'disabled':'showing';
   }
