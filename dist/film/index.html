@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Here We Are · COSMOS</title>
-<link rel="stylesheet" href="screen.css"><script defer src="screen.js"></script></head>
+<link rel="stylesheet" href="screen.css?v=4"><script defer src="hls.light.min.js"></script><script defer src="screen.js?v=4"></script></head>
 <body><header><a href="../" class="brand">◯　C O S M O S</a><a href="../#explore">Explore the universe ↗</a></header>
 <main><div class="head"><div><small>A COSMOS ORIGINAL　 /　 05:10</small><h1>Here We Are</h1></div>
 <nav aria-label="Viewing mode"><button id="movie">Film</button><button id="preview">36s trailer</button><button id="scroll">Scroll</button><button id="read">Read</button></nav></div>
@@ -9,9 +9,11 @@
 <img id="still" src="40.webp" alt="" hidden>
 <a id="end" href="../#explore" hidden>Explore the universe →</a></div>
 <div class="bar"><button id="back" aria-label="Previous shot">←</button><input type="range" min="0" max="309.96" step=".04" value="0" aria-label="Time in film"><button id="forward" aria-label="Next shot">→</button><output>00:00</output></div>
-<p id="help"></p>
+<div id="quality" role="group" aria-label="Video quality"><span>Playback quality</span><button id="hd" aria-pressed="true">HD</button><button id="uhd" aria-pressed="false">4K UHD</button></div>
+<p id="help" role="status"></p>
 <div id="note"><small id="age"></small><h2></h2><p id="story"></p><a id="source" target="_blank" rel="noopener">Explore the science ↗</a></div>
 </section><aside><small>CHAPTERS　 /　 12</small><div id="list"></div></aside></div>
 <footer>Illustrated reconstructions · Time, motion and scale are compressed. Planet placements, the cosmic web and microscopic scenes are symbolic. Narration is synthetic. Sound in space is artistic.<br>
 Planet maps adapted for lighting and projection from <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Enhanced temperature colours use <a href="https://lambda.gsfc.nasa.gov/product/wmap/dr5/ilc_map_get.html">NASA WMAP</a> data.<br>
-<a href="en.vtt" download>English captions</a>　<a href="cosmos.mp4" download>Download film</a>　<a href="../">Back to COSMOS</a></footer></main></body></html>
+Nebula imagery adapted from the <a href="https://github.com/Bharath-vinayagam/cosmos-explorer/blob/main/README.md">COSMOS astronomy collection and credits</a>. The marine organisms are artistic reconstructions.<br>
+<a href="en.vtt" download>English captions</a>　<a href="cosmos.mp4" download>Download HD film</a>　<a href="intro-4k.mp4" download>Download 4K trailer</a>　<a href="../">Back to COSMOS</a></footer></main></body></html>

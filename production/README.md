@@ -1,5 +1,18 @@
 # Here We Are
 
+## Current release · native UHD
+
+The 41 camera shots are rendered to 3840 × 2160 RGB buffers at 24 fps. The renderer uses projections, procedural layers, raster textures, simulated lighting and projected 3D particles. Source maps have individual resolutions. The biological sequences are animated illustrations of microbes, photosynthetic colonies and jellyfish. Galaxy positions, accretion, the microwave background colour range and gas motion are illustrative.
+
+1. Run in this directory on Windows with the original audio in `../../cinema` and the scientific Python packages described below. The delivery scripts use Intel Quick Sync for H.264. Compile `zig cc -O3 -ffast-math -march=native -shared deep.c -o ../../cinema/deep.dll` with Zig 0.13.
+2. Run `python native.py test` and then `python native.py 0 41`. Each new shot uses the preceding shot's saved final frame. Resume at the first missing shot with the same ending index of 41.
+3. Run `python deliver.py`. It checks each shot before concatenation, renders a trailer from the native shots and packages HD and UHD delivery files. Keep the uncompressed audio and local high bitrate master outside Git. The website serves the 4K movie as fragmented MP4 over HLS, with native HLS or the bundled hls.js light player. The 4K trailer uses a single MP4. HD and Scroll use 720p derivatives.
+4. Publish `dist` including the complete `film/uhd` directory. Check that the playlist and its initialization and media segments load. Verify both video qualities, the last frame, chapter jumps and caption playback after deployment.
+
+The notes below document the earlier 720p release. Its renderer and upscaling scripts are retained for reference. Running the old master script would overwrite current web assets.
+
+## Previous release
+
 The public experience lives in `dist/film/`. Visit `/film/` from the site menu or Learn → Timeline. The homepage loads no film scripts or video. Static HTML, CSS and JavaScript share a single 41-shot JSON file. The MP4 uses one-second keyframes for seeking. The default film waits for a user gesture, so sound is optional and data is conserved. Read mode removes the movie source. Captions are English WebVTT. The scroll mode is local to the player. Seek with the time slider for keyboard access.
 
 ## Production

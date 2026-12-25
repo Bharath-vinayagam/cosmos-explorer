@@ -4,7 +4,18 @@ const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0'
 async function init(){
  const shots=await fetch('story.json').then(r=>r.json());
  const chapters=shots.filter((s,i)=>s.chapter!==shots[i-1]?.chapter);
- let mode='',idx=-1,pos=0,frame=0,anchor=0;
+ let mode='',idx=-1,pos=0,frame=0,anchor=0,high=false,stream=null;
+ function fallback(){
+  if(!high)return;
+  high=false;change(mode,true);
+  $('#help').textContent='4K playback was unavailable. Continuing in HD.';
+ }
+ function quality(value){
+  if(value===high)return;
+  high=value;change(mode,true);
+ }
+ $('#hd').onclick=()=>quality(false);
+ $('#uhd').onclick=()=>quality(true);
  const modes=['movie','preview','scroll','read'];
  const buttons=chapters.map(s=>{
   const b=document.createElement('button'),pic=new Image(),title=document.createElement('span'),time=document.createElement('time');
@@ -30,21 +41,31 @@ async function init(){
   if(mode!=='read'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{video.currentTime=pos})}
  }
  function change(next,play=false){
-  const reset=mode==='preview'||next==='preview';mode=next;idx=-1;
+  const reset=(mode==='preview')!==(next==='preview');mode=next;idx=-1;
+  if(stream){stream.destroy();stream=null}
   video.pause();cancelAnimationFrame(frame);
   modes.forEach(m=>$('#'+m).setAttribute('aria-pressed',String(next===m)));
   const read=next==='read',trailer=next==='preview',scrub=next==='scroll';
+  $('#quality').hidden=read||scrub;
+  $('#hd').setAttribute('aria-pressed',String(!high));
+  $('#uhd').setAttribute('aria-pressed',String(high));
+  if(reset||pos>=309.95||trailer&&pos>=35.96)pos=0;
   video.hidden=read;$('#still').hidden=!read;range.max=trailer?36:309.96;
   video.controls=!scrub;video.muted=scrub;
   stage.style.touchAction=scrub?'none':'auto';
   $('#help').textContent={movie:'Play with sound · Use the video controls for captions, speed and fullscreen.',preview:'Choose Film to skip the trailer.',scroll:'Scroll or swipe over the film to travel through time. Use the arrows for individual scenes.',read:'Still frames and transcript · Use the arrows to move through the story.'}[mode];
   if(read){video.removeAttribute('src');video.load()}
   else{
-   const path=trailer?'intro.mp4?v=2':'cosmos.mp4?v=2';
-   if(video.getAttribute('src')!==path)video.src=path;
+   const path=trailer?(high?'intro-4k.mp4':'intro.mp4?v=4'):high&&!scrub?'uhd/film.m3u8':'cosmos.mp4?v=4';
+   if(path.endsWith('m3u8')&&!video.canPlayType('application/vnd.apple.mpegurl')){
+    if(!window.Hls?.isSupported())return fallback();
+    const session=new Hls({startPosition:pos,maxBufferLength:18,maxMaxBufferLength:32,backBufferLength:10});
+    stream=session;
+    session.on(Hls.Events.ERROR,(_,event)=>{if(event.fatal&&stream===session)fallback()});
+    session.attachMedia(video);session.loadSource(path);
+   }else if(video.getAttribute('src')!==path)video.src=path;
    $('#cc').track.mode=trailer||scrub?'disabled':'showing';
   }
-  if(reset||pos>=309.95)pos=0;
   if(pos||scrub||video.ended)seek(pos);else update(0);
   if(play&&!read&&!scrub)video.play().catch(()=>{});
  }
@@ -55,7 +76,7 @@ async function init(){
  video.ontimeupdate=()=>{if(['movie','preview'].includes(mode)&&!video.seeking&&!video.paused)update(video.currentTime)};
  video.onseeked=()=>{if(mode==='movie'||mode==='preview')update(video.currentTime)};
  video.onended=()=>{if(mode==='preview')change('movie');else update(310)};
- video.onerror=()=>{if(mode!=='read'&&video.hasAttribute('src')){change('read');$('#help').textContent='Video unavailable. Continue with the illustrated transcript.'}};
+ video.onerror=()=>{if(high&&mode!=='scroll')return fallback();if(mode!=='read'&&video.hasAttribute('src')){change('read');$('#help').textContent='Video unavailable. Continue with the illustrated transcript.'}};
  stage.addEventListener('wheel',e=>{if(mode!=='scroll'||e.ctrlKey)return;e.preventDefault();seek(pos+e.deltaY*(e.deltaMode?1:.035))},{passive:false});
  stage.onpointerdown=e=>{if(mode==='scroll'){anchor=e.clientY;stage.setPointerCapture(e.pointerId)}};
  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)&&mode==='scroll'){seek(pos+(anchor-e.clientY)*.09);anchor=e.clientY}};
