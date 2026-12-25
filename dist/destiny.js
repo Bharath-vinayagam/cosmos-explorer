@@ -232,7 +232,7 @@ function illustrate(time,dt){
    bg(w,h,k,s.yaw);ctx=dest;evo.skyYaw=s.yaw
   }
   ctx.drawImage(evo.sky,0,0,can.width/d,can.height/d)
- }else bg(w,h,k,u);
+ }else if(k!==6)bg(w,h,k,u);
  if(k===0){
  const j=idx("endPoint"),[name,d]=ranges[j],actual=idx("distanceView"),t=d/299792.458;
  let L=w*.66,dx=L*.5*Math.cos(u*.57)*s.zoom,dy=h*.21*Math.sin(u*.57+v)*s.zoom;
@@ -275,7 +275,7 @@ function illustrate(time,dt){
  }else if(!(falling?$("pairView"):$("holeDiagram")).checked||h<215)shadow(x,y,r*1.72,u,.29+v,distance,falling,s.clock);
  hud((falling?"Free fall":"Observer")+"　·　"+fmt(distance)+" Rₛ　·　"+(Math.abs(distance-1)<1e-6?"At horizon crossing":distance<1?"Inside horizon":"Outside horizon"))
  }else if(k===6){
- historyScene(n("ageStep"),x,y,r,u,v,w,h);
+ historyScene(n("ageStep"),x,y,r,u,v,w,h,s.clock);
  }else if(k===7){
  const j=idx("studioKind");if(j>2)extraArt(j-3,x,y,r,u,s.clock);
  if(!j){let R=r*.47*n("dr");for(let i=0;i<14;i++){let a=i*TAU/14;path([1.8,1.12].map(b=>[x+Math.cos(a)*R*b,y+Math.sin(a)*R*b]),"#82e2ff88",1.5);mark(x+Math.cos(a)*R*1.12,y+Math.sin(a)*R*1.12,2,"#84fada")}globe("Earth",x,y,R,.03+u/TAU,v)}
@@ -292,10 +292,10 @@ function loop(t){
  if(k<0)return;
  frame=requestAnimationFrame(loop);
  if($("academy").open||document.hidden){then=t;return}
- if(k!==4&&refresh&&t-refresh< (k===5?58:k===1||k===6?50:34))return;
- let dt=Math.max(0,Math.min(k===4?.05:.15,(t-then)/1000));then=t;refresh=t;
+ if(k!==4&&k!==6&&refresh&&t-refresh< (k===5?58:k===1||k===6?50:34))return;
+ let dt=Math.max(0,Math.min(k===4||k===6?.05:.15,(t-then)/1000));then=t;refresh=t;
  if(states[k].run)states[k].clock+=dt;
- museumTick(t);illustrate(t,dt)
+ museumTick(t,dt);illustrate(t,dt)
 }
 function setScene(){
  let j=idx("stScene"),special=j===0||j===7;
@@ -390,12 +390,19 @@ all(".galaxyRow",charts).forEach((el,i)=>el.onclick=()=>{let obj=[...nearbyGalax
 win.addEventListener("click",e=>{
  const b=e.target.closest("button"),act=b?.dataset.act;if(!act)return;
 
- if(["ago","after"].includes(act)){transitionToScene();tour=0}switch(act){
+ if(["ago","after"].includes(act)){transitionToScene();tour=0;historyStarted=true;historyElapsed=0}switch(act){
  case "send":depart=performance.now();$("tripStatus").textContent="Travelling…";b.textContent="Send again";break;
  case "approach":if($("sizePair").checked){$("sizePair").checked=false;$("atlasScale").selectedIndex=0;break}if(idx("atlasScale")!==2)mapSource=idx("atlasScale");$("atlasScale").selectedIndex=idx("atlasScale")===2?mapSource:2;flightStart=reduced.matches?0:performance.now();break;
  case "landmarks":visitObject(nearbyGalaxies[idx("atlasPick")-1]);return;
  case "nova":window.leaveLab();$("novaJump").click();return;
- case "rewind":if(tour){tour=0}else{sliderChange("ageStep",1);tour=performance.now()}break;
+ case "rewind":
+  if(tour)tour=0;
+  else{
+   if(!historyStarted||n("ageStep")===12){sliderChange("ageStep",1);historyElapsed=0}
+   historyStarted=true;tour=1
+  }break;
+ case "historyRate":historySpeed=historySpeed===1?2:historySpeed===2?.5:1;b.textContent=historySpeed+"×";return;
+ case "historyReset":sliderChange("ageStep",1);historyStarted=false;tour=0;tidy();return;
  case "nextStage":if(n("lifePhase")===6)$("restartLife").click();else driftTo(n("lifePhase")+1);return;
  case "ago":$("ageStep").stepDown();break;
  case "after":$("ageStep").stepUp();break;
@@ -483,7 +490,7 @@ $("voyStats").insertAdjacentHTML("beforebegin",addToggle("chase","Follow the lig
 $("lifeStory").insertAdjacentHTML("beforebegin",addToggle("coreView","Look inside the star"));
 $("atlasStats").insertAdjacentHTML("beforebegin",addToggle("sizePair","Compare disk sizes"));
 $("eraStory").insertAdjacentHTML("beforebegin",button("Play from the beginning","rewind"));
-let tour=0;
+let tour=0,historyElapsed=0,historySpeed=1,historyStarted=false;
 for(let [j,page] of pages.entries())for(let d of all(".drawer",page)){
  const nav=document.createElement("nav"),lesson=document.createElement("section"),science=document.createElement("section"),chart=document.createElement("div");
  let panel={j,d,nav,lesson,science,chart,i:0};panels.push(panel);
@@ -512,12 +519,18 @@ for(let [j,page] of pages.entries())for(let d of all(".drawer",page)){
 }
 function currentPanel(){return panels.find(p=>p.j===k&&!p.d.closest(".dgrid").hidden)}
 function prepRoom(){
- sheet(1);tour=0;previousArt=null;
+ sheet(1);tour=0;historyElapsed=0;historyStarted=false;previousArt=null;
  let p=currentPanel();if(p)study(p,0);
 }
 let lastTick=0;
-function museumTick(t){
- if(tour&&k===6&&t-tour>3400){tour=t;autoStep=true;sliderChange("ageStep",n("ageStep")+1);autoStep=false;if(n("ageStep")===12){tour=0;tidy()}}
+function museumTick(t,dt){
+ if(tour&&k===6&&!document.querySelector("#observatory25[open]")){
+  historyElapsed+=dt*historySpeed;
+  if(historyElapsed>=5){
+   historyElapsed=0;autoStep=true;sliderChange("ageStep",n("ageStep")+1);autoStep=false;
+   if(n("ageStep")===12){tour=0;tidy()}
+  }
+ }
  if(t-lastTick>150){lastTick=t;updateMuseum()}
 }
 
@@ -615,22 +628,119 @@ function hrChart(i,b){
 eras.splice(1,0,["Earliest fraction of a second","Inflation?","A proposed rapid expansion could stretch microscopic fluctuations to cosmic scales. The mechanism is unknown."],["First second","Particle soup","Cooling quarks bind into protons and neutrons. Matter and antimatter largely annihilate."]);
 eras.splice(5,0,["Before the first stars","Dark ages","Neutral gas fills space. Gravity slowly draws it into denser regions. The background radiation shifts to longer wavelengths."]);
 eras.splice(8,0,["Over billions of years","The cosmic web","Matter gathers along filaments around growing voids. Galaxy groups form at intersections."]);
-function historyScene(j,x,y,r,u,v,w,h){
- let rng=random(231),t=states[6].clock;
- if(j<=4){
- for(let i=0;i<450;i++){let a=rng()*TAU+u,d=(rng()+t*(j===2?.22:.015))%1*Math.max(w,h)*states[6].zoom,X=x+d*Math.cos(a),Y=y+d*Math.sin(a);halo(X,Y,14+54*rng(),j===3&&i%2?"#406deb":"#ff8441",.23);if(j>=3&&i%5===0){mark(X,Y,3,"#ffc595");if(j===4){mark(X+4,Y,3,"#73c9ff");mark(X+2,Y+4,3,"#ffdead")}}}
- }else if(j===5){
- for(let i=0;i<1000;i++){let X=rng()*w,Y=rng()*h;halo(X,Y,12+rng()*38,Math.sin(X*.04+u)+Math.sin(Y*.075)+rng()>.55?"#ff9142":"#468dce",.37)}
- }else if(j===10){globe("Sun",x-r*.45,y,r*.35,u/TAU,0,"early",true);for(let i=1;i<5;i++){let a=i*1.53+t*.5/i,d=r*(.42+i*.21);ctx.beginPath();ctx.ellipse(x-r*.45,y,d,d*.35,0,0,TAU);ctx.strokeStyle="#93d5ff55";ctx.stroke();globe(["","Mercury","Venus","Earth","Mars"][i],x-r*.45+d*Math.cos(a),y+d*.35*Math.sin(a),r*.065,u/TAU,v,"early"+i)}}
- else if(j===12){disk(x,y,r*.45,u,.75+v);halo(x,y,r*2,"#341b56",.19)}
- else{
- web(x,y,r*1.34,u,v,j===6?1000:2700);
- if(j===6){ctx.fillStyle="#010516c9";ctx.fillRect(0,0,w,h)}
- if(j===7)for(let i=0;i<60;i++){let X=rng()*w,Y=rng()*h;halo(X,Y,25,"#81abff",.7);mark(X,Y,1.7,"white")}
- if(j>=8){for(let i=0;i<(j===8?5:19);i++){let a=i*2.4+u,d=r*(.32+.9*rng());halo(x+Math.cos(a)*d,y+Math.sin(a)*d*.7,14,"#ffd9ab",.72)}
- if(j!==9)disk(x,y,r*(j===11?.32:.56),u,.87+v)}
+// Both timelines use the same evolving projections. Distances and time are illustrative.
+const historyAssets=new Map();
+function historyTexture(id){
+ if(historyAssets.has(id))return historyAssets.get(id);
+ const c=document.createElement('canvas'),g=c.getContext('2d'),rng=random(304+id);
+ const n=c.width=c.height=id===0?512:384;
+ if(!id){
+  const img=g.createImageData(n,n),a=img.data;
+  const noise=Float32Array.from({length:65536},()=>rng()-.5);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   let f=0;
+   for(let k=2;k<=256;k*=2){
+    let X=i*k/n,Y=j*k/n,x=X|0,y=Y|0,u=smooth24(X-x),v=smooth24(Y-y);
+    let l=x+256*y;
+    f+=((noise[l]*(1-u)+noise[(l+1)&65535]*u)*(1-v)+(noise[(l+256)&65535]*(1-u)+noise[(l+257)&65535]*u)*v)*Math.pow(k,-.27)
+   }
+   let l=4*(j*n+i);a[l]=a[l+1]=a[l+2]=130+f*235;a[l+3]=255
+  }
+  g.putImageData(img,0,0)
+ }else{
+  const glow=g.createRadialGradient(192,192,0,192,192,192);
+  glow.addColorStop(0,'#fffde2');glow.addColorStop(.08,'#ffbf88b0');glow.addColorStop(.4,'#7ba0ff28');glow.addColorStop(1,'#10204800');
+  g.fillStyle=glow;g.fillRect(0,0,n,n);
+  for(let j=0;j<15000;j++){
+   let r=173*rng()**1.5,a=j%3*TAU/3+r*.035+(rng()+rng()-1)*.88+(j%4?0:rng()*6);
+   g.fillStyle=r<38?'#ffdfa6':j%6?'#99bdff':'#ffcbea';g.globalAlpha=.09+rng()*.67;
+   g.fillRect(192+Math.cos(a)*r,192+Math.sin(a)*r,1.3,1.3)
+  }
  }
+ historyAssets.set(id,c);return c
 }
+function historyScene(j,x,y,r,u,v,w,h,t){
+ const rng=random(231),span=Math.max(w,h),a=u*.6;
+ ctx.save();ctx.fillStyle='#020610';ctx.fillRect(0,0,w,h);
+ if(j<=6){
+  ctx.save();ctx.translate(x,y);ctx.rotate(a*.21);
+  let d=span*(1.75+.16*Math.sin(t*.14));
+  ctx.drawImage(historyTexture(0),-d*.5,-d*.5,d,d);
+  ctx.globalCompositeOperation='overlay';ctx.rotate(.74-a*.4);
+  ctx.drawImage(historyTexture(0),-d*.65,-d*.65,d*1.3,d*1.3);
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=['','#f76310bc','#91312da8','#701a39ae','#91332eb2','#223d6e91','#020717f5'][j];ctx.fillRect(-d,-d,2*d,2*d);
+  ctx.restore();
+  if(j<=4){
+   ctx.globalCompositeOperation='lighter';
+   for(let i=0;i<520;i++){
+    const z=(rng()+t*(j===2?.22:.033))%1,angle=rng()*TAU+a,dist=(.1+z*z)*span*r/Math.min(w,h)*2.6;
+    const X=x+Math.cos(angle)*dist,Y=y+Math.sin(angle)*dist,fade=Math.sin(z*Math.PI);
+    solarGlow(X,Y,(9+rng()*39)*z,j===3&&i%2?'#427fea':'#ff9f47',.42*fade);
+    if(j>2&&i%4===0){
+     ctx.globalAlpha=fade;mark(X,Y,3*z,'#ffe3b0');
+     if(j===4){mark(X+4*z,Y,3*z,'#73c9ff');mark(X+2*z,Y+4*z,3*z,'#ffdead')}
+    }
+   }
+  }
+  ctx.restore();return
+ }
+ const co=Math.cos(a),si=Math.sin(a),cp=Math.cos(v),sp=Math.sin(v);
+ const project=(X,Y,Z)=>{
+  const z=Z*co+X*si,m=1/(1+.35*(z*cp-Y*sp));
+  return [x+(X*co-Z*si)*r*m,y+(Y*cp+z*sp)*r*m,m]
+ };
+ ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<1550;i++){
+  let [X,Y,m]=project((rng()-.5)*6,(rng()-.5)*3.7,rng()*2-1);
+  let s=.36+rng()**9*1.25;
+  ctx.globalAlpha=(.12+rng()*.67)*(j===12?.25:1);
+  ctx.fillStyle=i%3?'#a2caff':'#fff1d6';ctx.fillRect(X,Y,m*s,m*s);
+  if(i%49===0&&j!==12){solarGlow(X,Y,m*7,'#89bfff',.26);solarGlow(X,Y,m*1.5,'#ffffff',.95)}
+ }
+ ctx.restore();
+ ctx.save();
+ if(j===7||j===9||j===11){
+  if(j===9)web(x,y,r*1.34,u,v,900);
+  else {
+   ctx.globalCompositeOperation='lighter';
+   for(let i=0;i<62;i++){
+    let [X,Y,m]=project((rng()-.5)*4,(rng()-.5)*2.6,rng()*2-1);
+    solarGlow(X,Y,r*.44*m,i%2?'#324d92':'#832853',.16);
+    if(j===7){solarGlow(X,Y,23*m,'#769aff',.36);solarGlow(X,Y,4*m,'#f2ffff',1)}
+   }
+  }
+ }
+ if(j===10){
+  let cx=x-r*.35;
+  for(let i=1;i<=4;i++){
+   let angle=i*1.53+t*.45/i+u,d=r*(.4+i*.24);
+   ctx.beginPath();ctx.ellipse(cx,y,d,d*.35,0,0,TAU);ctx.strokeStyle='#a5cfff44';ctx.stroke();
+   globe(['','Mercury','Venus','Earth','Mars'][i],cx+d*Math.cos(angle),y+d*.35*Math.sin(angle),r*.057,.04,v,'history'+i)
+  }
+  solarSurface(cx,y,r*.32,u,v,0,0)
+ }else if(j===8||j===11||j===12){
+  ctx.globalAlpha=1;
+  const disk=historyTexture(1);
+  for(let i=j===12?0:32;i>=0;i--){
+   let [X,Y,m]=i?project((rng()-.5)*5,(rng()-.5)*3,rng()*2-1):[x,y,1];
+   const size=i?r*(.035+.12*rng())*m:r*(j===8?.86:j===11?.78:.50);
+   ctx.save();ctx.translate(X,Y);ctx.rotate(i?rng()*TAU:-.38);
+   ctx.scale(1,.12+.8*Math.abs(Math.cos(v+(i?rng()*2:.98))));
+   ctx.rotate(-u*(i?.45:1));ctx.drawImage(disk,-size,-size,2*size,2*size);ctx.restore()
+  }
+ }
+ ctx.restore()
+}
+window.drawGuideEra=(canvas,stage,time)=>{
+ const previous=ctx;
+ try{
+  ctx=canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height;
+  historyScene([1,4,5,7,8,10,11,12][stage],w/2,h/2,h*.51,time*.085,.1,w,h,time)
+ }finally{ctx=previous}
+};
+
 function physicsInfo(){
  let j=idx("studioKind"),T=n("dk"),R=n("dr"),M=n("dm"),V=n("dv"),peak=2897772/T;
  if(j===0)return ["A fall near the surface",fmt(9.82*M/R**2)+" m/s²","After one second in vacuum, a released object has fallen about "+fmt(4.91*M/R**2)+" metres. At fixed mass, doubling radius quarters the acceleration.","g = GM/R²","Spherical body. Near the surface, distance fallen is approximately gt²/2 when released from rest.",plot(x=>9.82*M/(.5+x*1.5)**2,"Radius · 0.5 → 2 Earths","Surface gravity · m/s²",(R-.5)/1.5)];
@@ -711,7 +821,7 @@ function transitionToScene(){
  previousArt=document.createElement("canvas");previousArt.width=c.width;previousArt.height=c.height;previousArt.getContext("2d").drawImage(c,0,0);changeTime=performance.now()
 }
 function overlayLab(w,h,r,x,y,time){
- if(previousArt&&(k===6||k===4)){let f=Math.min(1,(time-changeTime)/720);ctx.save();ctx.globalAlpha=k===4?1-smooth24(f):Math.max(0,1-f);ctx.drawImage(previousArt,0,0,w,h);ctx.restore();if(f>=1)previousArt=null}
+ if(previousArt&&(k===6||k===4)){let f=Math.min(1,(time-changeTime)/(k===6?1150:720));ctx.save();ctx.globalAlpha=1-smooth24(f);ctx.drawImage(previousArt,0,0,w,h);ctx.restore();if(f>=1)previousArt=null}
  if(h<215&&!(k===5&&holeView.mode==="fall"&&$("seeStrain").checked))return;
  if(k===0){
  let [name,d]=ranges[idx("endPoint")],p=depart===null?0:Math.min(1,(time-depart)/(idx("endPoint")?6000:1282));
@@ -753,11 +863,11 @@ function overlayLab(w,h,r,x,y,time){
 $("fallPanel").insertAdjacentHTML("afterbegin",addToggle("pairView","Compare observers · illustrated"));
 q(".lensInfographic",lensing).insertAdjacentHTML("beforebegin",addToggle("holeDiagram","Show horizon cross-section"));
 $("eraStory").insertAdjacentHTML("beforebegin",addToggle("expandView","Animate expanding distances"));
-$("ageStep").oninput=()=>{if(!autoStep)tour=0};
+$("ageStep").oninput=()=>{if(!autoStep){tour=0;historyElapsed=0;historyStarted=true}};
 let autoStep=false;
 function tidy(){
  $("expandView").parentNode.hidden=n("ageStep")!==11;
- q('[data-act="rewind"]').textContent=tour?"Pause timeline":"Play from the beginning";
+ q('[data-act="rewind"]').textContent=tour?"Pause timeline":!historyStarted||n("ageStep")===12?"Play from the beginning":"Resume timeline";
  if(k===1&&$("sizePair").checked)q('[data-act="approach"]').textContent="Return to map";
 }
 function stageLine(){return idx("birthMass")?"Massive · possible neutron star or black hole":"Sun-like · white dwarf"}
@@ -827,7 +937,10 @@ function expandScience(){
  let info=document.createElement("p");info.textContent="One arcsecond is 1/3,600 of a degree. GPS accounts for both the effect of gravity on clock rates and the motion of orbiting satellites.";s.prepend(info);
  $("chase").parentNode.after(q('[data-act="send"]',pages[0]));
  $("lifeStory").insertAdjacentHTML("afterend",'<p id="fate" class="starFate"></p>');
- $("ageStep").parentNode.before(q('[data-act="rewind"]'));
+ const transport=document.createElement('div');transport.className="film30";
+ $("ageStep").parentNode.before(transport);transport.append(q('[data-act="rewind"]'));
+ transport.insertAdjacentHTML("beforeend",button("↺","historyReset")+button("1×","historyRate"));
+ transport.children[1].setAttribute('aria-label','Restart timeline');transport.children[2].title='Change timeline speed';
 }
 expandScience();
 

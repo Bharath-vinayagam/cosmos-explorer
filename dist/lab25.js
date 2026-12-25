@@ -51,6 +51,11 @@ const chapters=[
 ];
 const sources=['https://science.nasa.gov/asset/hubble/three-steps-to-the-hubble-constant-2/','https://science.nasa.gov/universe/','https://www.einstein-online.info/en/','https://science.nasa.gov/solar-system/orbits-and-keplers-laws/','https://science.nasa.gov/ems/','https://www.einstein-online.info/en/','https://www.einstein-online.info/en/','https://science.nasa.gov/universe/stars/types/','https://science.nasa.gov/universe/dark-matter-dark-energy/','https://science.nasa.gov/universe/black-holes/','https://science.nasa.gov/universe/','https://home.cern/science/physics/extra-dimensions-gravitons-and-tiny-black-holes'];
 const terms={
+'Atom':'A tiny nucleus surrounded by electrons. The number of protons in the nucleus determines the element.',
+'Ion':'An atom or molecule with a net electric charge because it has gained or lost electrons.',
+'Plasma':'A gas containing free electrons and ions. Electric and magnetic fields shape its motion. Most of the visible Sun is plasma.',
+'Nuclear fusion':'Light nuclei combine into heavier nuclei. In the Sun, converting hydrogen into helium releases energy that eventually escapes as light.',
+'Recombination':'As the early universe cooled, electrons joined nuclei to form neutral atoms. Light could then travel much farther without scattering.',
 'Geodesic':'The straightest possible path in curved geometry. A falling satellite follows a spacetime geodesic when drag is negligible.',
 'Barycentre':'Shared centre of mass. Earth and the Moon both move around a point inside Earth.',
 'Angular momentum':'A measure of rotational motion. A comet conserves it by moving faster near the Sun as its distance shrinks.',
@@ -153,21 +158,51 @@ window.terms25=terms;window.guide25=(d,page,dict)=>{
  for(let r of recent)button("Recent · "+r[1],()=>launch(...r),menu).className="recent26";chapters.forEach(([name,q],i)=>{let b=button('',()=>launch(i),menu);b.dataset.topic=i;b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+name+'</small><b>'+q+' ↗</b>'});
  let bar=document.createElement('div');bar.className='atlas25 guideNav25';article.prepend(bar);
  let topic=[0,3,5,10,7,11,8][page];button('▷ '+chapters[topic][1],()=>launch(topic),bar);
- if(page===5){bar.querySelector('button').remove();header.querySelector('.levels').hidden=true;
- let search=document.createElement('input');search.type='search';search.placeholder='Find a term or example';search.setAttribute('aria-label',search.placeholder);bar.append(search);
- let entries=[...article.querySelectorAll('details')];search.oninput=()=>entries.forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(search.value.toLowerCase()));
- for(let el of entries){let word=el.querySelector('summary').textContent;
- let id=/eccentric|apsis|semimajor|bary|angular|escape/i.test(word)?3:/hole|horizon|tidal|singularity|accretion|Rₛ/.test(word)?9:/entropy|vacuum/i.test(word)?11:/metric|space|timelike|lightlike/i.test(word)?6:/redshift|lens|doppler|spectral/i.test(word)?4:/factor|filament|microwave|Mpc/.test(word)?10:/luminosity|R☉/i.test(word)?7:/time|lorentz|frame|^c$/i.test(word)?5:/density/i.test(word)?1:/gravity|^g$/.test(word)?2:0;
- let box=document.createElement('div');box.className='atlas25';el.append(box);
- button('▷ Explore '+chapters[id][0],()=>launch(id,word==='Gravitational lensing'?'Einstein ring':word==='Doppler effect'?'Doppler shift':word==='Density'?'Density':undefined),box);
- let diagram=document.createElementNS('http://www.w3.org/2000/svg','svg');diagram.setAttribute('viewBox','0 0 300 78');diagram.style.width='100%';diagram.setAttribute('aria-hidden','true');
+if(page===5){
+  header.querySelector('.levels').hidden=true;bar.remove();
+  const title=article.querySelector('h2');
+  title.insertAdjacentHTML('afterend','<section class="atlas25 lex30"><div class="find30"><input type="search" placeholder="Search terms or symbols" aria-label="Search glossary"><button type="button">Clear</button></div><div class="topics30" role="group" aria-label="Filter by topic"></div><small role="status"></small><div class="terms30"></div></section>');
+  let lex=article.querySelector('.lex30'),find=lex.querySelector('input'),clear=lex.querySelector('button'),group=lex.querySelector('.topics30'),list=lex.querySelector('.terms30'),status=lex.querySelector('small');
+  const names={AU:'Astronomical unit',ly:'Light-year',Mpc:'Megaparsec',c:'Speed of light',g:'Gravitational acceleration','R☉':'Solar radius','Rₛ':'Schwarzschild radius',arcsec:'Arcsecond'};
+  const aliases={'Cosmic microwave background':'cmb','Semimajor axis':'semi major axis','Barycentre':'barycenter','Accretion disk':'accretion disc','Rₛ':'rs','R☉':'r sun'};
+  const normalize=s=>s.toLowerCase().normalize('NFKC').replace(/[-– ]/g,'');
+  const entries=[...article.querySelectorAll('details')].map(el=>{
+   const word=el.querySelector('summary').textContent,meaning=el.querySelector('p'),name=names[word]||word;
+   const id=/^(Atom|Ion|Plasma|Nuclear fusion|Recombination)$/.test(word)?1:/eccentric|apsis|semimajor|bary|angular|escape/i.test(word)?3:/hole|tidal|singularity|accretion|Rₛ/i.test(word)?9:/entropy|vacuum/i.test(word)?11:/metric|spacelike|timelike|lightlike|geodesic/i.test(word)?6:/lens|doppler|spectral|^c$/i.test(word)?4:/horizon|redshift|factor$|filament|microwave/i.test(word)&&word!=='Lorentz factor'?10:/luminosity|R☉/i.test(word)?7:/time|lorentz|frame/i.test(word)?5:/density/i.test(word)?1:/gravity|^g$/i.test(word)?2:0;
+   const topic=['Scale','Matter','Gravity','Gravity','Light','Spacetime','Spacetime','Light','Universe','Gravity','Universe','Universe'][id];
+   const card=document.createElement('section'),head=document.createElement('h3');
+   head.textContent=name;
+   if(names[word]){let badge=document.createElement('span');badge.textContent=word;head.append(badge)}
+   card.append(head,meaning);
+    let diagram=document.createElementNS('http://www.w3.org/2000/svg','svg');diagram.setAttribute('viewBox','0 0 300 78');diagram.style.width='100%';diagram.setAttribute('aria-hidden','true');
  const ink=['#8bdcff','#ffc380','#c2a6ff','#ff99ae'];
  let forms=word==='Eccentricity'?['M 10 34 a 23 23 0 1 1 46 0 a 23 23 0 1 1 -46 0','M 76 34 a 32 16 0 1 1 64 0 a 32 16 0 1 1 -64 0','M 208 8 Q 124 34 208 60','M 292 8 Q 186 34 292 60']:null;
  let art=forms?forms.map((v,j)=>'<path d="'+v+'" stroke="'+ink[j]+'" fill="none" stroke-width="2"/><text x="'+(33+j*75)+'" text-anchor="middle" y="74" fill="'+ink[j]+'" font-size="12">'+['e = 0','0 &lt; e &lt; 1','e = 1','e &gt; 1'][j]+'</text>').join(''):'';
- if(forms){diagram.innerHTML=art;el.querySelector('p').after(diagram)}
- if(word==='Eccentricity')button('Compare escape paths',()=>{d.close();window.enterLab('laboratory',2,5,0)},box)
+ if(forms){diagram.innerHTML=art;meaning.after(diagram)}
+if(word==='Eccentricity')button('Compare escape paths ↗',()=>{d.close();window.enterLab('laboratory',2,5,0)},card);
+   const mode={Atom:'Inside matter','Nuclear fusion':'Fusion','Gravitational lensing':'Einstein ring','Doppler effect':'Doppler shift',Density:'Density','Cosmic microwave background':'Microwave sky',Parallax:'Parallax',Barycentre:'Binary stars',Entropy:'Entropy','Accretion disk':'Accretion disk'}[word];
+   button('Explore '+(mode||chapters[id][0])+' →',()=>launch(id,mode),card);
+   el.remove();return {card,topic,name,word,key:normalize(name+' '+word+' '+meaning.textContent+' '+(aliases[word]||''))}
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  let active='All';
+  function filter(){
+   const query=normalize(find.value.trim());
+   const exact=entries.some(e=>names[e.word]&&normalize(e.word)===query);
+   const hits=entries.filter(e=>(active==='All'||active===e.topic)&&(exact?normalize(e.word)===query:e.key.includes(query)));
+   const score=e=>!query?0:normalize(e.word)===query?0:normalize(e.name).startsWith(query)?1:2;
+   hits.sort((a,b)=>score(a)-score(b));
+   list.replaceChildren(...hits.map(e=>e.card));clear.disabled=!find.value&&active==='All';
+   status.textContent=hits.length?hits.length+(hits.length===1?' term':' terms')+' · '+(active==='All'?'All topics':active):'No matches. Try a shorter search or clear the filters.';
+   for(const b of group.children)b.setAttribute('aria-pressed',b.textContent===active)
+  }
+  for(let name of ['All','Scale','Gravity','Spacetime','Light','Universe','Matter']){
+   const chip=button(name,()=>{active=name;filter()},group);
+   chip.setAttribute('aria-label','Filter by '+name);
+  }
+  find.oninput=filter;clear.onclick=()=>{find.value='';active='All';filter();find.focus()};filter()
  }
- }
+
+ if(page===4)article.append(bar);
  for(let sel of article.querySelectorAll('select')){
  let box=document.createElement('div');box.className='atlas25 picks25';sel.parentElement.after(box);sel.hidden=true;
  let opts=[...sel.options],buttons=opts.map((o,j)=>button(o.textContent,b=>{sel.selectedIndex=j;sel.dispatchEvent(new Event('input',{bubbles:true}));sync()},box));

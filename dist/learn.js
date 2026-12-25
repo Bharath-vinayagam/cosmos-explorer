@@ -13,7 +13,7 @@ const lessons=[["A diameter runs through the centre from one side to the other. 
 
 const nasa="https://science.nasa.gov/",jpl="https://ssd.jpl.nasa.gov/",ein="https://www.einstein-online.info/en/";
 const sources=[jpl+"planets/phys_par.html",jpl+"sats/elem/",nasa+"solar-system/orbits-and-keplers-laws/",nasa+"solar-system/cosmic-distances/",deepSky[4].source,andromedaSource,nasa+"mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/","https://doi.org/10.1038/nature13674",nasa+"dark-matter/",nasa+"exoplanets/what-is-the-universe/"];
-let level=0,page=0,i=0,A="Earth",B="Moon",timer,epoch=5;
+let level=0,page=0,i=0,A="Earth",B="Moon",timer,epoch=0;
 try{const state=JSON.parse(localStorage.cosmosStudy);level=[0,1,2].includes(state.level)?state.level:0}catch{}
 const save=()=>{try{localStorage.cosmosStudy=JSON.stringify({level})}catch{}};
 const d=document.createElement("dialog");d.id="academy";d.setAttribute("aria-label","COSMOS learning guide");document.body.append(d);
@@ -204,7 +204,50 @@ const history=[
 ["About 9.2 billion years","A star we call home","Our Sun and planets form from a cloud containing material from older stars.","Dating meteorites puts Solar System formation about 4.6 billion years before today."],
 ["About 13.8 billion years","Today","Our telescopes see many ages at once. Distant galaxies appear as they were when they emitted the light.","Observations of distant supernovae helped reveal that cosmic expansion has accelerated."],
 ["Possible future","A quieter sky","If expansion keeps accelerating, more distant galaxies will fade beyond our reach. Bound systems can stay together.","This projection assumes dark energy stays constant. Its nature remains an open question."]];
-function timeline(){return `<h2>A history of the universe</h2><small>Reconstruction · steps mark milestones · unequal time intervals</small>${range("epoch","Milestone",1,8,1,epoch+1)}<div id="era"></div><div class="line">${btn("Earlier","earlier")}${btn("Later","later")}${btn("See expansion","tab",3)}</div>${link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")}`}
+let eraFrame=0,eraRunning=false,eraSpeed=1,eraAge=0,eraTime=0,eraPrev,eraFade=1;
+function stopEra(){
+ cancelAnimationFrame(eraFrame);eraFrame=0;eraRunning=false;eraPrev=null
+}
+function timeline(){
+ return '<h2>A history of the universe</h2><div id="eraPlayer"><canvas id="eraSky" width="960" height="400" aria-label="Illustrated cosmic history"></canvas><div id="eraCaption"></div><progress id="eraProgress" max="1" value="0" aria-label="Milestone playback"></progress></div><div class="controls30">'+btn("Play","movie")+btn("Earlier","earlier")+btn("Later","later")+btn(eraSpeed+"×","tempo")+'</div>'+range("epoch","Milestone",1,8,1,epoch+1)+'<small>Illustration · unequal intervals · changing scale</small><div id="era"></div><div class="line">'+btn("See expansion","tab",3)+'</div>'+link(nasa+"mission/webb/early-universe/","Webb · early universe ↗")
+}
+function movieLabel(){
+ const button=d.querySelector('[data-movie]');
+ button.textContent=eraRunning?'Pause':epoch===7?'Replay':eraAge?'Resume':'Play';
+ d.querySelector('[data-tempo]').setAttribute('aria-label','Playback speed '+eraSpeed+'×')
+}
+function movieStep(t){
+ const canvas=$("eraSky");
+ if(!canvas||!d.open||page!==4){stopEra();return}
+ const dt=Math.min(.06,Math.max(0,(t-(canvas.last||t))/1000));canvas.last=t;
+ const visible=!document.hidden&&!d.classList.contains('listing25')&&!d.querySelector('header').classList.contains('listing25')&&!document.querySelector('#observatory25[open]');
+ if(visible){
+  if(eraRunning){
+   eraAge+=dt*eraSpeed;
+   if(eraAge>=6){
+    $("epoch").value=epoch+2;remember();refresh()
+   }
+  }
+  if(!canvas.drawn||eraRunning||eraFade<1){
+   eraTime+=dt*(eraRunning?eraSpeed:1);
+   window.drawGuideEra(canvas,epoch,eraTime);
+   if(eraPrev&&eraFade<1){
+    eraFade=Math.min(1,eraFade+dt/.95);
+    const g=canvas.getContext('2d');g.save();g.globalAlpha=1-eraFade*eraFade*(3-2*eraFade);
+    g.drawImage(eraPrev,0,0);g.restore();
+    if(eraFade===1)eraPrev=null
+   }
+   canvas.drawn=true;
+   $("eraProgress").value=epoch===7?1:eraAge/6
+  }
+ }
+ eraFrame=eraRunning||eraFade<1||!canvas.drawn?requestAnimationFrame(movieStep):0
+}
+function runMovie(){
+ const canvas=$("eraSky");canvas.last=0;
+ if(!eraFrame)eraFrame=requestAnimationFrame(movieStep)
+}
+
 const math27=[
  ['T ∝ 1/a','Once radiation cooled freely, doubling the cosmic scale factor a halved its temperature T. This approximation assumes no extra heating.'],
  ['2 protons + 2 neutrons → 1 helium-4 nucleus','Four nucleons end up in each helium-4 nucleus. This counts particles across several reactions.'],
@@ -215,7 +258,24 @@ const math27=[
  ['v ≈ H₀ × d','For a galaxy 100 megaparsecs away, an expansion rate of 67.4 km/s per megaparsec gives about 6,740 km/s of recession, ignoring local motion.'],
  ['λ received / λ emitted = a received / a emitted','If the cosmic scale doubles during a light signal’s journey, a 500 nm wavelength stretches to 1,000 nm. This is a conditional example.']
 ];
-function era(){epoch=+$("epoch").value-1;const [time,title,plain,more]=history[epoch];$("era").innerHTML=`<div class="box"><small>${time}${epoch<7?" after the Big Bang":" · projection"}</small><h3>${title}</h3><canvas id="eraSky" width="1100" height="270" aria-label="Illustrated cosmic history"></canvas><small>Artist’s illustration · changing scales</small><div class="epochTrack"><i style="width:${[0,0,.00275,1.5,7.25,66.67,100,100][epoch]}%"></i></div><small>Linear age · 0 to 13.8 billion years · ${epoch===7?"future beyond scale":"approximate position"}</small><p>${plain}</p>${level?"<p>"+more+"</p>":""}${level===2?'<p class="math27"><b>'+math27[epoch][0]+'</b>'+math27[epoch][1]+'</p>':''}</div>`;Field.eraIllustration($("eraSky"),epoch);d.querySelector("[data-earlier]").disabled=!epoch;d.querySelector("[data-later]").disabled=epoch===7}
+function era(){
+ const canvas=$("eraSky"),next=+$("epoch").value-1;
+ if(next!==epoch){
+  eraAge=0;
+  if(canvas.drawn&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   eraPrev=canvas.cloneNode();eraPrev.getContext('2d').drawImage(canvas,0,0);eraFade=0
+  }else{eraFade=1;eraPrev=null}
+ }
+ canvas.drawn=false;epoch=next;
+ if(epoch===7)eraRunning=false;
+ const [time,title,plain,more]=history[epoch];
+ $("eraCaption").innerHTML='<strong>'+title+'</strong><span>'+time+(epoch<7?' after the Big Bang':' · projection')+'</span>';
+ $("epochOut").value=(epoch+1)+' / 8';
+ $("era").innerHTML='<p>'+plain+'</p>'+(level?'<p>'+more+'</p>':'')+(level===2?'<p class="math27"><b>'+math27[epoch][0]+'</b>'+math27[epoch][1]+'</p>':'')+(epoch===7?'':'<div class="epochTrack"><i style="width:'+ [0,0,.00275,1.5,7.25,66.67,100][epoch]+'%"></i></div><small>Approximate age on a linear scale from 0 to 13.8 billion years</small>');
+ d.querySelector("[data-earlier]").disabled=!epoch;d.querySelector("[data-later]").disabled=epoch===7;
+ movieLabel();runMovie()
+}
+
 function universe(){return `<h2>What fills the universe?</h2><small>Model · estimated share of total energy today · rounded</small><div class="spread"><div class="pie"></div><div>${select("ingredient","Explore a slice",["Ordinary matter · 5%","Dark matter · 27%","Dark energy · 68%"],"Dark matter · 27%")}<p id="evidence"></p></div></div>${link(nasa+"dark-matter/","NASA · cosmic inventory ↗")}
 <h3>How far can we see?</h3><p>Follow the same two gold galaxies in an expanding region. Their separation grows even if neither moves through its local space. Gravity can hold nearby systems together.</p>
 <div class="box"><div id="spacePair"></div>${level===2?range("hubbleValue","H₀ · km/s/Mpc",55,85,.1,67.4):""}${range("factor","Scale relative to today",.01,1,.01,1)}${btn("Play expansion","play")}<small>Playback starts at 1% of today’s scale. Earlier eras are in Timeline.</small><div id="age"></div></div>
@@ -253,16 +313,12 @@ function refresh(){
  update[page]()
 }
 const inputs=new Map();
-function remember(){const focus27={
- 2:['Locate an event in space and time.','Compare what two observers measure.','Use the spacetime metric and clock equations.'],
- 3:['Explore the cosmic ingredients and expanding distances.','See why the horizon limits what we can observe.','Adjust the expansion rate H₀ and inspect the model.'],
- 4:['Follow eight milestones from the early universe to a possible future.','See the science behind each milestone.','Each milestone includes a worked calculation below its illustration.']
-};
-if(focus27[page])d.querySelector('article h2').insertAdjacentHTML('afterend','<p class="mode27" role="status">'+focus27[page][level]+'</p>');
+function remember(){
 for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  inputs.set((page===0?"chapter"+i:"lab")+el.id,el.value)
 }}
 function render(keep=false){
+ stopEra();eraFade=1;
  const prior=keep?[...d.querySelectorAll("input,select")].map(el=>[el.id,el.value]):[];
  clearInterval(timer);timer=null;
  Field.stopScene();
@@ -283,8 +339,9 @@ function open(k){
  else if(o&&k===1)page=o.type==="spacecraft"?5:0;
  render();d.showModal();if(page===0)Field.mount(i);document.documentElement.classList.add("studying")
 }
-d.onclose=()=>{Field.stopScene();clearInterval(timer);document.documentElement.classList.remove("studying")};
+d.onclose=()=>{stopEra();Field.stopScene();clearInterval(timer);document.documentElement.classList.remove("studying")};
 d.oninput=e=>{
+ if(e.target.id==="epoch"){eraRunning=false;eraAge=0}
  remember();
  if(e.target.type==="search")return; if(e.target.id==="demo"){experiment=e.target.selectedIndex;render();$("demo").focus();return}
  if(e.target.id==="chapter"){i=e.target.selectedIndex;pair();render();$("chapter").focus();return}
@@ -312,7 +369,12 @@ d.onclick=e=>{
  d.close();if(flight)finishFlight();releaseTravel();
  if(x.lab){const chapterAtLaunch=i;const back=$(x.lab).querySelector(".study");back.textContent="← Return to "+stages[i][0];back.onclick=()=>{i=chapterAtLaunch;pair();page=0;render();d.showModal();Field.mount(i);document.documentElement.classList.add("studying");back.textContent=x.lab==="laboratory"?"Compare worlds":"Dimensions & maths";back.onclick=()=>open(+back.dataset.study)};$(x.lab).scrollIntoView();return}
  scrollToStop(i,true);updateJourney();drawSky(i);scene.focus({preventScroll:true});return}
- if("earlier"in x||"later"in x){$("epoch").value=epoch+("earlier"in x?0:2);remember();return refresh()}
+ if("movie"in x){
+ if(epoch===7){$("epoch").value=1;remember();refresh()}
+ eraRunning=!eraRunning;movieLabel();runMovie();return
+ }
+ if("tempo"in x){eraSpeed=eraSpeed===1?2:eraSpeed===2?.5:1;el.textContent=eraSpeed+"×";movieLabel();return}
+ if("earlier"in x||"later"in x){eraRunning=false;$("epoch").value=epoch+("earlier"in x?0:2);remember();return refresh()}
  if("play"in x){
  const end=()=>{clearInterval(timer);timer=null;el.textContent="Play expansion"};
  if(timer)return end();
