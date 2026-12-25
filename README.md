@@ -2,7 +2,7 @@
 
 Explore the universe from Earth outward, then change the physics and see what happens.
 
-[Open COSMOS](https://cosmos-scale-atlas.softlake131072.chatgpt.site/) · [Launch an orbit](https://cosmos-scale-atlas.softlake131072.chatgpt.site/#laboratory) · [Explore spacetime](https://cosmos-scale-atlas.softlake131072.chatgpt.site/#spacetime)
+[Open COSMOS](https://cosmos-explorer-delta-three.vercel.app/) · [Launch an orbit](https://cosmos-explorer-delta-three.vercel.app/#laboratory) · [Explore spacetime](https://cosmos-explorer-delta-three.vercel.app/#spacetime)
 
 ![Earth above the ten-stop scale navigator in COSMOS](screenshots/earth.png)
 
@@ -106,7 +106,9 @@ For a visual check, run the local server, open a planet and its moon, change the
 
 ## Deployment
 
-Publish **only the contents of `dist/`** with a static web server. Preserve subdirectories and file names. Serve JavaScript modules with a JavaScript MIME type and WebAssembly as `application/wasm`. Test the model viewer and refresh a fragment link after publishing. The existing [hosting configuration](.openai/hosting.json) belongs to the live COSMOS site. A GitHub push alone does not redeploy it.
+The [production site](https://cosmos-explorer-delta-three.vercel.app/) runs on Vercel. This release was published by uploading the `dist/` folder directly to the `cosmos-explorer` project. GitHub pushes do not trigger deployments until the repository is connected to Vercel. The [Vercel configuration](vercel.json) sets `dist/` as the output directory for a repository import.
+
+For other static hosts, publish only the contents of `dist/`. Preserve subdirectories and file names. Serve JavaScript modules with a JavaScript MIME type and WebAssembly as `application/wasm`. Test the model viewer and refresh a fragment link after publishing.
 
 ## Scientific scope and next steps
 
