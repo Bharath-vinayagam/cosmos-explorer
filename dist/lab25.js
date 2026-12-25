@@ -163,7 +163,15 @@ window.terms25=terms;window.guide25=(d,page,dict)=>{
   [topic,experiment]=[[0],[3,'Earth & Moon'],[3,'Binary stars'],[7,'Stellar life'],[8,'Rotation curves'],[8,'Encounter'],[4,'Einstein ring'],[10,'Travelling photon'],[10,'Cosmic history'],[10,'Microwave sky']][stage];
   article.querySelector('.journeyActions32').append(bar)
  }
- button('▷ '+chapters[topic][1],()=>launch(topic,experiment),bar);
+ button('▷ '+chapters[topic][1],()=>{
+  launch(topic,experiment);
+  if(page!==0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const timing={duration:390,easing:'cubic-bezier(.2,.7,.26,1)'};
+  dialog.animate([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'none'}],timing);
+  dialog.addEventListener('close',()=>{
+   if(d.open && bar.isConnected)bar.animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],timing);
+  },{once:true});
+ },bar);
 if(page===5){
   header.querySelector('.levels').hidden=true;bar.remove();
   const title=article.querySelector('h2');

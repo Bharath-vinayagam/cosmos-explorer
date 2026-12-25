@@ -25,84 +25,82 @@ const select=(id,label,list,v)=>`<label>${label}<select id="${id}">${list.map(x=
 const range=(id,label,min,max,step,v)=>`<label for="${id}">${label} <output id="${id}Out">${v}</output><input id="${id}" aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></label>`;
 const svg=(s,h=165)=>`<svg aria-hidden="true" viewBox="0 0 400 ${h}">${s}</svg>`;
 // Static miniature scenes for the Learn dialog. Never draw into the journey canvas.
-const thumbnails32=new Map();
-function drawStops32(){
- const tiles=d.querySelectorAll('.stops32 canvas');
- if(!tiles.length)return;
- let waiting=false;
- tiles.forEach((tile,j)=>{
-  const g=tile.getContext('2d'),N=tile.width;
-  if(thumbnails32.has(j)){g.drawImage(thumbnails32.get(j),0,0);return}
-  const rng=random(7417+j),tau=2*Math.PI;
-  let ready=true;
-  g.fillStyle='#020913';g.fillRect(0,0,N,N);
-  function light(x,y,r,clr,a=1){
-   const grad=g.createRadialGradient(x,y,0,x,y,r);
-   grad.addColorStop(0,clr);grad.addColorStop(.32,clr+'75');grad.addColorStop(1,clr+'00');
-   g.globalAlpha=a;g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2);g.globalAlpha=1
-  }
-  function world(name,x,y,r,spin=0){
-   if(!planetMaps.has(name)){waiting=true;ready=false}
-   light(x,y,r*1.24,name==='Sun'?'#ff9424':'#4088ff');
-   drawPlanetSphere(g,name,x,y,r,spin,[-.64,-.37,.7],{resolution:128,slot:'guideIcon'+j,emissive:name==='Sun'})
-  }
-  for(let n=0;n<170;n++){g.fillStyle=n%2?'#9ecbff91':'#ffffffa8';g.fillRect(rng()*N,rng()*N,1,1)}
-  function spiral(x,y,r,angle,flat){
-   g.save();g.translate(x,y);g.rotate(angle);g.scale(1,flat);
-   light(0,0,r,'#739cff',.65);
-   for(let n=0;n<2400;n++){
-    let u=rng()**1.4,a=n%3*tau/3+u*4.5+(rng()+rng()-1)*.72+(n%6?0:rng()*6);
-    g.fillStyle=u<.27?'#ffdea188':n%5?'#acf0ff9c':'#ffa3bfc4';
-    g.fillRect(r*u*Math.cos(a),r*u*Math.sin(a),1.5,1.5)
-   }
-   light(0,0,r*.4,'#ffb568');light(0,0,r*.17,'#ffffe2');g.restore()
-  }
-  if(j===0)world('Earth',64,65,56,.05);
-  if(j===1){world('Earth',49,70,43,.23);world('Moon',97,36,21,.37)}
-  if(j===2){
-   g.save();g.translate(63,65);g.rotate(-.5);
-   g.strokeStyle='#d2ddff85';g.lineWidth=1.7;
-   for(const r of [28,43,60]){g.beginPath();g.ellipse(0,0,r,r*.42,0,0,tau);g.stroke()}
-   g.restore();light(63,65,62,'#ff8415');world('Sun',63,65,20);
-   world('Jupiter',108,41,11);world('Earth',30,81,8)
-  }
-  if(j===3){
-   for(const [x,y,r,c] of [[37,46,21,'#ffb480'],[84,72,32,'#76b8ff'],[37,96,10,'#9ebfff'],[91,22,9,'#fff9e3']]){
-    light(x,y,1.75*r,c);light(x,y,.65*r,'#ffffff');
-    g.fillStyle='#fffceacc';g.fillRect(x-1,y-r,2,2*r);g.fillRect(x-r,y-1,2*r,2)
-   }
-  }
-  if(j===4)spiral(64,65,64,-.63,.62);
-  if(j===5){spiral(42,76,38,.58,.84);spiral(88,36,38,-.5,.49);spiral(90,93,16,-.15,.78)}
-  if(j===6){
-   light(64,64,72,'#785c95',.58);
-   for(let n=0;n<84;n++){let a=rng()*tau,l=rng()**.65*56,x=64+l*Math.cos(a),y=64+l*Math.sin(a),r=3+rng()*10;
-    light(x,y,r,n%3?'#ffcb84':'#92caff',.76);light(x,y,r*.38,'#ffffff')
-   }
-  }
-  if(j===7){
-   for(let n=0;n<180;n++){
-    let a=rng()*tau,u=rng()*110-55;
-    g.beginPath();g.moveTo(64+75*Math.cos(a),64+75*Math.sin(a));g.quadraticCurveTo(64+u,68-u*.65,58,72);
-    g.strokeStyle=n%4?'#ffb56a55':'#78deff88';g.lineWidth=.9;g.stroke()
-   }
-   light(58,72,28,'#ffe2a2')
-  }
-  if(j>=8){
-   g.save();if(j===9){g.beginPath();g.arc(64,64,54,0,tau);g.clip();light(64,64,90,'#694490')}
-   const nodes=Array.from({length:j===9?98:35},()=>[128*rng(),128*rng()]);
-   for(let [x,y] of nodes){
-    for(let [u,v] of nodes)if(Math.hypot(x-u,y-v)<(j===9?22:36)){
-     g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=j===9?'#ffb4b655':'#8adeff8a';g.lineWidth=1.45;g.stroke()
-    }
-    light(x,y,9,j===9?'#ffb477':'#8b97ff');light(x,y,3,'#ffffff')
-   }
-   if(j===9){g.beginPath();g.arc(64,64,54,0,tau);g.strokeStyle='#b8dbff';g.lineWidth=5;g.shadowBlur=19;g.shadowColor='#4ddcff';g.stroke()}
-   g.restore()
-  }
-  if(ready){const icon=tile.cloneNode();icon.getContext("2d").drawImage(tile,0,0);thumbnails32.set(j,icon)}
- });
- if(waiting&&document.readyState!=='complete')window.addEventListener('load',drawStops32,{once:true})
+// These images load only inside the learning guide.
+const destinations = ['earth','moon','solar','stars','milky-way','local-group','virgo','laniakea','web','horizon'];
+const journeyMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const scaleNames = [
+ 'Earth diameters','Earth–Moon distances','Neptune orbital distances','Sun–Proxima distances',
+ 'Milky Way disk widths','Local Group widths','distances to M87','Laniakea widths','cosmic web field widths'
+];
+function scaleComparison(k) {
+ const distance = stages[k][5];
+ const baseline = k ? stages[k-1][5] : 3474.8;
+ const ratio = (distance / baseline).toLocaleString('en-US',{maximumSignificantDigits:3});
+ const units = k ? scaleNames[k-1] : 'Moon diameters';
+ // Keep the same 21 decades (10³ to 10²⁴ km) for every destination.
+ const position = km => 100 * (Math.log10(km)-3)/21;
+ return `<div class="scale33">
+   <div class="ruler33" aria-hidden="true" style="--from:${position(baseline)}%;--to:${position(distance)}%"><i></i></div>
+   <span>≈ ${ratio} ${units}</span>
+   <button type="button" data-ruler aria-expanded="false" aria-controls="rulerNote33">×10 per tick ⓘ</button>
+ </div><p hidden id="rulerNote33">Each step to the right multiplies the distance by ten, from 1,000 km to 10²⁴ km. The blue dot marks ${k?'the previous stop’s measurement':'the Moon’s diameter'}. Gold marks the measurement shown above. These compare lengths, even when one is a diameter and the other is a distance between objects.</p>`;
+}
+function journeyGrid() {
+ return `<div class="stops32" role="group" aria-label="Journey destinations">${stages.map(([name],j)=>
+   `<button type="button" data-step="${j}" ${j===i?'aria-current="step"':''}><picture><img src="journey/${destinations[j]}.webp" alt="" width="500" height="280"></picture><span>${name}</span></button>`
+ ).join('')}</div>`;
+}
+
+function changeStop(next, fromGrid, pointer) {
+ const reveal=matchMedia('(max-width:760px)').matches && (!fromGrid || pointer);
+ if (next===i && !reveal) return;
+ const grid=d.querySelector('.stops32');
+ const prior=i, oldCanvas=$('fieldView'), offset=d.scrollTop;
+ const oldRuler=d.querySelector('.ruler33').style.getPropertyValue('--to');
+ const gridButton=grid.children[next];
+ grid.children[prior].removeAttribute('aria-current');
+ gridButton.setAttribute('aria-current','step');
+ i=next;
+ pair();
+ render(false,grid);
+ const heading=d.querySelector('.headline32');
+ // Preserve the navigation position for quick comparisons. The footer advances directly to the scene.
+ if(reveal) {
+   const back=d.querySelector('.allStops33');
+   back.hidden=false;
+   d.scrollTop=offset;
+   const top=d.scrollTop+back.getBoundingClientRect().top-d.querySelector('header').getBoundingClientRect().bottom-8;
+   back.focus({preventScroll:true});
+   d.scrollTo({top,behavior:journeyMotion.matches?'instant':'smooth'});
+ } else if(fromGrid) {
+   d.scrollTop=offset;
+   gridButton.focus({preventScroll:true});
+ } else {
+   d.scrollTop+=heading.getBoundingClientRect().top-d.querySelector('header').getBoundingClientRect().bottom-12;
+   heading.querySelector('h2').focus({preventScroll:true});
+ }
+ if(journeyMotion.matches || prior===next) return;
+ const camera={duration:600,easing:'cubic-bezier(.2,.68,.22,1)'};
+ const direction=Math.sign(next-prior);
+ const canvas=$('fieldView');
+
+ // Reuse the frozen outgoing pixels without keeping its controls or animation loop.
+ const still=document.createElement('canvas');
+ still.width=oldCanvas.width;still.height=oldCanvas.height;
+ still.getContext('2d').drawImage(oldCanvas,0,0);
+ still.className='still33';
+ still.setAttribute('aria-hidden','true');
+ still.style.cssText=`left:${canvas.offsetLeft}px;top:${canvas.offsetTop}px;width:${canvas.offsetWidth}px;height:${canvas.offsetHeight}px`;
+ canvas.after(still);
+ const sceneTiming={...camera,delay:reveal?160:0,fill:'backwards'};
+ const fade=still.animate([{opacity:1},{opacity:0,transform:`scale(${1-direction*.16})`}],sceneTiming);
+ fade.onfinish=fade.oncancel=()=>still.remove();
+ canvas.animate([{transform:`scale(${1+direction*.14})`,opacity:.24},{transform:'scale(1)',opacity:1}],sceneTiming);
+ d.querySelector('.track32 i').animate([{transform:`scaleX(${(prior+1)/(next+1)})`},{transform:'scaleX(1)'}],camera);
+ d.querySelector('.ruler33 i').animate([{left:oldRuler},{left:d.querySelector('.ruler33').style.getPropertyValue('--to')}],camera);
+ for(const el of [heading.querySelector('h2'),heading.querySelector('aside'),d.querySelector('.scale33 span'),d.querySelector('.intro33')]){
+   el.animate([{opacity:.25,transform:`translateY(${direction*8}px)`},{opacity:1,transform:'none'}],{...camera,duration:360});
+ }
 }
 
 function lesson(){
@@ -112,12 +110,14 @@ function lesson(){
  const source=[nasa+"earth/facts/",sources[1],sources[2],nasa+"mission/webb/star-lifecycle/",nasa+"mission/hubble/science/science-behind-the-discoveries/hubble-dark-matter/",nasa+"missions/webb/webb-reveals-new-structures-within-iconic-supernova/",sources[6],sources[7],sources[8],sources[9]][i];
  return `<div class="route32"><span>Journey</span><span>${String(i+1).padStart(2,"0")} / 10</span></div>
  <div class="track32" aria-hidden="true"><i style="width:${(i+1)*10}%"></i></div>
- <div class="stops32" role="group" aria-label="Journey destinations">${stages.map(([name],j)=>`<button type="button" data-step="${j}" ${j===i?'aria-current="step"':''}><canvas width="128" height="128" aria-hidden="true"></canvas><span>${name}</span></button>`).join('')}</div>
- <div class="headline32"><h2>${headline}</h2><aside><small>${stage[4]}</small><strong>${stage[3].replace('light-years','light‑years')}</strong></aside></div><p>${plain}</p>${Field.panel(i,range,select,btn)}
+ ${journeyGrid()}
+ <button type="button" hidden class="allStops33" data-stops>↑ All stops · ${stage[0]}</button>
+ <div class="headline32" aria-live="polite" aria-atomic="true"><h2 tabindex="-1">${headline}</h2><aside><small>${stage[4]}</small><strong>${stage[3].replace('light-years','light‑years').replace('92 billion','92 billion')}</strong></aside></div>${scaleComparison(i)}<p class="intro33">${plain}</p>${Field.panel(i,range,select,btn)}
  <div class="journeyActions32"><div class="line">${btn("Visit in 3D","visit",i)}${btn(i===9?"Expansion model":i===2?"Orbit lab":i===3?"Starlight & spectra":i===4?"Galaxy rotation":i===0?"Gravity lab":"Compare objects",i===2?"lab":i===0||i===3||i===4?"experiment":"tab",i===2?"laboratory":i===9?3:i===3?1:i===4?2:i===0?0:1)}</div></div>
  ${detail}<p>${Field.notes[i]}</p>${level?`<p class="insight">${more}</p>`:""}
  ${level===2?`<div class="box"><small>Evidence & assumptions</small><p>${lessons[i][2]}</p>${worked(i)}</div>`:""}
  <small>${stage[6]} · ${link(source)} ${source!==sources[i]?link(sources[i],"Scale reference ↗"):""}</small>
+ ${i===9?'<p><small>The thumbnail shows temperature variations in the microwave sky from <a href="https://lambda.gsfc.nasa.gov/product/wmap/dr5/ilc_map_get.html" target="_blank" rel="noopener">WMAP</a>. Its oval shape comes from mapping the whole sky onto a flat image.</small></p>':''}
  <div class="spread steps">${btn(i?"← Previous":"Time & gravity","step",i?i-1:-1)}${btn(i===9?"Cosmic history →":stages[i+1][0]+" →","step",i+1)}</div>`}
 function worked(k){return [
 "Compress the same mass into half the radius and gravity at the surface quadruples. In the Gravity lab, the calculated radius describes a sphere.",
@@ -400,14 +400,14 @@ function remember(){
 for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  inputs.set((page===0?"chapter"+i:"lab")+el.id,el.value)
 }}
-function render(keep=false){
+function render(keep=false,grid=null){
  stopEra();eraFade=1;
  const prior=keep?[...d.querySelectorAll("input,select")].map(el=>[el.id,el.value]):[];
  clearInterval(timer);timer=null;
  Field.stopScene();
  d.innerHTML=`<header><div class="spread"><small>COSMOS / FIELD GUIDE</small>${btn("Close ×","close")}</div><div class="levels">${["Overview","In depth","Equations"].map((s,k)=>btn(s,"level",k,k===level)).join("")}</div><div class="tabs">${tabs.map((s,k)=>btn(s,"tab",k,k===page)).join("")}</div></header><article>${[lesson,compare,physics,universe,timeline,glossary,experiments][page]()}</article>`;
- if(page===0)drawStops32();
- d.querySelector(page===0?".headline32":"article h2").insertAdjacentHTML("afterend",hints());
+ if(grid)d.querySelector(".stops32").replaceWith(grid);
+ d.querySelector(page===0?".plate":"article h2").insertAdjacentHTML("afterend",hints());
  for(const el of d.querySelectorAll("input[type=range],#flow,#track,#ingredient")){
  const value=inputs.get((page===0?"chapter"+i:"lab")+el.id);if(value!==undefined)el.value=value
  }
@@ -440,7 +440,18 @@ d.onclick=e=>{
  if("close"in x)return d.close();
  if("level"in x){level=+x.level;save();window.studyText()}
  if("tab"in x)page=+x.tab;
- if("step"in x){const k=+x.step;if(k===10)page=4;else if(k<0)page=2;else{i=k;pair()}}
+ if("ruler"in x){
+  const note=$("rulerNote33");
+  note.hidden=!note.hidden;
+  el.setAttribute("aria-expanded",String(!note.hidden));
+  return
+ }
+ if("stops"in x){
+  d.querySelector('.stops32 [aria-current]').focus({preventScroll:true});
+  d.scrollTo({top:0,behavior:journeyMotion.matches?'instant':'smooth'});
+  return
+ }
+ if("step"in x){const k=+x.step;if(k===10)page=4;else if(k<0)page=2;else if(page===0)return changeStop(k,!!el.closest(".stops32"),e.detail>0);else{i=k;pair()}}
 
 
 
@@ -464,7 +475,6 @@ d.onclick=e=>{
  if(+$("factor").value>=1)$("factor").value=.01;
  el.textContent="Pause";refresh();timer=setInterval(()=>{$("factor").stepUp();remember();refresh();if(+$("factor").value>=1)end()},85);return}
  render("level"in x);
- if(page===0&&"step"in x)d.querySelector('.stops32 [aria-current]')?.focus({preventScroll:true});
  d.querySelector('[aria-pressed=true][data-'+("level"in x?"level":"tab")+']')?.focus({preventScroll:true})
 };
 for(const [id,t,k] of [["scaleTitle","Units & glossary",5],["labTitle","Compare worlds",1],["spacetimeTitle","Dimensions & maths",2],["galaxyGuide","Learn about expansion",3]]){

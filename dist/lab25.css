@@ -213,28 +213,74 @@
 #academy .track32{height:3px;border-radius:4px;background:#24374b;margin:9px 0 15px;overflow:hidden}
 #academy .track32 i{display:block;background:linear-gradient(90deg,#5285fd,#89eeff);height:100%}
 #academy .stops32{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding-bottom:20px;border-bottom:1px solid #344960;margin-bottom:19px}
-#academy .stops32 button{display:flex;align-items:center;justify-content:flex-start;text-align:left;margin:0;gap:9px;padding:6px 9px;min-width:0;min-height:63px;border:1px solid #334961;border-radius:13px;background:#0d1c30;color:#dfedff;font:600 14px/1.25 system-ui;letter-spacing:-.015em;overflow-wrap:normal}
-#academy .stops32 canvas{display:block;flex:none;width:42px;height:42px;border-radius:50%;box-shadow:0 0 0 1px #99dfff22}
-#academy .stops32 button:hover{background:#172e48;border-color:#70b6ee}
-#academy .stops32 button[aria-current=step]{background:linear-gradient(110deg,#164467,#113049);border-color:#84e5ff;color:#aeedff;box-shadow:inset 0 0 15px #51d6ff0c}
+#academy .stops32 button{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;
+ margin:0;padding:0;min-width:0;height:96px;text-align:left;justify-content:flex-start;
+ border:1px solid #38506a;border-radius:13px;background:#09192f;color:#eff7ff;
+ font:600 14px/1.2 system-ui;letter-spacing:-.015em;overflow-wrap:normal
+}
+#academy .stops32 picture{position:absolute;inset:0;overflow:hidden;z-index:-2}
+#academy .stops32 img{display:block;width:100%;height:100%;object-fit:cover}
+#academy .stops32 button::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#030916 0%,#040a19d9 19%,#040a1900 64%)}
+#academy .stops32 span{padding:0 9px 9px;text-shadow:0 1px 4px #000}
+#academy .stops32 button[aria-current]{border-color:#9bedff;color:#b4f6ff;box-shadow:0 0 14px #44ceff21}
+#academy .stops32 button[aria-current]::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #8aebff,inset 0 -12px 20px #04637d66;z-index:-1}
+#academy .stops32 button:focus-visible{outline:2px solid #ffd796;outline-offset:2px}
+#academy .track32 i{transform-origin:left}
+#academy .scale33{display:flex;gap:12px;align-items:center;margin:14px 0;color:#c0dbef;font-size:14px;font-variant-numeric:tabular-nums}
+#academy .scale33 button,#academy .allStops33{color:#a9dcff;background:transparent;border:0;font-size:13px;padding:0 4px;order:2}
+#academy .scale33 button:hover,#academy .allStops33:hover{text-decoration:underline}
+#academy #rulerNote33{color:#bed4eb;font-size:14px;border-left:2px solid #88dcff;padding-left:12px}
+#academy .allStops33{margin-bottom:6px}
+#academy .ruler33{position:relative;margin:0 6px;flex:auto;order:1;height:14px;background:linear-gradient(#547490,#547490) center/100% 1px no-repeat,linear-gradient(90deg,#486484 1px,transparent 1px) left center/calc(100% / 21) 7px repeat-x}
+#academy .ruler33::before{content:'';position:absolute;top:5px;height:4px;left:var(--from);width:calc(var(--to) - var(--from));background:#85dfff}
+#academy .ruler33 i,#academy .ruler33::after{position:absolute;left:var(--to);top:50%;transform:translate(-50%,-50%);width:10px;height:10px;background:#ffdc9f;box-shadow:0 0 10px #ffbc69ab;border-radius:50%}
+#academy .ruler33::after{content:'';left:var(--from);width:6px;height:6px;background:#84e1ff;box-shadow:none}
+#academy .still33{position:absolute;pointer-events:none;object-fit:contain}
+#academy .plate .sight:has(.still33){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ #academy .stops32 img{transition:transform .48s ease,filter .38s}
+ #academy .stops32 button[aria-current] img{transform:scale(1.07)}
+}
+@media(hover:hover){
+ #academy .stops32 button:hover{border-color:#8dcdff}
+ #academy .stops32 button:hover img{filter:brightness(1.18)}
+}
+@media(min-width:761px) and (max-width:990px){
+ #academy .stops32 button{font-size:13px;height:88px}
+ #academy .stops32 span{padding:0 6px 8px}
+}
+@media(max-width:760px){
+ #academy .stops32 button{height:54px;align-items:center;font-size:13px;border-radius:10px}
+ #academy .stops32 picture{width:43%}
+ #academy .stops32 button::before{background:linear-gradient(90deg,transparent 17%,#09192f 43%)}
+ #academy .stops32 button[aria-current]::after{box-shadow:inset 0 0 0 1px #91dfef,inset 0 0 30px #21889b38}
+ #academy .stops32 span{margin-left:39%;padding:0 5px 0 0}
+ #academy .scale33{display:grid;grid-template-columns:1fr auto;gap:0 7px;font-size:13px;margin:4px 0 8px}
+ #academy .scale33 button{order:0;font-size:12px}
+ #academy .ruler33{grid-column:1/-1}
+}
+@media(max-width:360px){
+ #academy .stops32 span{margin-left:36%}
+ #academy .stops32 button{font-size:12px}
+ #academy .stops32 picture{width:39%}
+ #academy .scale33{font-size:12px}
+}
+
 #academy .headline32{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:14px;align-items:center}
 #academy .headline32 h2{margin:0;line-height:1.15;overflow-wrap:normal}
 #academy .headline32 aside{text-align:right}
 #academy .headline32 small{display:block;font-size:14px;line-height:1.35;color:#96d9ff}
 #academy .headline32 strong{display:block;text-wrap:balance;font:600 clamp(16px,1.55vw,21px)/1.3 var(--mono);letter-spacing:-.04em;color:#ffdc9f;margin-top:4px;overflow-wrap:normal}
-#academy .headline32+.definitions{margin-top:12px}
+#academy .headline32 h2{text-wrap:balance}
 #academy .journeyActions32{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
 #academy .journeyActions32 .line,#academy .journeyActions32 .guideNav25{margin:0}
 #academy .journeyActions32 button{min-height:44px;margin:0}
 @media(min-width:761px) and (max-width:990px){
- #academy .stops32 button{padding:6px;gap:5px;font-size:12px}
- #academy .stops32 canvas{width:32px;height:32px}
  #academy .stops32{gap:6px}
 }
 @media(max-width:760px){
  #academy .stops32{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-bottom:14px;margin-bottom:14px}
- #academy .stops32 button{min-height:50px;gap:7px;font-size:13px;padding:5px 8px;border-radius:11px}
- #academy .stops32 canvas{width:34px;height:34px}
  #academy .track32{margin:7px 0 10px}
  #academy .headline32{grid-template-columns:minmax(0,1fr) minmax(0,43%);gap:8px}
  #academy .headline32 h2{font-size:clamp(20px,5.8vw,27px)}
@@ -242,7 +288,5 @@
  #academy .headline32 strong{font-size:14px}
 }
 @media(max-width:360px){
- #academy .stops32 button{font-size:12px;padding:4px;gap:5px}
- #academy .stops32 canvas{width:29px;height:29px}
  #academy .headline32 strong{font-size:13px}
 }

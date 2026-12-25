@@ -30,6 +30,18 @@ test('local entry points, images, model files and README links resolve', () => {
   }
 });
 
+test('each Journey destination has a distinct WebP thumbnail', () => {
+  const list = read('learn.js').match(/const destinations = \[([^\]]+)\]/)[1];
+  const names = Array.from(list.matchAll(/'([a-z-]+)'/g), match => match[1]);
+  assert.equal(names.length, 10);
+  assert.equal(new Set(names).size, 10);
+  for (const name of names) {
+    const image = fs.readFileSync(path.join(site, 'journey', name + '.webp'));
+    assert.equal(image.toString('ascii', 8, 12), 'WEBP', name);
+    assert.equal(image.readUInt32LE(4) + 8, image.length, name);
+  }
+});
+
 // Run the app's own numerical functions without mounting the browser UI.
 test('circular, parabolic and escaping launches at 1 AU', () => {
   const source = read('orbit-lab.js').split('function labUnits')[0];
