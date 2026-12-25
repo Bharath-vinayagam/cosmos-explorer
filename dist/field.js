@@ -46,6 +46,83 @@ function panel(k,range,select,btn){
  return `<section class="plate"><div class="sight"><canvas id="fieldView" width="1240" height="520" tabindex="0" aria-label="${name}. Drag or use arrow keys to rotate the illustration."></canvas><span>${k===0?"EARTH · INTERIOR":k===1?"SIGNAL · REAL TIME":"ILLUSTRATION · 3D"}</span><div>${btn("Rotate","rotate")}${btn("Reset","resetfield")}</div></div><div class="console">${k===3?select("track","Initial mass",["Sun-like","Massive · about 15 Suns"],"Sun-like"):k===7?select("flow","Motion layer",["Expansion","Local drift","Combined"],"Combined"):""}${range("fieldValue",title,lo,hi,step,v)}${k===1?btn("Send round trip","pulsefield"):""}<div id="finding"></div></div></section>`
 }
 function stopScene(){cancelAnimationFrame(request);playing=false;drag=null;signalStart=-1}
+// Orthographic rays through a sphere with a longitudinal wedge removed.
+// A ray can hit the textured surface, a cut face, the solid inner core,
+// or empty space. All four use the same camera and limb.
+let sectionCache;
+function sectionGeometry(){
+ const N=480,canvas=document.createElement('canvas');canvas.width=canvas.height=N;
+ const g=canvas.getContext('2d'),img=g.createImageData(N,N);
+ const rays=new Float32Array(N*N*6);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  let x=(2*i+1)/N-1,y=(2*j+1)/N-1,d=1-x*x-y*y;
+  if(d<=0)continue;
+  const k=(j*N+i)*6,z=Math.sqrt(d);
+  rays[k]=z;rays[k+1]=Math.atan2(x,z)/(2*Math.PI)+.54;
+  rays[k+2]=.5+Math.asin(y)/Math.PI;
+  rays[k+3]=.13+.87*Math.pow(Math.max(0,-.52*x-.34*y+.78*z),.72);
+  rays[k+4]=Math.pow(1-z,3);rays[k+5]=Math.min(255,d*17000)
+ }
+ // Fine mineral texture in the cut plane, fixed in planet coordinates.
+ const tex=new Uint8Array(512*512),seed=random(710);
+ for(let i=0;i<tex.length;i++){
+  const x=(i%512-256)/256,y=(Math.floor(i/512)-256)/256,r=Math.hypot(x,y);
+  const folds=Math.sin(27*x+4*Math.sin(17*y))+Math.sin(38*y+3*Math.cos(18*x));
+  tex[i]=128+folds*10+11*Math.sin(160*r+folds*3)+9*Math.sin(343*r+folds*6)+(seed()-.5)*36
+ }
+ return {N,canvas,g,img,rays,tex}
+}
+function sectionEarth(g,angle,roll,opening){
+ const {N,canvas,g:out,img,rays,tex}=sectionCache??=sectionGeometry();
+ const color=img.data,map=planetMaps.get('Earth'),cloud=planetMaps.get('Clouds');
+ const sa=Math.sin(angle),ca=Math.cos(angle),cot=1/Math.tan(opening/2);
+ const spin=(angle-.68)/(2*Math.PI),core=1221/6371,outer=3480/6371;
+ color.fill(0);
+ for(let j=0;j<N;j++){
+  const y=(2*j+1)/N-1,wall=Math.abs(y)*cot;
+  for(let i=0;i<N;i++){
+   const k=j*N+i,h=k*6,p=k*4,z=rays[h];
+   if(!z)continue;
+   const x=(2*i+1)/N-1;
+   let R,G,B;
+   if(opening&&ca*x+sa*z>wall){
+    const plane=sa>1e-6?(wall-ca*x)/sa:-2;
+    const c2=core*core-x*x-y*y;
+    if(c2>0&&Math.sqrt(c2)>plane){
+     const nz=Math.sqrt(c2)/core,light=.62+.38*nz-.13*x/core-.13*y/core;
+     R=310*light;G=238*light;B=134*light*light
+    }else{
+     if(plane< -z)continue;
+     const depth=ca*plane-sa*x,r=Math.sqrt(wall*wall+y*y+depth*depth);
+     const grain=tex[(Math.min(511,Math.max(0,256+depth*255))|0)+512*((256+y*255)|0)]-128;
+     const shade=(y<0?.76:1)*(.76+.24*Math.min(1,Math.abs(y)*9))*(.94-.10*depth);
+     if(r>.988){
+      R=138+grain;G=95+grain*.7;B=62+grain*.48
+     }else if(r>outer){
+      const q=(r-outer)/(.988-outer),heat=Math.pow(1-q,1.5);
+      R=139+86*heat+grain*.87;G=47+37*heat+grain*.5;B=22+10*heat+grain*.24;
+      const shadow=.48+.52*Math.min(1,(.988-r)*22);
+      R*=shadow;G*=shadow;B*=shadow
+     }else{
+      const heat=(outer-r)/(outer-core);
+      R=284+grain*.4;G=137+87*heat+grain*.55;B=25+55*heat+grain*.26
+     }
+     R*=shade;G*=shade;B*=shade
+    }
+   }else{
+    const u=rays[h+1]+spin,v=rays[h+2],light=rays[h+3],rim=rays[h+4];
+    const m=map?mappedPixel(map,u,v):0,c=cloud?Math.max(0,(cloud.data[mappedPixel(cloud,u+.018,v)]-26)/270):0;
+    R=((map?map.data[m]:44)*(1-c)+238*c)*light+34*rim;
+    G=((map?map.data[m+1]:103)*(1-c)+238*c)*light+116*rim;
+    B=((map?map.data[m+2]:164)*(1-c)+238*c)*light+210*rim
+   }
+   color[p]=R;color[p+1]=G;color[p+2]=B;color[p+3]=rays[h+5]
+  }
+ }
+ out.putImageData(img,0,0);
+ g.save();g.translate(265,131);g.rotate(roll);g.drawImage(canvas,-109,-109,218,218);g.restore()
+}
+
 function mount(k){
  stopScene();turn=tilt=0;last=0;
  const c=$("fieldView");if(!c)return;
@@ -76,14 +153,35 @@ function mount(k){
  for(let j=0;j<660;j++){let x=(rng()*620+Math.sin(turn)*17+620)%620,y=rng()*260;dot(x,y,rng()**4*1.15+.18,"rgba(203,225,255,"+(.15+rng()*.75)+")")}
  let info="",anim=playing;
  if(k===0){
- ball("Earth",265,131,109,turn/T+.04);
- if(v){g.save();g.beginPath();g.moveTo(265,131);g.arc(265,131,109,-v*T/720,v*T/720);g.clip();
- [[109,"#efd1a4","#906041"],[107,"#fa993f","#762317"],[60,"#ffdf73","#ee581c"],[21,"#fff9cb","#ffb53d"]].forEach(([r,a,b])=>{let grad=g.createRadialGradient(259,124,0,265,131,r);grad.addColorStop(0,a);grad.addColorStop(1,b);dot(265,131,r,grad)});
- for(let j=0;j<5200;j++){let t=rng()*T,r=109*Math.sqrt(rng());dot(265+r*Math.cos(t),131+r*Math.sin(t),rng()*1.3,rng()>.5?"#ffda852b":"#44110024")}
- g.restore();
- if(v>=50)[["Mantle",350,108,74],["Outer core",305,131,132],["Inner core",275,136,187]].forEach(([s,x,y,h])=>{line([[x,y],[410,h],[445,h]],"#ffdfb8");dot(x,y,3,white);text(s,505,h+5)})}
- text("Surface",98,146);line([[135,140],[164,132]]);
- info="Mean radius · 6,371 km   /   Layer boundaries simplified"
+ const angle=.53+turn,roll=.32*Math.max(-1,Math.min(1,tilt)),half=v*T/720;
+ glow(265,131,152,"52,134,240",.23);
+ sectionEarth(g,angle,roll,half*2);
+ const side=Math.cos(angle)>=0?1:-1;
+ function anchor(X,Y){
+  return [265+109*(X*Math.cos(roll)-Y*Math.sin(roll)),131+109*(Y*Math.cos(roll)+X*Math.sin(roll))]
+ }
+ let surf=anchor(-side*.88,.06);
+ if(v&&Math.sin(angle)>0){
+  for(let [a,b] of [[.88,.06],[.78,.52],[.58,.78],[.32,.94],[.14,.987]]){
+   if(-Math.abs(Math.cos(angle))*a+Math.sin(angle)*Math.sqrt(1-a*a-b*b)<b/Math.tan(half)){
+    surf=anchor(-side*a,b);break
+   }
+  }
+ }
+ text("Surface",side>0?85:482,146);line([[side>0?135:425,140],surf]);dot(...surf,2,ice);
+ if(v>=30&&Math.sin(angle)>.18){
+  const face=(rad,sign)=>{
+   const reach=.74*rad;
+   return anchor(Math.cos(angle)*reach*Math.cos(half)+side*Math.sin(angle)*Math.sqrt(rad*rad-reach*reach),sign*reach*Math.sin(half))
+  };
+  const left=side<0;
+  const layers=[["Mantle",face(.79,-1),63],["Outer core",face(.39,-1),130],["Inner core",anchor(0,0),202]];
+  for(const [title,point,H] of layers){
+   line([point,[left?141:407,H],[left?134:451,H]],"#ffdfbd",1);
+   dot(...point,2.7,white);text(title,left?66:520,H+5)
+  }
+ }
+ info="Mean radius · 6,371 km   /   Crust enlarged · solid inner core left intact"
  }else if(k===1){
  let half=135+(v-300)*.17,a=proj(-half,0,0,.24,turn+.15),b=proj(half,0,0,.24,turn+.15);
  line([a,b],"#a3dcff88",2);ball("Earth",a[0],a[1],52*a[2]);ball("Moon",b[0],b[1],14.2*b[2]);
