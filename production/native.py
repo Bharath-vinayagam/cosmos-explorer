@@ -78,11 +78,17 @@ def space(i):
    bg=Image.blend(bg,neb,.44 if i!=13 else .74)
   if i<=5:
    # Density differences are amplified. No preferred centre of expansion.
-   palettes=[[(54,45,98),(115,100,170),(207,180,202),(250,221,176),(254,248,226)],
+   palettes=[[(9,11,39),(56,56,114),(153,114,165),(244,182,126),(255,245,216)],
              [(18,19,63),(44,67,115),(127,116,162),(245,181,145),(252,240,192)],
              [(9,12,26),(26,39,71),(87,91,129),(182,136,125),(241,215,171)],
-             [(100,50,25),(178,102,52),(211,147,83),(238,194,118),(255,241,181)]]
-   bg=tint(.58*v+.23*np.sin(v*2),palettes[i-2]).filter(ImageFilter.GaussianBlur(17))
+             [(32,13,22),(113,51,29),(191,110,54),(245,187,105),(255,245,205)]]
+   # False colour density field with unresolved scattering and fine wave fronts.
+   # Preserve small-scale detail before H.264 compression.
+   soft=gaussian_filter(v,3.2)
+   ridge=np.exp(-np.abs(soft+.19*detail)*4.3)
+   acoustic=np.cos(soft*6.7+.36*detail)**8
+   detailField=.66*v+.16*detail+.8*ridge+.37*acoustic-.33
+   bg=tint(detailField,palettes[i-2]).filter(ImageFilter.GaussianBlur(1.15))
   if i==8:bg=bg.point(lambda v:v*.29)
  elif i==6:
   data=np.fromfile(D/'wmap9.bin',dtype='uint8').reshape(512,1024)

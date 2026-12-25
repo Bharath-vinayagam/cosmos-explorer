@@ -6,7 +6,7 @@ async function init(){
  const chapters=shots.filter((s,i)=>s.chapter!==shots[i-1]?.chapter);
  let mode='',idx=-1,pos=0,frame=0,anchor=0,high="auto",direct=false,stream=null;
  function fallback(){
-  if(direct){change('read');return}direct=true;
+  if(direct){change('read');return}if(video.currentTime>0)pos=video.currentTime;direct=true;
   high="hd";change(mode,true);
   $('#help').textContent='Streaming was unavailable. Continuing in HD.';
  }
@@ -25,14 +25,24 @@ async function init(){
  };
  $('#watch').onclick=()=>change('movie',true);
  $('details').open=innerWidth>940;
- let waitTimer;
- function clearWait(){clearTimeout(waitTimer);$('#load').hidden=true;$('#retry').hidden=true}
- $('#retry').onclick=()=>{direct=false;high='auto';change(mode,true)};
+ let waitTimer, recoveryTimer;
+ function recover(){
+  if(video.paused||video.ended||!['movie','preview'].includes(mode))return;
+  if(video.currentTime>0)pos=video.currentTime;
+  if(direct){$('#load').hidden=true;$('#retry').hidden=false;return}
+  if(high==='auto'||high==='hd')return fallback();
+  high='auto';
+  change(mode,true);
+  $('#help').textContent='Slow connection. Resuming in Auto at '+fmt(pos)+'. You can select 4K again.';
+ }
+ function clearWait(){clearTimeout(waitTimer);clearTimeout(recoveryTimer);$('#load').hidden=true;$('#retry').hidden=true}
+ $('#retry').onclick=()=>{if(video.currentTime>0)pos=video.currentTime;direct=false;high='auto';change(mode,true)};
  video.onwaiting=()=>{
   clearWait();
   if(video.paused||mode==='scroll')return;
   $('#load').hidden=false;
-  waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},8500);
+  waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},5500);
+  recoveryTimer=setTimeout(recover,12000);
  };
  for(const event of ['playing','pause','canplay','error'])video.addEventListener(event,clearWait);
  const modes=['movie','preview','scroll','read'];
@@ -80,7 +90,7 @@ async function init(){
     base+'/'+high+'.m3u8';
    if(path.endsWith('m3u8')&&(window.Hls?.isSupported()||!video.canPlayType('application/vnd.apple.mpegurl'))){
     if(!window.Hls?.isSupported())return fallback();
-    const session=new Hls({capLevelToPlayerSize:high==="auto",startLevel:0,startPosition:pos,maxBufferLength:18,maxMaxBufferLength:32,backBufferLength:10});
+    const session=new Hls({capLevelToPlayerSize:high==="auto",startLevel:0,startPosition:pos,maxBufferLength:innerWidth<700?28:48,maxMaxBufferLength:60,backBufferLength:8});
     stream=session;
     session.on(Hls.Events.MANIFEST_PARSED,()=>{if(high==='auto'&&innerWidth<700)session.autoLevelCapping=1});
 

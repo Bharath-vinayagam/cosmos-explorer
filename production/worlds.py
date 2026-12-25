@@ -86,7 +86,7 @@ def scene(s):
   n={23:'night',24:'mars',29:'sun',32:'lava'}.get(i,'earth_daymap')
   ball(s,n,2290,1200,1170,-159,84,212,.06,.07)
   if i==23:observer(s)
-  if i==24:probe(s)
+
   if i==27:glow(s.bg,777,244,2340,(473,334,199),4)
  if i==33:blackhole(s)
  if i==17:flash(s,2400,768)
@@ -159,24 +159,6 @@ def observer(s):
  p.line([(817,1511),(900,1610),(1070,1430)],k,49)
  s.add(img,0,0,-145,0,0,lambda u:ease((u-.23)*3))
 
-def probe(s):
- img=Image.new('RGBA',(1240,780));p=ImageDraw.Draw(img)
- for x in [32,776]:
-  p.rectangle((x,293,x+430,512),(20,38,78),(116,160,177),5)
-  for k in range(1,22):p.line((x+k*19,293,x+k*19,512),(57,79,113),2)
-  for k in range(5):p.line((x,293+k*54,x+430,293+k*54),(108,127,154),3)
- p.rectangle((434,270,802,538),(78,53,34),(207,161,69),7)
- for k in range(1450):
-  x,y=s.g.integers([438,272],[792,518]);a=int(s.g.integers(61,230))
-  p.polygon([(x,y),(x+10,y+17),(x+19,y+11)],(a,int(.66*a),int(.31*a)))
- p.ellipse((403,47,819,345),(153,158,162),(237,231,203),9)
- for j in range(140):
-  a=46+j
-  p.ellipse((425+j,68+j,814-j,348-j),(a,a,a+11))
- for x,y in [(440,160),(675,335),(760,100)]:p.line((x,y,571,140),(33,37,44),7)
- p.ellipse((546,116,596,155),(221,214,176))
- s.add(img.rotate(21,3,expand=True),-420,655,1690,-355)
-
 def flash(s,x,y):
  w=1976
  y1,x1=np.ogrid[-1:1:complex(w),-1:1:complex(w)]
@@ -209,7 +191,15 @@ def after(s,a,u):
    for start in [180,360-int(math.degrees(math.acos(96/j)))]:
     p.arc(bounds,start,start+int(math.degrees(math.acos(96/j))),(k,int(k*.89),int(k*.7)),2)
   a[int(y)-99:int(y)+99,int(x)-244:int(x)+244]=img
- if i in (23,24):
+ if i==24:
+  # Invert camera easing to recover the exact matching 3D render index.
+  a0=u
+  for _ in range(4):a0-= (.63*a0+.37*a0*a0*(3-2*a0)-u)/(.63+2.22*a0*(1-a0))
+  frame=round(a0*167)
+  with Image.open(dest/'probe'/f'{frame}.png') as im:
+   craft=np.ascontiguousarray(im.convert('RGBA'))
+   lib.layer(addr(a),addr(craft),1800,1160,round(-180+1430*u),round(708-417*u),F(u),0,F(1))
+ if i==23:
   for img,x,y,dx,dy,kind,op in s.layers:
    lib.layer(addr(a),addr(img),img.shape[1],img.shape[0],round(x+dx*u),round(y+dy*u),F(u),kind,F(op(u) if callable(op) else op))
  if i not in (17,22):return
