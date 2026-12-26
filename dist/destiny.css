@@ -294,6 +294,13 @@ main>.scale[hidden],main>#formerAtlas[hidden],#voyage [hidden]{display:none!impo
 #voyage .drawer .switchLab:has(#expandView[hidden]){display:none}
 #voyage .drawer .studyStory .dstat{border-color:#ffffff14}
 #voyage .drawer .chapterIndex{overscroll-behavior-x:contain}
+@media(max-width:760px){
+ #voyage .drawer .chapterIndex[data-track="lifePhase"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible;padding:4px 0}
+ #voyage .drawer .chapterIndex[data-track] button{min-height:44px;padding-inline:5px;font-size:13px}
+ #voyage .drawer .chapterIndex[data-track="ageStep"]{scrollbar-width:thin;scrollbar-color:var(--tone) #17263b;padding-bottom:6px}
+ #voyage .dtools button{min-width:42px;min-height:42px}
+ #voyage .visual .hud{max-width:96%}
+}
 #planetDetails .switchLab:has(#pairView),#planetDetails .switchLab:has(#holeDiagram){display:none!important}
 #voyage .drawer #solarComparison[hidden]{display:none!important}
 

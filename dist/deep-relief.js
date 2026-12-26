@@ -111,7 +111,7 @@ function reliefProgram(gl) {
         +texture2D(image,.5+pz.xy*vec2(.46,-.46)/mix(vec2(1.),shape,.35)).rgb*weights.z;
       detail/=dot(weights,vec3(1.));
       float opacity=1.-transmission;
-      light=mix(light,detail*opacity*1.18,.46*opacity);
+      light=mix(light,detail*opacity*1.16,.59*opacity);
       light*=.93+.55*(filaments(origin*14.)-.39);
       vec3 hdr=light/max(.001,opacity);gl_FragColor=vec4(hdr/(1.+.33*hdr),opacity);
     }
@@ -215,7 +215,16 @@ function drawDeepRelief(object,x,y,r,turn,tilt,zoom=1) {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,map.image);
       reliefSurface.map=map;reliefSurface.last="";
     }
-    const size=Math.min(768,Math.max(320,Math.ceil(span*devicePixelRatio/128)*128));
+    // Keep drag frames light, then resolve the dust ridges at display density.
+    const now=performance.now();
+    const viewKey=[object.name,yaw.toFixed(3),pitch.toFixed(3),zoom.toFixed(2)].join("/");
+    if(reliefSurface.viewKey!==viewKey){
+      reliefSurface.viewKey=viewKey;
+      reliefSurface.moved=now;
+    }
+    const active=now-reliefSurface.moved<180||flight?.progress<1;
+    const limit=active?768:Math.min(1536,Math.max(map.image.naturalWidth,map.image.naturalHeight));
+    const size=Math.min(limit,Math.max(320,Math.ceil(span*devicePixelRatio/128)*128));
     if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);reliefSurface.last="";}
     const key=yaw.toFixed(3)+"/"+pitch.toFixed(3)+"/"+zoom.toFixed(2);
     if(key!==reliefSurface.last){

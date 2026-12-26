@@ -114,6 +114,29 @@ async function device(browser,w){
     assert.ok(m.litSamples>60 && m.changedSamples>10,JSON.stringify(m))
   })
   await test('Accessibility','landing audit',()=>axe('Earth'))
+  await test('Visual','direct moon return and nebula resolution',async()=>{
+    for(const chapter of [2,3]){
+      await p.evaluate(i=>scrollToStop(i,true),chapter)
+      await p.waitForFunction(i=>journey.dataset.chapter===String(i),chapter)
+      await p.evaluate(i=>showPlanet(i===2?companions.find(o=>o.name==='Triton'):deepSky.find(o=>o.name==='Orion Nebula')),chapter)
+      await p.waitForFunction(()=>flight?.progress===1,null,{timeout:25000})
+      if(chapter===2){
+        await p.waitForFunction(()=>planetMaps.has('Triton'),null,{timeout:30000})
+        assert.equal(await p.innerText('#backToSystem'),'Back to Neptune')
+        await p.click('#backToSystem')
+        await p.waitForFunction(()=>flight?.planet.name==='Neptune')
+      }else{
+        await p.evaluate(()=>zoomPlanet(1.55))
+        await p.waitForFunction(()=>reliefSurface && (!reliefSurface.gl||reliefSurface.canvas.width>768||innerWidth<600),null,{timeout:30000})
+        await p.waitForTimeout(700)
+        m.orionWidth=await p.evaluate(()=>reliefSurface.canvas?.width??0)
+        await shot('orion')
+      }
+      await p.evaluate(()=>finishFlight())
+    }
+    await p.evaluate(()=>scrollToStop(0,true))
+    await p.waitForFunction(()=>journey.dataset.chapter==='0')
+  })
   await test('UX','10 Journey stops',async()=>{
     await p.click('#homeGuide')
     for(let i=0;i<10;i++){
@@ -133,13 +156,14 @@ async function device(browser,w){
       names.add(await p.innerText('#observatory25 h2'))
       assert.match(await p.getAttribute('#observatory25 article a','href'),/^https:\/\//)
       await layout('#observatory25')
-      if(i===0)await shot('chapter')
+      if([0,5,6,10].includes(i)){await p.waitForTimeout(350);await shot('chapter'+(i+1))}
       await p.click('#close25')
     }
     assert.equal(names.size,12)
   })
   await p.keyboard.press('Escape')
   await p.keyboard.press('Escape')
+  await p.locator('#discover').evaluate(el=>el.scrollIntoView({behavior:'instant'}))
   const titles=new Set()
   for(const id of ['distance','galaxyGuide','laboratory','spacetime','stars','holes','history','studio']){
     await test('UX',id,async()=>{
@@ -147,6 +171,23 @@ async function device(browser,w){
       await p.waitForSelector('#dock canvas:visible')
       titles.add(await p.innerText('#topicTitle'))
       await layout('#dock')
+      if(['galaxyGuide','spacetime','stars'].includes(id)){
+        const sample=await p.evaluate(async()=>{
+          const original=drawSky, times=[]
+          let draws=0
+          try{
+            drawSky=function(...args){draws++;return original(...args)}
+            do{times.push(await new Promise(requestAnimationFrame))}while(times.at(-1)-times[0]<2000)
+          }finally{drawSky=original}
+          const gaps=times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
+          return {backgroundDraws:draws,fps:Math.round(1000*gaps.length/(times.at(-1)-times[0])),
+            p95Ms:Math.round(gaps[Math.floor(.95*gaps.length)]),maxMs:Math.round(gaps.at(-1))}
+        })
+        m[id]=sample
+        if(sample.fps<30||sample.p95Ms>50)reviews.push({w,id,warning:'Check frame pacing on device',...sample})
+        assert.equal(sample.backgroundDraws,0,'Hidden journey rendered behind '+id)
+      }
+      if(id==='stars')assert.ok(await p.locator('[data-track="lifePhase"]:visible').evaluate(el=>el.scrollWidth<=el.clientWidth+1 || innerWidth>760))
       await shot(id)
       await p.click('#allLabs')
       await p.waitForSelector('#dock',{state:'hidden'})

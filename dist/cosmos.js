@@ -129,6 +129,7 @@ function drawStage(index,cx,cy,s) {
     label(centerText,...centerLabel);
     return;
   }
+  if(index===stop)prepareDeepView(index);
   if(index===3) {
     for (const [a,b,c,d] of stars.slice(0,155)) {
       const [x,y,k]=project(a*2-1,b*1.5-.75,c*2-1,cx,cy,s);
@@ -145,7 +146,7 @@ function drawStage(index,cx,cy,s) {
   spiral(0,cx,cy,s,yaw,pitch+.24);
   if(stop===4){
     const [x,y]=project(.5,0,.18,cx,cy,s,pitch+.24);
-    dot(sky,x,y,3,"#fff0ab");if(Math.abs(x-cx)>s*.35)label("Sun’s region",x+6,y+16);
+    dot(sky,x,y,3,"#fff0ab");if(Math.abs(x-cx)>s*.35)label("Sun’s region",x+6,y+(Math.abs(y-cy)<24?35:16));
     if(flight?.planet!==deepSky[4]) drawDestinationMark(deepSky[4],cx,cy,stop===4);
     for(const object of nearbyGalaxies){
       if(flight?.planet===object) continue;
@@ -344,7 +345,8 @@ function showPlanet(planet) {
   const trigger=flight?.trigger ?? document.activeElement;
   const origins=flight?.origins ?? new Map(planetTargets.map(target=>[target.planet,target]));
   if(isCompanion){
-    const parent=flight ?? newFlight(planetCatalog[2],origins,trigger);
+    const host=planetCatalog.find(body=>body.name===planet.center);
+    const parent=flight ?? newFlight(host ?? planetCatalog[2],origins,trigger);
     const childOrigins=new Map(companionTargets.map(target=>[target.planet,target]));
     if(!flight && origins.has(planet)) childOrigins.set(planet,origins.get(planet));
     parent.progress=1;
@@ -803,7 +805,7 @@ function drawFocus(view,w,h,interactive) {
   drawMarkers(false);
   const usesRelief=drawDeepRelief(planet,x,y,radius,longitude-view.initialLongitude,latitude,zoom);
   if(!usesRelief) renderObject(planet,x,y,radius,longitude,light,latitude,"flyby",{
-    resolution:name==="Earth"?576:384,slot:"flyby",flatten,latitude,
+    resolution:Math.min(name==="Earth"?768:640,Math.max(name==="Earth"?576:384,Math.ceil(radius*Math.min(devicePixelRatio,2)/64)*128)),slot:"flyby",flatten,latitude,
     tilt:name==="Saturn"?-.28-.06*t:-.12*t,
     ringOpening:Math.max(.07,Math.min(.9,.34+latitude*.56)),
   });
@@ -948,6 +950,13 @@ function frame(now){
   const dt=Math.min(.035,elapsed);
   previous=now;
   if($("academy")?.open){requestAnimationFrame(frame);return}
+  // Labs own the screen. Keep their orbit simulation alive without painting
+  // the journey hidden behind the modal (including fractional viewport edges).
+  if($("voyage")?.open){
+    drawOrbitLab(dt,now);
+    requestAnimationFrame(frame);
+    return;
+  }
   if(!paused && !flight)sceneTime+=dt;
   if(!paused && flight)worldTime+=dt;
   if(!paused && flight && !flight.parent && !flight.leaving) companionTime+=dt;
@@ -960,7 +969,7 @@ function frame(now){
     setSupernovaPosition(snTimeline.position+Math.min(.18,elapsed)*54);
   }
   const frameBounds = stage.getBoundingClientRect();
-  if (frameBounds.bottom > 0 && frameBounds.top < innerHeight) {
+  if (frameBounds.bottom >= 1 && frameBounds.top < innerHeight) {
     drawSky(position);
     drawFlight();
     syncDestinationButtons();

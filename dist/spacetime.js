@@ -217,7 +217,9 @@
     }
     let readout, detail;
     const rect = canvas.getBoundingClientRect(), density = window.devicePixelRatio || 1;
-    canvas.width = Math.round(rect.width*density); canvas.height = Math.round(rect.height*density);
+    const pixelWidth=Math.round(rect.width*density),pixelHeight=Math.round(rect.height*density);
+    if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+    if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
     ctx.setTransform(canvas.width/520,0,0,canvas.height/310,0,0);
     const glow = ctx.createRadialGradient(260,155,10,260,155,290);
     glow.addColorStop(0,"#171c3a"); glow.addColorStop(1,"#090c19");

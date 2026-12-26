@@ -136,6 +136,11 @@
 #observatory25.wide26 .layout25 article{display:none}
 #observatory25 #modes25{position:relative}
 #observatory25 #modes25 button{scroll-margin-inline:18px}
+@media(max-width:760px){
+ #observatory25 #modes25{flex-wrap:wrap;gap:6px;overflow:visible}
+ #observatory25 #modes25 button{white-space:normal;min-height:44px;padding:8px 10px}
+ #observatory25 .tools25 button{min-height:42px}
+}
 #observatory25 .tools25 button{min-width:38px;padding-inline:8px}
 @media(max-width:400px){#observatory25 .tools25 button{min-width:35px;padding-inline:6px}}
 @media(max-width:349px){#observatory25 .tools25 button{min-width:30px;font-size:12px;padding-inline:4px}}

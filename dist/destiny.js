@@ -200,13 +200,14 @@ const mobile=()=>innerWidth<851;
 function dirty(){refresh=0}
 function labelMap(points,w,h,j,mode){
  let used=[];
+ ctx.font="500 13px system-ui";
  for(let t of [...points].sort((a,b)=>(b.i===j)-(a.i===j))){
- const name=group[t.i].name,L=name.length*3.8+8;
+ const name=group[t.i].name,L=ctx.measureText(name).width*.5+9;
  t.lx=Math.min(w-L,Math.max(L,t.X));let base=t.Y+Math.min(80,t.R*.64)+18;
  t.ly=Math.min(h-54,Math.max(65,base));
  for(let d of [0,-32,32,-64,64,-96,96,-128,128]){
  let v=t.ly+d;
- if(v>=56&&v<h-47&&!used.some(o=>Math.abs(o.y-v)<24&&Math.abs(o.x-t.lx)<L+o.L)&&!points.some(o=>Math.hypot(o.X-t.lx,o.Y-v)<17)){t.ly=v;break}}
+ if(v>=66&&v<h-47&&!used.some(o=>Math.abs(o.y-v)<24&&Math.abs(o.x-t.lx)<L+o.L)&&!points.some(o=>Math.hypot(o.X-t.lx,o.Y-v)<17)){t.ly=v;break}}
  used.push({x:t.lx,y:t.ly,L});
  if(mode!==2)path([[t.X,t.Y],[t.lx,t.ly-6]],"#c7deff80");
  ctx.fillStyle="#040916cc";ctx.fillRect(t.lx-L,t.ly-12,2*L,21);legend(name,t.lx,t.ly+3,t.i===j?"#fce3a9":"#d9edff")
@@ -790,9 +791,12 @@ function connectSolar(){
 connectSolar();
 all(".stScene .pick").forEach((b,i)=>b.dataset.symbol=["◇","⌗","◎","↝","◷","⇄","△","∿","∞","◉"][i]);
 function indexStrip(id,items){
- const row=document.createElement("div");row.className="chapterIndex";$(id).parentNode.after(row);
+ const row=document.createElement("div");row.className="chapterIndex";row.dataset.track=id;$(id).parentNode.after(row);
  items.forEach((s,i)=>{let b=document.createElement("button");b.textContent=s;b.onclick=()=>{tour=0;if(id==="lifePhase")driftTo(i+1);else sliderChange(id,i+1)};row.append(b)});
- picks.push(()=>all("button",row).forEach((b,i)=>{let active=n(id)===i+1;b.setAttribute("aria-pressed",String(active));if(active&&row.clientWidth&&(b.offsetLeft-row.offsetLeft<row.scrollLeft||b.offsetLeft-row.offsetLeft+b.offsetWidth>row.scrollLeft+row.clientWidth))row.scrollLeft=b.offsetLeft-row.offsetLeft-8}))
+ picks.push(()=>all("button",row).forEach((b,i)=>{let active=n(id)===i+1;b.setAttribute("aria-pressed",String(active));if(active&&row.clientWidth&&row.dataset.position!==String(i)){
+   row.dataset.position=String(i);
+   if(row.scrollWidth>row.clientWidth)row.scrollTo({left:row.scrollLeft+b.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-b.offsetWidth)/2,behavior:reduced.matches?"instant":"smooth"})
+ }}))
 }
 indexStrip("lifePhase",["Cloud","Protostar","Fusion","Giant","Ejection","Remnant"]);
 indexStrip("ageStep",["Hot origin","Inflation?","Particles","Nuclei","First light","Dark ages","Stars","Galaxies","Web","Sun","Today","Future?"]);
@@ -1144,6 +1148,27 @@ const dot24=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const norm24=a=>a.map(t=>t/Math.hypot(...a));
 const cross24=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d];
 const axisA=norm24(unitSky[1].map((x,i)=>x+unitSky[2][i])),axisC=norm24(cross24(axisA,unitSky[1])),axisB=cross24(axisC,axisA);
+// Reuse the small map symbols as the camera moves. Keep the full
+// volumetric renderer for a selected galaxy and for close approaches.
+const atlasTiles=new Map();
+function atlasSymbol(i,X,Y,R,u,v){
+ const key=[i,Math.ceil(R/12),Math.round(v*12),Math.round(u*12)].join("/");
+ let tile=atlasTiles.get(key);
+ if(!tile){
+   const side=Math.max(96,Math.ceil(R/12)*12*6);
+   tile=document.createElement("canvas");tile.width=tile.height=side;
+   const destination=ctx;
+   try{
+     ctx=tile.getContext("2d");
+     if(i===3)irregular(side/2,side/2,side/3,u,v);
+     else disk(side/2,side/2,side/3,u+i,.56+v+i*.1,i,false);
+   }finally{ctx=destination}
+   if(atlasTiles.size>=12)atlasTiles.delete(atlasTiles.keys().next().value);
+   atlasTiles.set(key,tile);
+ }
+ ctx.save();ctx.globalCompositeOperation="lighter";
+ ctx.drawImage(tile,X-R*1.5,Y-R*1.5,R*3,R*3);ctx.restore()
+}
 function atlas24(w,h,x,y,r,s,u,v,t){
  const j=idx("atlasPick"),mode=idx("atlasScale"),z=mode===2?(flightStart?smooth24((t-flightStart)/1550):1):0;
  if($("sizePair").checked){sizeCompare(x,y,w,h,j,u);s.targets=[];return}
@@ -1175,7 +1200,8 @@ function atlas24(w,h,x,y,r,s,u,v,t){
  let R=(metric?Math.max(4,kx*diam[i]/2e6):Math.min(w,h)*[.11,.12,.082,.06][i]*s.zoom)*(1-z)+(i===j?r*z:0);
  if(i!==j)R*=1-z;
  if(i===j)halo(X,Y,Math.max(16,R*1.6),"#a08eff",.25);
- if(i===3&&R>7)irregular(X,Y,R,u,v);else if(R>6)disk(X,Y,R,u+i,.56+v+i*.1,i,i===j&&R>39);else{halo(X,Y,13,"#b4caff",.8);mark(X,Y,3,"white")}
+ if(R>7&&R<=128&&i!==j)atlasSymbol(i,X,Y,R,u,v);
+ else if(i===3&&R>7)irregular(X,Y,R,u,v);else if(R>6)disk(X,Y,R,u+i,.56+v+i*.1,i,i===j&&R>39);else{halo(X,Y,13,"#b4caff",.8);mark(X,Y,3,"white")}
  if(X>=0&&X<=w&&Y>=0&&Y<=h)targets.push({X,Y,R,i})
  }
  labelMap(targets,w,h,j,mode);s.targets=targets;

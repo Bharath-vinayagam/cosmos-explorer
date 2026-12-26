@@ -206,6 +206,23 @@ void main(){
   gl_FragColor=vec4(film(light)*(1.-smoothstep(1.09,1.415,d)),1.);
 }`;
 let deepEngine;
+function movingBetweenStops(){
+  return !flight && Math.abs(journeyPosition-Math.round(journeyPosition))>.001;
+}
+// Prepare only the next dataset once its neighbouring stop is reached.
+const preparedStops=new Set();
+function prepareDeepView(index){
+  if(preparedStops.has(index)||![3,7,8].includes(index))return;
+  preparedStops.add(index);
+  const prepare=()=>{
+    if(index===3){
+      dustPoints(0);
+      if(cloudBatch===undefined)try{cloudBatch=createCloudBatch()}catch{cloudBatch=null}
+    }else network(index===7?"thread":"universe");
+  };
+  if(window.requestIdleCallback)window.requestIdleCallback(prepare);
+  else setTimeout(prepare,100);
+}
 function newDeepEngine(){
   const canvas=document.createElement("canvas"),gl=canvas.getContext("webgl",{alpha:false,preserveDrawingBuffer:true,depth:false,antialias:false});
   if(!gl)return null;
@@ -232,7 +249,9 @@ function newDeepEngine(){
   let prior,last;
   return (src,x,y,r,cam,params,t,skyTarget=sky)=>{
     if(gl.isContextLost())return false;
-    const dim=Math.max(192,Math.min(768,Math.ceil(r*2*Math.min(devicePixelRatio,1.5)/64)*64));
+    const journeySpiral=skyTarget===sky&&src===spiralShader;
+    const cap=journeySpiral&&movingBetweenStops()?512:journeySpiral&&r>410?1024:768;
+    const dim=Math.max(192,Math.min(cap,Math.ceil(r*2*Math.min(devicePixelRatio,1.5)/64)*64));
     const key=[dim,...cam,...params,t].join("/");
     if(src!==prior||key!==last){
       const {pr,attr,loc}=program(src);
@@ -278,6 +297,90 @@ function dustPoints(style){
   }
   stardust.set(style,points);return points;
 }
+// Project immutable particle sets in two additive batches. The 2D path remains
+// available for devices without WebGL or after a graphics context loss.
+let cloudBatch;
+function particlePass(points,x,y,r,a,b,mode){
+  if(cloudBatch===undefined){
+    try{cloudBatch=createCloudBatch()}catch{cloudBatch=null}
+  }
+  return cloudBatch?.(points,x,y,r,a,b,mode);
+}
+function createCloudBatch(){
+  const tile=document.createElement("canvas");
+  const gl=tile.getContext("webgl",{alpha:false,antialias:false,depth:false});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function add(type,code){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,code);gl.compileShader(shader);
+    gl.attachShader(program,shader);gl.deleteShader(shader);
+  }
+  add(gl.VERTEX_SHADER,`
+    attribute vec3 coord,props;
+    uniform vec4 camera;
+    uniform float mode,rad,haze;
+    varying vec4 ink;
+    void main(){
+      float d=coord.z*camera.x-coord.x*camera.y;
+      float k=1./(1.+.2*(d*camera.z+coord.y*camera.w));
+      vec2 pos=vec2(coord.x*camera.x+coord.z*camera.y,d*camera.w-coord.y*camera.z)*k;
+      gl_Position=vec4(pos/1.14,0.,1.);
+      if(mode==1. && length(pos)>1.02)gl_Position.x=3.;
+      bool spiral=mode==2.;
+      float t=spiral?props.y:props.x;
+      bool warm=spiral?props.x<.23:(props.y>.79 || (mode==1. && length(pos)>.74));
+      float s=spiral?max(.47,rad*.0045)*(t+.48)*k:.36*k*(.65+t*t*2.15);
+      gl_PointSize=max(1.,s);
+      vec3 tint=warm?vec3(1.,.89,.71):vec3(.74,.86,1.);
+      float power=spiral?.074+t*.51:(.23+.61*t)*.65;
+      ink=vec4(tint,power*min(1.,s*s));
+      if(haze>0.){
+        gl_PointSize=max(1.,rad*(spiral?.052:.116));
+        ink=vec4(warm?vec3(1.,.75,.49):vec3(.43,.65,1.),spiral?.64:(mode==1.?.072:.13)*k*k);
+        if(spiral?t<.994:props.z>.5)gl_Position.x=3.;
+      }
+    }`);
+  add(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    varying vec4 ink;
+    uniform float haze;
+    void main(){
+      float d=length(gl_PointCoord-.5)*2.;
+      float falloff=haze>0.?pow(max(0.,1.-d),2.35):1.-smoothstep(.76,1.22,d);
+      gl_FragColor=vec4(ink.rgb*ink.a*falloff,1.);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  const buffers=new WeakMap(),loc=k=>gl.getUniformLocation(program,k);
+  const camera=loc('camera'),rad=loc('rad'),mode=loc('mode'),haze=loc('haze');
+  const xyz=gl.getAttribLocation(program,'coord'),props=gl.getAttribLocation(program,'props');
+  gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
+  return (points,x,y,r,a,b,style)=>{
+    if(gl.isContextLost()||!gl.isProgram(program))return false;
+    const dim=Math.min(movingBetweenStops()?768:1536,Math.max(256,Math.ceil(r*2.28*Math.min(2,devicePixelRatio)/256)*256));
+    if(tile.width!==dim){tile.width=tile.height=dim;gl.viewport(0,0,dim,dim)}
+    if(!buffers.has(points)){
+      const data=new Float32Array(points.length*6);
+      points.forEach((p,i)=>{data.set(p,i*6);data[i*6+5]=i%6});
+      const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+      gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);buffers.set(points,buf);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffers.get(points));
+    gl.vertexAttribPointer(xyz,3,gl.FLOAT,false,24,0);
+    gl.vertexAttribPointer(props,3,gl.FLOAT,false,24,12);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform4f(camera,Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b));
+    gl.uniform1f(rad,dim/2.28);gl.uniform1f(mode,style);
+    for(const layer of [1,0]){
+      gl.uniform1f(haze,layer);gl.drawArrays(gl.POINTS,0,points.length);
+    }
+    sky.drawImage(tile,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
+    return true;
+  };
+}
+
 function spiral(style,x,y,r,angle,tilt){
   const pitch=Math.max(-1.48,Math.min(1.51,tilt));
   const span=1.24;
@@ -285,7 +388,7 @@ function spiral(style,x,y,r,angle,tilt){
   sky.save();sky.globalCompositeOperation="lighter";
   const a=Math.cos(angle),b=Math.sin(angle),c=Math.cos(pitch),d=Math.sin(pitch);
   const points=dustPoints(style),alpha=sky.globalAlpha;
-  for(let i=0;i<points.length;i++){
+  if(!(success&&style<=2&&particlePass(points,x,y,r,angle,pitch,2)))for(let i=0;i<points.length;i++){
     const [wx,wy,wz,rad,t]=points[i];
     const z=wz*a-wx*b,k=1/(1+.2*(z*c+wy*d));
     const px=x+(wx*a+wz*b)*r*k,py=y+(wy*c-z*d)*r*k;
@@ -411,7 +514,7 @@ function network(style){
   }else{
     const nodes=Array.from({length:flow?21:ball?310:120},()=>{const r=empty?.78+rnd()*.19:rnd()**.33;return sphere().map(v=>v*r);});
     for(const [k,a] of nodes.entries()){
-      const neighbours=flow?[[a[0]*.2,a[1]*.08,a[2]*.24]]:nodes.slice().sort((b,c)=>distance(a,b)-distance(a,c)).slice(1,4);
+      const neighbours=flow?[[a[0]*.2,a[1]*.08,a[2]*.24]]:nodes.map(p=>[distance(a,p),p]).sort((b,c)=>b[0]-c[0]).slice(1,4).map(pair=>pair[1]);
       for(const b of neighbours){
         if(!flow&&nodes.indexOf(b)<k)continue;
         const bend=sphere(),strength=flow?.2:.092;
@@ -478,7 +581,9 @@ function structure(style,x,y,r,a,b){
       vapor(p[0]+(q[0]-p[0])*(f-k),p[1]+(q[1]-p[1])*(f-k),r*.05,"#ffb061");
     }
   }
-  for(const [i,p] of points.entries()){
+  const batched=(style==="universe"||style==="thread")&&
+    particlePass(points,x,y,r,a,Math.max(-1.35,Math.min(1.42,b)),style==="universe"?1:0);
+  if(!batched)for(const [i,p] of points.entries()){
     const [px,py,k]=project(style==="expansion"?p.slice(0,3).map(v=>v*expansionScale):p.slice(0,3));
     const rho=Math.hypot(px-x,py-y)/r;
     const taper=style==="void"?Math.max(.006,Math.min(1,(rho-.49)*3.5)):1;

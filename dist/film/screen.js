@@ -98,7 +98,7 @@ async function init(){
   if(idx===i||i<0)return;
   idx=i;const s=shots[i];
   buttons.forEach((b,k)=>b.setAttribute('aria-current',String(mode!=='preview'&&chapters[k].chapter===s.chapter)));
-  $('#age').textContent=mode==='preview'?'TRAILER · MUSIC ONLY':s.age+'　/　'+s.status;
+  $('#age').textContent=mode==='preview'?'TRAILER · MUSIC ONLY':s.age===s.status?s.status:s.age+'　/　'+s.status;
   $('h2').textContent=mode==='preview'?'Here We Are':s.title;
   $('#story').textContent=mode==='preview'?'A journey from the first light to the last stars. Choose Film for the narrated story.':s.text;
   $('#source').hidden=mode==='preview';$('#source').href=s.source;

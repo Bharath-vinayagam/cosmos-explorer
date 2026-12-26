@@ -122,10 +122,10 @@ function launch(i,sub){
  if(!dialog.open)dialog.showModal();dialog.querySelector('article').scrollTop=0;choose(modes.includes(sub)?sub:modes[0]);
 }
 function choose(n){
- remember26();cache26.selected=null;mode=n;zoom=1;t=yaw=0;pitch=.44;previous=0;playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ remember26();cache26.selected=null;mode=n;zoom=1;t=0;yaw=n==='Build dimensions'?.59:0;pitch=.44;previous=0;playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
  by('pause25').textContent=playing?'Pause':'Play';for(let b of by('modes25').children)b.setAttribute('aria-pressed',b.textContent===n);
  let ref=dialog.querySelector('details a');ref.href=lookup[n]||({'Frame dragging':'https://einstein.stanford.edu/MISSION/mission1.html','Lagrange points':'https://science.nasa.gov/solar-system/resources/faq/what-are-lagrange-points/','GPS':'https://archive.gps.gov/cgsic/meetings/2011/mclefresh.pdf','Rotation curves':'https://science.nasa.gov/universe/stories/quick-reads/dark-matter-101-looking-for-the-missing-mass/'})[n]||sources[chapter];
- let input=by('control25').querySelector('input');input.value=({'Inside matter':0,'Build dimensions':0,'Cosmic history':0,'Stellar life':0,'Open questions':0, 'Light clock':80,'Twin journey':80,'Length contraction':80,'Train flashes':80,'Einstein ring':0,'Rotation curves':0,'Dark halo':100,'Expanding space':10,'Time near a hole':20,'Gravity assist':5,'Travelling photon':30})[n]??50;
+ let input=by('control25').querySelector('input');input.value=({'Inside matter':0,'Build dimensions':65,'Cosmic history':0,'Stellar life':0,'Open questions':0, 'Light clock':80,'Twin journey':80,'Length contraction':80,'Train flashes':80,'Einstein ring':0,'Rotation curves':0,'Dark halo':100,'Expanding space':10,'Time near a hole':20,'Gravity assist':5,'Travelling photon':30})[n]??50;
  input.oninput=()=>{if(['Three bodies','Gravity assist'].includes(mode)){t=0;resetModel()}};
  const state=saved[n];if(state?.playing===false){playing=false;by('pause25').textContent='Play'}view=0;if(state){input.value=state.v;zoom=state.zoom;yaw=state.yaw;pitch=state.pitch;t=state.t;view=state.view||0}
 
@@ -321,6 +321,56 @@ function advance(dt){
 }
 let rand=1234,random=()=>((rand=Math.imul(rand,1664525)+1013904223>>>0)/4294967296);
 const cloud=Array.from({length:1500},()=>[random(),random(),random()]);
+// An illustrative plasma volume, with no central object or edge. Coherent
+// density layers share the same camera but have different optical depths.
+let densityLayers;
+function densityPlate(seed){
+ const W=768,H=512,c=document.createElement('canvas');c.width=W;c.height=H;
+ const g=c.getContext('2d'),pixels=g.createImageData(W,H),values=new Float32Array(W*H);
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const ease=x=>x*x*(3-2*x);
+ for(let step=128;step>=1;step/=2){
+   const stride=W/step+1,amp=Math.pow(step/128,.44);
+   const field=Float32Array.from({length:stride*(H/step+1)},rand);
+   for(let y=0;y<H;y++){
+     const row=Math.floor(y/step)*stride,b=ease((y%step)/step);
+     for(let x=0;x<W;x++){
+       const k=row+Math.floor(x/step),a=ease((x%step)/step);
+       const top=field[k]+a*(field[k+1]-field[k]),bottom=field[k+stride]+a*(field[k+stride+1]-field[k+stride]);
+       values[y*W+x]+=(top+b*(bottom-top)-.5)*amp;
+     }
+   }
+ }
+ for(let i=0;i<values.length;i++){
+   const v=values[i],hot=Math.max(0,.41+v*.78),ridge=Math.exp(-Math.abs(v-.19)*8);
+   const f=hot*hot*1.22+.16*ridge;
+   pixels.data[4*i]=13+337*f;
+   pixels.data[4*i+1]=19+151*f+35*f*f;
+   pixels.data[4*i+2]=44+67*hot+70*f*f;
+   pixels.data[4*i+3]=255;
+ }
+ g.putImageData(pixels,0,0);return c
+}
+function earlySky(g,W,H,epoch,u,t,yaw,pitch,zoom){
+ if(!densityLayers)densityLayers=[densityPlate(3409),densityPlate(7183)];
+ const scale=1+.8*u;
+ g.save();g.fillStyle='#060917';g.fillRect(0,0,W,H);
+ for(let i=0;i<3;i++){
+   const size=Math.max(W/1.5,H)*(1.4+i*.34)*scale*Math.max(.86,zoom);
+   const x=Math.sin(t*.045+yaw+i)*size*.13,y=Math.cos(t*.055+pitch+i*1.2)*size*.12;
+   g.globalAlpha=[.96,.45,.22][i]*[1,.8,.88,.63,.11,.17][epoch];
+   g.globalCompositeOperation='screen';
+   g.drawImage(densityLayers[i%2],W/2+x-size*.75,H/2+y-size/2,size*1.5,size);
+ }
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ const glaze=g.createLinearGradient(0,0,W,H);
+ glaze.addColorStop(0,['#fe631356','#312b7977','#ef54153a','#e69b2877','#0715349c','#1c25627f'][epoch]);
+ glaze.addColorStop(1,'#00052144');g.fillStyle=glaze;g.fillRect(0,0,W,H);
+ const shade=g.createLinearGradient(0,0,0,H);
+ shade.addColorStop(0,'#020611ac');shade.addColorStop(.24,'#02061100');shade.addColorStop(.68,'#02061100');shade.addColorStop(1,'#020611ce');
+ g.fillStyle=shade;g.fillRect(0,0,W,H);g.restore()
+}
+
 function frame(now){
  if(!dialog.open)return;if(previous&&now-previous<(playing?(quality?24:47):90)){raf=requestAnimationFrame(frame);return}
  let dt=previous&&playing?Math.min(.1,(now-previous)/1000):0;previous=now;t+=dt;
@@ -384,6 +434,7 @@ function frame(now){
  }
  if(n==='Telescope'){
  let j=Math.min(4,Math.floor(u*5)),id=['radio','ir','optical','uv','xray'][j],im=photos[id];if(!im){im=new Image();im.src='crab_'+id+'.jpg';photos[id]=im}
+ if(!im.naturalWidth)label([0,0],im.complete?'Image unavailable':'Loading observation…');
  if(im.naturalWidth){let k=Math.min((W-16)/im.width,(H-90)/im.height)*zoom;g.drawImage(im,X-im.width*k/2,Y-im.height*k/2,im.width*k,im.height*k)}
  teach('Observing band',['Radio','Infrared','Visible','Ultraviolet','X-ray'][j],'Crab Nebula · M1',['Relativistic electrons spiral in magnetic fields across the nebula.','Warm dust and energetic particles reveal the interior.','Glowing filaments trace material thrown out by the explosion.','Hot gas and energetic electrons stand out at shorter wavelengths.','The central pulsar powers a compact wind with jets and rings.'][j],'Observed images with assigned colours. The wavelength changes what we detect. Select Reference for the original images and full credits.');
  fact(['VLA · NRAO/AUI/NSF','Spitzer · NASA/JPL-Caltech','Hubble · NASA/STScI','XMM-Newton · ESA','Chandra · NASA/CXC/SAO'][j]+' · Image via Chandra')
@@ -421,6 +472,14 @@ function frame(now){
  let slice=n==='Cross-section',z=2*u-1,k=Math.min(4,Math.floor(5*u));
  if(slice){for(let j=-9;j<=9;j++){let h=j/10;ring(.75*Math.sqrt(1-h*h),dim,h*.75);path([P(h,-1,z*.75),P(h,1,z*.75)],dim);path([P(-1,h,z*.75),P(1,h,z*.75)],dim)}ring(.75*Math.sqrt(1-z*z),gold,z*.75)}
  else{let pts=Array.from({length:2**k},(_,i)=>{let [x,y,z,w]=[0,1,2,3].map(j=>k>j?(i>>j&1?1:-1):0),s=.43/(1+w*.28);return P(x*s,y*s,z*s)});
+ if(k===3){
+   const faces=[[0,1,3,2],[4,5,7,6],[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6]];
+   for(const [j,face] of faces.entries()){
+     g.beginPath();
+     for(const id of face)g.lineTo(X+pts[id][0]*S,Y+pts[id][1]*S);
+     g.fillStyle=['#5aaeff29','#88f2ff30','#aa83ff20'][j>>1];g.fill();
+   }
+ }
  pts.forEach((p,i)=>{dot(p,.035,white);for(let j=0;j<k;j++)if(!(i>>j&1))path([p,pts[i+2**j]],j===3?gold:blue,2)})}
  teach(slice?'Plane height':'Spatial axes',slice?z.toFixed(2):k,slice?'Slice radius · '+Math.sqrt(1-z*z).toFixed(2):['Point','Line','Square','Cube','Tesseract projection'][k],slice?'A flat observer sees a circle grow and shrink as a sphere passes through the plane.':'Each added direction duplicates the previous shape and joins corresponding corners. Time has a different role in spacetime.','Unit sphere slice radius = √(1 − height²). A hypercube has 2ⁿ vertices. Additional spatial axes are mathematical possibilities.')
  }else if(n==='Polarization'){
@@ -464,10 +523,24 @@ function frame(now){
  teach('Playback',(.3+u).toFixed(2)+' ×',R?'Inspiral · rising frequency':phase<.83?'Merger':'Ringdown','The shrinking orbit produces a rising chirp. A passing wave stretches one detector arm as it compresses the other.','Timing and strain are exaggerated. The waveform illustrates the sequence, not recorded detector data or a numerical relativity solution.')
  }else if(n==='Cosmic history'){
  let j=[1,0,2,3,4,5,6,7,8,9][Math.min(9,Math.floor(u*10))],epoch=['Hot early plasma','Inflation hypothesis','First minutes','380,000 years','Dark ages','First stars','Galaxy assembly','Solar System forms','Today','Possible future'][j];
- if(j<6)for(let [a,b,c] of cloud)glow(orbit(Math.sqrt(b)*(.48+u),a*T+t*.07,c-.5),j<4?.12:.024,j===4?'#5c88b344':'#ffbb8844');
+ if(j<6)earlySky(g,W,H,j,u,t,yaw,pitch,zoom);
+ if(j===0||j===2||j===3){
+   // Illustrative photon paths. Repeated scattering gives way to free travel.
+   g.save();g.globalCompositeOperation='lighter';
+   for(let i=0;i<180;i++){
+     const [a,b,c]=cloud[i],d=1/(1+.36*si(yaw+c*T));
+     const travel=t*(j===3?.23:.045),bend=j===3?0:.021*si(11*t+a*85);
+     const x=((a+travel*d)%1)*W,y=(b+bend+.06*si(c*T+pitch))*H;
+     g.strokeStyle='rgba(255,211,154,'+(.12+c*.26)+')';
+     g.beginPath();g.moveTo(x,y);
+     g.lineTo(x-d*(j===3?26:3),y+(j===3?0:4*co(11*t+a*85)));g.stroke()
+   }
+   g.restore()
+ }
+ if(j===5)for(let [a,b,c] of cloud)if(c>.91)glow(orbit(Math.sqrt(b)*.96,a*T+t*.035,c-.5),.024,'#a3cfff88');
  if(j===5)star([0,0],.22,18000);
  if(j>5){disk26(0,0,.8,t*.05,.15);if(j===7)ball([.47,-.22],.23,'Earth')}
- teach('Epoch',(Math.min(9,Math.floor(u*10))+1)+' / 10',epoch,['Matter and radiation interact in an opaque hot plasma after reheating.','A proposed rapid expansion precedes the hot plasma. Its mechanism remains uncertain.','Light nuclei form as the universe cools.','Neutral atoms form and light travels freely.','Neutral gas fills space before widespread starlight.','Early stars ignite in dense gas. Their dates are uncertain.','Galaxies grow by merging and accreting gas.','Our system forms about 9.2 billion years after the Big Bang.','Expansion accelerates in the standard model.','Continued cooling is possible if dark energy remains constant.'][j],'Separate milestones use changing scale and unequal time steps. Inflation and the far future are model dependent.')
+ teach('Epoch',(Math.min(9,Math.floor(u*10))+1)+' / 10',epoch,['Light constantly scattered off free electrons in the hot plasma. The colours exaggerate small density differences.','Space itself may have expanded extremely quickly. The colours illustrate density variations in a patch of space. The mechanism remains uncertain.','Light nuclei form as the universe cools.','Neutral atoms form and light travels freely.','Neutral gas fills space before widespread starlight.','Early stars ignite in dense gas. Their dates are uncertain.','Galaxies grow by merging and accreting gas.','Our system forms about 9.2 billion years after the Big Bang.','Expansion accelerates in the standard model.','Continued cooling is possible if dark energy remains constant.'][j],'Separate milestones use changing scale and unequal time steps. Inflation and the far future are model dependent.')
  }else if(n==='Travelling photon'||n==='Expanding space'){
  let j=40+Math.round(3959*u),a=universe26[j],end=universe26[4000],h=universe26[Math.round(j+(4000-j)*f)],full=end[2]-a[2],r=h[0]*.93,ph=(h[2]-a[2])/full;
  for(let [x,y,z] of cloud.slice(0,500))glow(P((x-.5)*2*r,(y-.5)*2*r,(z-.5)*2*r),.043,gold);
@@ -543,7 +616,21 @@ function frame(now){
  path([at(0),at(.5),at(1)],blue,3);dot(at(f),.04,blue);dot([0,.8-1.6*f],.03,white);label([-.36,-.89],'Time ↑');label([.6,.94],'Space →');
  teach('Ship speed',b.toFixed(3)+' c','10 station years → '+(10/G).toFixed(2)+' ship years',!b?'The clocks stay together. With no relative motion, they record the same time.':n==='Twin journey'?'The blue traveller turns around midway and reunites with the white station clock. Both always feel time passing normally.':'The gold edges trace light. The blue line connects events on the ship. Increasing speed moves that line closer to light.','One spatial dimension. Both legs use τ = t √(1 − v²/c²). Turnaround is instantaneous in this idealization. The station frame defines the 10 years.')
  }else if(n==='Light clock'){
- if(view){label([0,-.86],'Mirror rest frame');b=0}let h=view?1.45:1.45/G,start=-.725*b;
+ if(view){b=0}let h=view?1.45:1.45/G,start=-.725*b;
+ const mx=start+1.45*f*b;
+ g.save();
+ g.fillStyle='#32659024';g.fillRect(X+S*(mx-.19),Y-S*h/2,S*.38,S*h);
+ for(const y of [-h/2,h/2]){
+   glow([mx,y],.27,'#60c8ff62');
+   path([[mx-.18,y],[mx+.18,y]],blue,8);
+ }
+ g.restore();
+ label([mx,-h/2-.095],'Upper mirror',blue);
+ label([mx,h/2+.14],'Lower mirror',blue);
+ const pulse=[mx,h*(.5-f)];
+ path([[start,h/2],pulse],gold,2);
+ glow(pulse,.15,'#ffb542e0');
+ label([mx+(mx<0?.4:-.4),pulse[1]],'Light pulse',gold);
  for(let y of [-h/2,h/2])path([[-.17+start+1.45*f*b,y],[.17+start+1.45*f*b,y]],white,4);
  path([[start,h/2],[-start,-h/2]],dim,2);dot([start+1.45*b*f,h*(.5-f)],.04,gold);
  teach('Mirror speed',Math.min(.99,u).toFixed(3)+' c','One ship second → '+G.toFixed(3)+' station seconds','The moving mirror travels sideways during the light pulse. The station sees a longer diagonal path at the same light speed.','γ = 1/√(1 − v²/c²). Each pass is fitted to the view. A fixed mirror separation corresponds to a longer crossing time as speed rises.')

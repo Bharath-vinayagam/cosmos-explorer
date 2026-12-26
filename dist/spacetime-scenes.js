@@ -61,6 +61,7 @@ function drawSolarClock(ctx, line, label, point, offset, name, color, elapsed) {
   label(name,x,y+32,color,"center");
 }
 
+let solarGrid;
 function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, comparison) {
   const project = spacetimeProjection(view.yaw,view.tilt,47,[260,160]);
   const sun = [1.65,-.55], earth = [-.42-1.42*distance,.6];
@@ -84,6 +85,15 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, compar
     }
     ctx.stroke();
   }
+  if(!ctx.canvas.width || !ctx.canvas.height)return;
+  const gridKey=[view.yaw,view.tilt,mass,distance,flat,ctx.canvas.width,ctx.canvas.height].join("/");
+  if(solarGrid?.key!==gridKey){
+  const layer=solarGrid?.layer??document.createElement("canvas");
+  if(layer.width!==ctx.canvas.width)layer.width=ctx.canvas.width;
+  if(layer.height!==ctx.canvas.height)layer.height=ctx.canvas.height;
+  const target=ctx;
+  ctx=layer.getContext("2d");
+  ctx.setTransform(target.getTransform());
   const glow=ctx.createRadialGradient(275,160,5,263,160,322);
   glow.addColorStop(0,"#133849");glow.addColorStop(.72,"#0a2033");glow.addColorStop(1,"#050b18");
   ctx.fillStyle=glow;ctx.fillRect(0,0,520,310);
@@ -97,6 +107,10 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, compar
   for(let i=-18;i<=18;i++){
     trace(i*.37,true);trace(i*.37,false);
   }
+  solarGrid={key:gridKey,layer};
+  ctx=target;
+  }
+  ctx.drawImage(solarGrid.layer,0,0,520,310);
   const topic=document.getElementById('spacetime')?.dataset.mode;
   ctx.canvas.handles={};
   if(topic!=='2'&&topic!=='4')drawSolarRay(ctx,line,project,sun,mass,comparison.impact,comparison.elapsed);
@@ -115,7 +129,7 @@ function drawCurvatureScene(ctx, line, label, view, mass, distance, flat, compar
       ctx.fillStyle=halo;ctx.fillRect(cx-r*2,cy-r*2,r*4,r*4);
     }
     const light=body.name==="Sun" ? [0,0,1] : mass ? [lightSide,.25,.49] : [.2,.5,.84];
-    drawPlanetSphere(ctx,body.name,cx,cy,r,view.yaw*.14+.05,light,{resolution:144,slot:"spacetime"});
+    drawPlanetSphere(ctx,body.name,cx,cy,r,view.yaw*.14+.05,light,{resolution:body.name==="Sun"?240:144,slot:"spacetime"});
     const textX=Math.min(484,Math.max(35,cx));
     const textY=Math.max(31,cy-r-16);
     line([textX,textY+5],[cx,cy-r-4],body.name==="Sun" ? "#ffd08399" : "#82ddff99");

@@ -181,7 +181,7 @@ function makeWorldView(){
       current=map;key=null;
     }
     const extent=kind===1?2.31:kind>=6?1.5:1.11;
-    const size=Math.max(128,Math.min(kind===5?1536:1024,Math.ceil(2*extent*r*Math.min(2,devicePixelRatio)/64)*64));
+    const size=Math.max(128,Math.min(kind===5?1536:1280,Math.ceil(2*extent*r*Math.min(2,devicePixelRatio)/64)*64));
     const args=[spin*TAU,tilt,kind===5&&!["Venus","Jupiter"].includes(name)?0:Math.floor(worldTime*24)/24,extent,kind,name==="Enceladus"?1.15:1,Number(showSurvey&&coverage.has(name)),kind===1?r:1+["Europa","Io","Enceladus","Triton","Titania","Ganymede","Callisto","Jupiter","Venus","Mars","Mercury"].indexOf(name)];
     const next=size+"/"+args.join("/");
     if(next!==key){
