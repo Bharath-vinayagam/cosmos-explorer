@@ -20,12 +20,23 @@ async function init(){
  function mark(){levels.forEach(id=>$('#'+id).setAttribute('aria-pressed',String(high===id)))}
  $('#wide').onclick=()=>{
   const wide=document.body.classList.toggle('wide');
+  $('#wide').setAttribute('aria-pressed',String(wide));
   $('#wide').textContent=wide?'Exit':'Cinema';
   if(wide)stage.scrollIntoView({block:'center'});
  };
  $('#watch').onclick=()=>change('movie',true);
  $('details').open=innerWidth>940;
- let waitTimer, recoveryTimer;
+ let waitTimer, recoveryTimer, sample=-1, since=0;
+ // Some decoders signal canplay repeatedly while the playback clock is stuck.
+ // Only advancing media time resets the independent watchdog.
+ setInterval(()=>{
+  const now=performance.now(), t=video.currentTime;
+  if(video.paused||video.ended||document.hidden||!['movie','preview'].includes(mode)){
+   sample=-1;return;
+  }
+  if(sample<0||Math.abs(t-sample)>.04){sample=t;since=now;return}
+  if(now-since>5500){sample=-1;recover()}
+ },500);
  function recover(){
   if(video.paused||video.ended||!['movie','preview'].includes(mode))return;
   if(video.currentTime>0)pos=video.currentTime;
@@ -42,7 +53,7 @@ async function init(){
   if(video.paused||mode==='scroll')return;
   $('#load').hidden=false;
   waitTimer=setTimeout(()=>{$('#load').hidden=true;$('#retry').hidden=false},4000);
-  recoveryTimer=setTimeout(recover,8500);
+  recoveryTimer=setTimeout(recover,6000);
  };
  for(const event of ['playing','pause','canplay','error'])video.addEventListener(event,clearWait);
  const modes=['movie','preview','scroll','read'];
@@ -55,6 +66,21 @@ async function init(){
  function update(t){
   pos=t;range.value=t;$('output').textContent=fmt(t);range.setAttribute('aria-valuetext',fmt(t));
   $('#end').hidden=!(mode==='movie'&&t>=307);
+  const context=$('#context');
+  const line=mode==='preview'?(t>=21&&t<23?'Apollo 11 · July 1969':t>=33?'Here We Are · Watch the film':''):
+   mode==='movie'?t>=15&&t<40?'Early universe · Simulated density and particles':
+   t>=133&&t<140?'Moon formation · Impact hypothesis, time compressed':
+   t>=147&&t<168?'Early life · Artistic reconstruction':
+   t>=185&&t<190?'Mars orbiter · Illustrative spacecraft':
+   t>=251&&t<260?'Black hole · Simulated light and gas':
+   t>=65&&t<69?'Carina Nebula · An example of star birth today':
+   t>=72&&t<77?'Our Sun today · Solar and Heliospheric Observatory':
+   t>=182&&t<185?'Apollo 11 · Sea of Tranquility, July 1969':
+   t>=213&&t<220?'Andromeda · Ultraviolet view from GALEX':
+   t>=268&&t<290?(t<275?'Big Rip · Hypothesis':t<282?'Big Crunch · Speculative':'Big Bounce · Speculative'):
+   t>=304?'COSMOS · Still searching for answers':'':'';
+  if(context.textContent!==line)context.textContent=line;
+  context.hidden=!line;
   const i=mode==='preview'?0:shots.findLastIndex(s=>s.t<=t);
   if(idx===i||i<0)return;
   idx=i;const s=shots[i];
@@ -70,6 +96,7 @@ async function init(){
   if(mode!=='read'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{video.currentTime=pos})}
  }
  function change(next,play=false){
+  sample=-1;
   const reset=(mode==='preview')!==(next==='preview');mode=next;idx=-1;
   if(stream){stream.destroy();stream=null}
   video.onplay=()=>$('#watch').hidden=true;
@@ -83,15 +110,15 @@ async function init(){
   video.controls=!scrub;video.muted=scrub;
   if((read||scrub)&&document.body.classList.contains('wide'))$('#wide').click();
   stage.style.touchAction=scrub?'none':'auto';
-  $('#help').textContent={movie:'Play with sound · Use the video controls for captions, speed and fullscreen.',preview:'Choose Film to skip the trailer.',scroll:'Scroll or swipe over the film to travel through time. Use the arrows for individual scenes.',read:'Still frames and transcript · Use the arrows to move through the story.'}[mode];
+  $('#help').textContent={movie:'Use Cinema to hide chapters. Auto adjusts quality if your connection slows.',preview:'Music only · Choose Film for the narrated story.',scroll:'Scroll or swipe over the film to travel through time. Use the arrows for individual scenes.',read:'Still frames and transcript · Use the arrows to move through the story.'}[mode];
   if(read){video.removeAttribute('src');video.load()}
   else{
    const base=trailer?'teaser':'uhd';
-   const path=direct||scrub?(trailer?'intro.mp4?v=9':'cosmos.mp4?v=9'):
+   const path=direct||scrub?(trailer?'intro.mp4?v=11':'cosmos.mp4?v=11'):
     base+'/'+high+'.m3u8';
    if(path.endsWith('m3u8')&&(window.Hls?.isSupported()||!video.canPlayType('application/vnd.apple.mpegurl'))){
     if(!window.Hls?.isSupported())return fallback();
-    const session=new Hls({startLevel:high==='auto'&&!navigator.connection?.saveData&&navigator.connection?.effectiveType!=='2g'?1:0,startPosition:pos,maxBufferLength:innerWidth<700?16:24,maxMaxBufferLength:32,backBufferLength:6,autoStartLoad:false,abrEwmaDefaultEstimate:1800000});
+    const session=new Hls({startLevel:high==='auto'&&!navigator.connection?.saveData&&navigator.connection?.effectiveType!=='2g'?1:0,startPosition:pos,maxBufferLength:innerWidth<700?24:36,maxBufferSize:68000000,maxMaxBufferLength:48,backBufferLength:6,autoStartLoad:false,abrEwmaDefaultEstimate:1800000});
     stream=session;
     let ready=false,started=false;
     function start(){

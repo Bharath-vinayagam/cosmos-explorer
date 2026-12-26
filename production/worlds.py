@@ -21,6 +21,26 @@ def ball(s,name,x,y,b,dx=0,dy=0,dr=0,rot=.038,phase=.32):
  s.planets.append((im,x,y,b,dx,dy,dr,rot,phase,kind))
 def web(s):
  g=np.random.default_rng(911);i=s.i;n=104
+ # Separate physical narratives for the three speculative endings.
+ if i==35:
+  for k in range(8):
+   radius=g.gamma(1.55,g.uniform(96,215),38000)
+   arms=g.integers(2,5)
+   a=radius*g.uniform(.004,.013)+g.normal(0,.52,len(radius))+2*pi/arms*g.integers(0,arms,len(radius))+k
+   pts=np.stack((radius*np.cos(a),radius*np.sin(a)*g.uniform(.24,.88),g.normal(0,36,len(radius))),1)
+   angle=g.uniform(0,pi)
+   pts[:,:2]=pts[:,:2]@np.array([[np.cos(angle),np.sin(angle)],[-np.sin(angle),np.cos(angle)]])
+   pts+=g.uniform([-1460,-820,-800],[1470,810,1200],3)
+   s.field(pts,g.power(.52,len(pts))*3.3,(255,213,159) if k%3==0 else (180,207,255),6)
+  return
+ if i==37:
+  for k in range(4):
+   dirs=g.normal(size=(96000,3))
+   dirs/=np.linalg.norm(dirs,axis=1)[:,None]
+   radius=g.normal(620+k*470,48+40*k,len(dirs))
+   s.field(dirs*radius[:,None],g.power(.54,len(radius))*2.4,(255,177,94) if k<2 else (135,179,255),8)
+  glow(s.bg,2120,1180,880,(92,37,15),3)
+  return
  pos=g.uniform([-3600,-2250,-1750],[3600,2250,1900],(n,3))
 
  parts=[];hot=i in (36,37)
@@ -35,7 +55,7 @@ def web(s):
  s.field(data,g.power(.59,len(data))*2.24,(255,149,83) if hot else (133,193,253),{35:6,36:7,37:8}.get(i,0))
  for x,y,z in pos:
   d=3600/(3880+z)
-  if abs(x*d)<2200 and abs(y*d)<1200:glow(s.bg,2136+x*d,1160+y*d,460*d,(45,29,19) if hot else (25,41,79))
+  if i!=36 and abs(x*d)<2200 and abs(y*d)<1200:glow(s.bg,2136+x*d,1160+y*d,460*d,(45,29,19) if hot else (25,41,79))
 def galaxy(s,x,y,b,tilt,angle,warm=False):
  g=s.g;n=345000
  r=g.gamma(1.65,.27,n);arms=2 if s.i in (14,28) else 3;arm=g.integers(0,arms,n)
@@ -98,18 +118,26 @@ def scene(s):
   rock=tint(n*.7+np.exp(-np.abs(n)*4)*2-1,[(6,4,5),(35,19,18),(66,41,30),(148,54,21),(255,157,42)])
   s.planets.append((np.asarray(rock),1850,1080,635,-159,31,-88,.145,.45,2))
   glow(s.bg,1860,1130,1660,(170,59,15),3)
-  ball(s,'moon',3650,290,205,-1350,465,-38,.18,.32)
+  # A hot differentiated impactor and a separate accreting satellite.
+  s.planets.append((np.ascontiguousarray(np.roll(np.asarray(rock),811,1)),3650,290,230,0,0,0,.22,.32,0))
  if 18<=i<=21:
   import life
   life.scene(s)
  if i in [22,23,24,27,29,32]:
   n={23:'night',24:'mars',29:'sun',32:'lava'}.get(i,'earth_daymap')
-  ball(s,n,2290,1200,1170,-159,84,212,.06,.07)
+  if i==29:ball(s,n,2060,1020,368,-78,30,1100,.096,.07)
+  elif i==32:ball(s,n,2090,1100,727,-73,15,46,.178,.07)
+  else:ball(s,n,2290,1200,1170,-159,84,212,.06,.07)
   if i==23:observer(s)
 
   if i==27:glow(s.bg,777,244,2340,(473,334,199),4)
  if i==33:
   blackhole(s)
+  # Thin turbulent inner streams with radius-dependent angular motion.
+  r=g.gamma(1.8,117,132000)+545
+  theta=g.uniform(0,pi,len(r))
+  s.field(np.stack((r*np.cos(theta),g.normal(0,9,len(r))+.31*r*np.sin(theta),r*np.sin(theta)),1),
+          g.random(len(r))**3*(1-.62*np.cos(theta))*1.15,(255,213,158),10)
   # Uneven front side of a rotating disk. Far side is represented by the lensed arc.
   r=g.uniform(570,2370,177000);theta=g.uniform(0,pi,len(r))
   x,z=r*np.cos(theta),r*np.sin(theta)
@@ -126,12 +154,12 @@ def scene(s):
   else:
    ball(s,'earth_daymap',2810,1012,536 if i==39 else 631,0,0,95 if i==39 else 64,.013,.22)
    if i==39:
-    text('Billions of galaxies.',278,130);s.add(c.copy(),0,720,0,0,0,lambda u:1-ease((u-.18)*10))
-    c.paste((0,0,0,0),(0,0,*c.size));text('Countless worlds.',278,130);s.add(c.copy(),0,720,0,0,0,lambda u:ease((u-.28)*7)*(1-ease((u-.51)*10)))
-    c.paste((0,0,0,0),(0,0,*c.size));text('And here we are.',278,130);s.add(c,0,720,0,0,0,lambda u:ease((u-.61)*7))
+    text('Billions of galaxies.',278,156);s.add(c.copy(),0,720,0,0,0,lambda u:1-ease((u-.18)*10))
+    c.paste((0,0,0,0),(0,0,*c.size));text('Countless worlds.',278,156);s.add(c.copy(),0,720,0,0,0,lambda u:ease((u-.28)*7)*(1-ease((u-.51)*10)))
+    c.paste((0,0,0,0),(0,0,*c.size));text('And here we are.',278,156);s.add(c,0,720,0,0,0,lambda u:ease((u-.61)*7))
    else:
     text('Still searching for answers.',278,120);s.add(c.copy(),0,720,0,0,0,lambda u:1-ease((u-.25)*8))
-    c.paste((0,0,0,0),(0,0,*c.size));text('C O S M O S',278,149);text('EXPLORE THE UNIVERSE',470,55);s.add(c,0,720,0,0,0,lambda u:ease((u-.38)*9))
+    c.paste((0,0,0,0),(0,0,*c.size));text('C O S M O S',278,174);text('EXPLORE THE UNIVERSE',470,55);s.add(c,0,720,0,0,0,lambda u:ease((u-.38)*9))
 
 def blackhole(s):
  w,h=4100,2240
@@ -204,7 +232,7 @@ def flash(s,x,y):
  img[:,:,3]=np.clip(348*np.maximum(0,1-r)**2,0,255)
  s.flare=np.asarray(img)
  s.origin=x,y
- if s.i==22:
+ if s.i in (17,22):
   # Oblique re-entry flash and pressure wave with a broken, cooling outer edge.
   size=1536
   yy,xx=np.ogrid[-1:1:complex(size),-1:1:complex(size)]
@@ -216,7 +244,7 @@ def flash(s,x,y):
   emission.putalpha(Image.fromarray((alpha*255).astype('uint8')))
   s.burst=emission
  g=s.g
- a=g.uniform(-pi,pi,67000);v=g.power(1.7,len(a))*1340
+ a=g.uniform(-pi,pi,146000);v=g.gamma(2.35,325,len(a))
  s.debris=np.zeros((len(a),8),'f')
  s.debris[:,0]=v*np.cos(a);s.debris[:,1]=v*np.sin(a)
  s.debris[:,2]=g.normal(0,219,len(a))
@@ -245,7 +273,7 @@ def after(s,a,u):
   frame=round(a0*167)
   with Image.open(dest/'probe'/f'{frame}.png') as im:
    craft=np.ascontiguousarray(im.convert('RGBA'))
-   lib.layer(addr(a),addr(craft),1800,1160,round(-180+1430*u),round(708-417*u),F(u),0,F(1))
+   lib.layer(addr(a),addr(craft),1800,1160,round(-270+1680*u),round(845-495*u-183*np.sin(pi*u)),F(u),0,F(1))
  if i==23:
   for img,x,y,dx,dy,kind,op in s.layers:
    lib.layer(addr(a),addr(img),img.shape[1],img.shape[0],round(x+dx*u),round(y+dy*u),F(u),kind,F(op(u) if callable(op) else op))
@@ -258,12 +286,24 @@ def after(s,a,u):
  if t>0:
   q=s.debris.copy()
   if i==17:
-   angle=t*4+q[:,0]*.003
-   scale=ease(t*2)
-   q[:,0]=q[:,0]*t*(1-scale)+scale*(1550+q[:,2])*np.cos(angle)
-   q[:,1]=q[:,1]*t*(1-scale)+scale*(549+q[:,2]*.37)*np.sin(angle)-.27*q[:,0]
+   angle=t*4*(1-q[:,2]*.00065)+q[:,0]*.003
+   scale=ease(t*1.5)
+   q[:,0]=q[:,0]*t*(1-scale)+scale*(1030+q[:,2])*np.cos(angle)
+   q[:,1]=q[:,1]*t*(1-scale)+scale*(345+q[:,2]*.34)*np.sin(angle)-.27*q[:,0]
    q[:,0]+=(x-1920)*(1-scale)-210*scale
    q[:,1]+=(y-1030)*(1-scale)
+   q[:,3]*=(1.6-.97*ease(t))*(1+.38*np.cos(angle*3))
+   q[:,4:7]*=np.array([1,1-.31*t,1-.52*t])
+   # Hot ejecta decelerate as they rise above the limb.
+   spray=s.debris[:62000].copy()
+   spray[:,0]=x-1920+spray[:,0]*t*1.24+340*t
+   spray[:,1]=y-1030-(abs(spray[:,1])+spray[:,2]*.85)*t*1.81+1120*t*t
+   spray[:,3]*=1.55*(1-t)**2
+   lib.points(addr(a),addr(spray),len(spray),F(.5),0)
+   w=max(16,int(980*t**.32))
+   h=int(w*.71)
+   plume=np.ascontiguousarray(s.burst.resize((w,h),Image.Resampling.BILINEAR))
+   lib.layer(addr(a),addr(plume),w,h,int(x-w*.5-520*t),int(y-h*.5+180*t),F(t),0,F((1-t)**2))
    q[(np.sin(angle)<0)&(q[:,0]**2+q[:,1]**2<590**2),3]*=1-scale
   else:
    q[:,0]=x-1920+q[:,0]*t
@@ -271,15 +311,15 @@ def after(s,a,u):
    q[:,3]*=1-t*.82
   lib.points(addr(a),addr(q),len(q),F(.5),0)
   if i==22:
-   w=max(8,int(1480*math.sqrt(t)))
+   w=max(8,int(1960*math.sqrt(t)))
    h=int(w*.68)
    patch=np.ascontiguousarray(s.burst.resize((w,h),Image.Resampling.BILINEAR))
-   lib.layer(addr(a),addr(patch),w,h,round(x-w*.5-75*t),round(y-h*.5-148*t),F(t),0,F(.98-.79*t))
+   lib.layer(addr(a),addr(patch),w,h,round(x-w*.5-75*t),round(y-h*.5-148*t),F(t),0,F(.99-.53*t))
    # Ballistic spray and high-altitude light scattered by the expanding plume.
    plume=s.debris.copy()
    plume[:,0]=(x-1920)+plume[:,0]*t*.56-340*t
-   plume[:,1]=(y-1030)-np.abs(plume[:,1])*t*1.9+1250*t*t
-   plume[:,3]*=1.3*(1-t)**1.3
+   plume[:,1]=(y-1030)-(np.abs(plume[:,1])+plume[:,2]*.85)*t*1.9+1250*t*t
+   plume[:,3]*=1.72*(1-t)**1.1
    plume[:,5]+=55*(1-t)
    lib.points(addr(a),addr(plume),len(plume),F(.5),0)
    # Expanding limb of the pressure front, foreshortened along the surface.
@@ -289,6 +329,6 @@ def after(s,a,u):
    radius=(977+r[:,2]*.093)*math.sqrt(t)
    q[:,0]=x-1920+radius*np.cos(phi)
    q[:,1]=y-1030+radius*(.58*np.sin(phi)-.29*np.cos(phi))
-   q[:,3]=1.34*(1-t)
+   q[:,3]=2.6*(1-t)
    lib.points(addr(a),addr(q),len(q),F(.5),0)
  lib.layer(addr(a),addr(s.flare),1976,1976,round(x-988),round(y-988),F(u),0,F(.15*ease(u*4)+.85*math.exp(-abs(t)*(4 if t>0 else 26))))

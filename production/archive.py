@@ -14,10 +14,11 @@ def still(name, heading, title, note):
     def line(text, y, size, face, colour):
         font = ImageFont.truetype('C:/Windows/Fonts/'+face+'.ttf', size)
         d.text((170, y), text, font=font, fill=colour, anchor='lt')
-    line(heading, 770, 62, 'arialbd', '#a3daf2')
-    d.line((170, 900, 420, 900), '#a3daf2', 6)
-    line(title, 982, 178, 'georgia', 'white')
-    line(note, 1260, 76, 'arial', '#dce4ed')
+    # Keep the identifying information legible at phone width.
+    line(heading, 754, 116, 'arialbd', '#a3daf2')
+    d.line((170, 922, 460, 922), '#a3daf2', 6)
+    line(title, 1000, 184, 'georgia', 'white')
+    line(note, 1280, 115, 'arial', '#dce4ed')
     return np.asarray(canvas)
 
 @lru_cache(maxsize=1)
@@ -33,8 +34,8 @@ def expose(frame, i, u):
         frame[:] = np.asarray(src.transform((3840,2160), Image.Transform.EXTENT,
                               (x,y,x+w,y+w*9/16), Image.Resampling.BILINEAR))
     elif i==8:
-        frame[:] = still('carina', 'HUBBLE    /    STAR FORMATION', 'Carina Nebula', 'A modern stellar nursery')
+        frame[:] = still('carina', 'HUBBLE', 'Carina Nebula', 'Star birth today')
     elif i==9:
-        frame[:] = still('soho', 'SOLAR OBSERVATION', 'Our Sun', 'Fusion powers stars today')
+        frame[:] = still('soho', 'SOHO', 'Our Sun', 'Fusion today')
     else:
-        frame[:] = still('apollo', 'JULY 1969    /    NASA', 'Apollo 11', 'Sea of Tranquility')
+        frame[:] = still('apollo', 'JULY 1969', 'Apollo 11', 'Moon landing')

@@ -2,7 +2,7 @@
    Run from production with Playwright Core and Chrome. */
 const {chromium}=require('playwright-core'), fs=require('fs'), path=require('path');
 (async()=>{
- const out='../../cinema/cut/probe';
+ const out=path.join(process.env.COSMOS_CUT||'../../cinema/cut','probe');
  fs.mkdirSync(out,{recursive:true});
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
  try {
@@ -19,13 +19,13 @@ const {chromium}=require('playwright-core'), fs=require('fs'), path=require('pat
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  renderer.setSize(1800,1160);renderer.shadowMap.enabled=true;
  const cam=new T.PerspectiveCamera(27,1800/1160,.1,100);
- const sun=new T.DirectionalLight(0xfff3da,3.7);
+ const sun=new T.DirectionalLight(0xfff3da,2.58);
  sun.position.set(-5,7,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00022;
  Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});
- const bounce=new T.DirectionalLight(0xff8752,1.1);bounce.position.set(4,-1,-3);
+ const bounce=new T.DirectionalLight(0xff7744,1.45);bounce.position.set(4,-1,-3);
  scene.add(sun,bounce,new T.HemisphereLight(0xaccaff,0x894c31,.52));
  const mat=(color,shininess=25,specular=0x555555)=>new T.MeshPhongMaterial({color,shininess,specular,side:T.DoubleSide});
- const alu=mat(0xbcc6d2,36),ink=mat(0x121924),ivory=mat(0xf8f4e8),gold=mat(0xc08736,12,0xffd879),copper=mat(0x956237);
+ const alu=mat(0xbcc6d2,36),ink=mat(0x121924),ivory=mat(0xb1aaa0,18,0x292728),gold=mat(0xa6722e,22,0xe9ad57),copper=mat(0x956237);
  function mesh(g,m,x=0,y=0,z=0,parent=craft){
   const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o;
  }
@@ -85,9 +85,25 @@ const {chromium}=require('playwright-core'), fs=require('fs'), path=require('pat
   if(i%3===0)tube([x*1.11,.39,z*1.11],[0,1.01,0],.015,ink,dish);
  }
  tube([0,.88,0],[0,1.12,0],.083,gold,dish);
+ // Thermal blanket seams, latches and braided instrument harnesses.
+ for(const sign of [-1,1]){
+  for(let j=0;j<3;j++){
+   const path=new T.CatmullRomCurve3([[.33,-.48,.93],[.43,.2,.77],[.74,.31,.8],[.91,.52,.62],[.72,.81,.21]].map(([x,y,z])=>new T.Vector3(sign*x,y+j*.04,z+j*.027)));
+   mesh(new T.TubeGeometry(path,40,.019,8,false),[ink,alu,copper][j]);
+  }
+  for(let k=0;k<10;k++)box(sign*.81,-.62+k*.136,.715,.069,.056,.069,k%3?ink:alu);
+  tube([sign*.85,-.7,.712],[sign*.85,.7,.712],.028,alu);
+  box(sign*.52,.56,.742,.32,.19,.052,ink);
+  for(let j=0;j<7;j++)box(sign*.52,.49+j*.024,.775,.3,.009,.01,alu);
+ }
+ renderer.toneMapping=T.ACESFilmicToneMapping;
+ renderer.toneMappingExposure=1.03;
  window.frame=u=>{
-  cam.position.y=.38;cam.position.z=16.8-1.95*u;
-  craft.rotation.set(.19-.29*u,.74-.97*u,.18+.26*u,'ZXY');
+  bounce.intensity=.72+.74*u;
+  sun.position.set(-5,7,2.8+u);
+  cam.position.x=1.6*Math.cos(3*u);
+  cam.position.y=.38;cam.position.z=18.3-3.2*u;
+  craft.rotation.set(.19-.29*u,1.05-1.59*u,.12+.41*u,'ZXY');
   renderer.render(scene,cam);return renderer.domElement.toDataURL().split(',')[1]
  };
  });

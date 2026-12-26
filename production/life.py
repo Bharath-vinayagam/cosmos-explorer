@@ -8,9 +8,9 @@ def undersea(s):
  for j in range(0,h,120):
   y,x=np.ogrid[j:j+120,:w];x=x/w;y=y/h
   ray=(x-.63)/(y+.41)
-  rays=np.sin(38*ray+np.sin(57*ray)+np.cos(ray*24))*.3+.18*np.sin(ray*96)+.13*np.cos(168*ray)
+  rays=np.sin(38*ray+1.2*field[j:j+120]+np.sin(57*ray)+np.cos(ray*24))*.3+.18*np.sin(ray*96)+.13*np.cos(168*ray)
   n=field[j:j+120]
-  L=np.exp(-2.75*y-2.5*(x-.61)**2)*(1+.43*rays+.063*n)
+  L=np.exp(-2.75*y-2.5*(x-.61)**2)*(1+.27*rays+.126*n)
   L+=np.clip(np.exp(-np.abs(n)*3)*np.exp(-y*29),0,1)
   for c,(base,light) in enumerate(zip((1,11,24),(69,181,185))):
    rgb[j:j+120,:,c]=np.clip(base+L*light,0,255)
@@ -22,8 +22,9 @@ def micro(size,seed,green=False):
  nr=noise(w,h,seed,7,8,.73)
  Y,X=np.ogrid[-1:1:complex(h),-1:1:complex(w)]
  X=X*1.04;Y=Y+g.uniform(-.16,.16)*np.cos(X*g.uniform(2,5))
- dx=X-np.clip(X,-.46,.46)
- d=np.hypot(dx,Y*g.uniform(.69,.94))*2+.019*nr
+ span=g.uniform(.24,.48)
+ dx=X-np.clip(X,-span,span)
+ d=np.hypot(dx,Y*g.uniform(.69,.94))*2+.022*nr+.021*np.sin(15*X+4*Y)
  z=np.sqrt(np.maximum(0,1-d*d));rim=np.exp(-np.abs(1-d)*46)+.38*np.exp(-np.abs(.93-d)*53)
  n=np.maximum(0,.52*z-.9*(dx+.38*Y)+nr*.048)
  grain=g.random((h,w));speck=np.clip((nr-1.6)*.74,0,1)
@@ -71,11 +72,11 @@ def bubbles(s):
 def jelly(s,cx,cy,w,seed,blur=0):
  g=np.random.default_rng(seed);h=int(.66*w)
  Y,X=np.ogrid[0:1:complex(h),-1:1:complex(w)]
- y=Y*1.5-1.025
+ y=Y*(1.38+.14*np.cos(seed))-1.025+.06*X*np.sin(seed)
  d=np.sqrt(X*X+y*y);r=np.arctan2(y,X)
  edge=.27+.024*np.sin(X*35)+.013*np.cos(96*X)
  z=np.sqrt(np.maximum(0,1-d*d))
- ridge=np.sin(46*np.arctan2(X,z+.05)+y*3)**24
+ ridge=np.sin((34+seed%17)*np.arctan2(X,z+.05)+y*3)**24
  grain=noise(w,h,seed,7,8,.76)
  bell=np.zeros((h,w,4),'uint8')
  rim=np.exp(-np.abs(1-d)*24)+np.exp(-np.abs(y-edge)*48)
@@ -90,10 +91,10 @@ def jelly(s,cx,cy,w,seed,blur=0):
   phase=g.random()*6;end=g.uniform(.75,1.82)
   line=[((x+.034*np.sin(t*12+phase)*t+.052*np.sin(t*5)+t*.024)*w,t*w) for t in np.linspace(y,end,135)]
   dr.line(line,(255,205,146,int(g.uniform(28,135))),max(1,w//500))
- for j in range(8):
-  phase=j*1.113
+ for j in range(4+seed%5):
+  phase=j*1.113+seed*.79
   for k in range(45):
-   line=[((.56+j*.05+.07*np.sin(5*t+phase)+.021*np.sin((18+j)*t+phase+k*.09)+.015*np.cos((56+j*3)*t+k*.09))*w,t*w) for t in np.linspace(.063,1.15+.19*np.sin(j),306)]
+   line=[((.56+j*.05+.097*np.sin((4+seed%3)*t+phase)+.021*np.sin((18+j)*t+phase+k*.09)+.015*np.cos((56+j*3)*t+k*.09))*w,t*w) for t in np.linspace(.063,1.15+.19*np.sin(j),306)]
    dr.line(line,(247,175+k,135+k,int(g.uniform(40,144))),max(1,w//280))
  if blur:tail=tail.filter(ImageFilter.GaussianBlur(blur));im=im.filter(ImageFilter.GaussianBlur(blur))
  s.add(tail,cx-w*.25,cy+h*.5,-84-seed*2,-175-seed*3,1)
@@ -122,11 +123,11 @@ def scene(s):
    s.add(cell,x,y,129+j*41,-95-j*52,6)
  elif i==20:
   for j in range(10):
-   w=100 if j<5 else 245
+   w=88+j*7 if j<5 else 172+j*9
    strand=Image.new('RGBA',(5000,w*5))
    for k in range(int(5000/(.78*w))):
-    img=micro(w+27,104+k+j,True)
-    strand.alpha_composite(img,(int(k*w*.78),int(w*2+.9*w*np.sin(.27*k+j))))
+    img=micro(w+27,104+k+j*100,True)
+    strand.alpha_composite(img,(int(k*w*.78),int(w*2+w*(.81*np.sin(.27*k+j)+.18*np.cos(.43*k-j)))))
    strand=strand.rotate(float(g.uniform(-32,32)),3,expand=True)
    s.add(strand,-595,220+j*128-strand.height*.35,g.uniform(-140,210),g.uniform(-151,50),4,.42 if j<5 else .98)
   bubbles(s)

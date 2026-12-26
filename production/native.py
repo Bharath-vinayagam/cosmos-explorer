@@ -88,6 +88,12 @@ def space(i):
    ridge=np.exp(-np.abs(soft+.19*detail)*4.3)
    acoustic=np.cos(soft*6.7+.36*detail)**8
    detailField=.66*v+.16*detail+.8*ridge+.37*acoustic-.33
+   # Different visual scales for pressure waves, expansion, nuclear
+   # clustering and decoupling. Colours represent density, not starlight.
+   if i==2:detailField=.66*v+.68*acoustic+.26*detail
+   if i==3:detailField=.82*v+.39*detail+.21*ridge
+   if i==4:detailField=.53*v+.9*ridge+.56*acoustic-.64
+   if i==5:detailField=.51*v+.17*detail+.21*ridge
    bg=tint(detailField,palettes[i-2]).filter(ImageFilter.GaussianBlur(1.15))
   if i==8:bg=bg.point(lambda v:v*.29)
  elif i==6:
@@ -133,8 +139,8 @@ class Scene:
    l=np.asarray(self.bg)[y,x,1]/255
    self.field(np.stack([(x-2136)*(1+z/4500),(y-1200)*(1+z/4500),z],1),g.random(len(z))**3*l*l*3.5,(247,217,161),5)
   if i==4:
-   for j in range(40):
-    x,y=g.integers([130,105],[4110,2240]);r=g.integers(18,92)
+   for j in range(89):
+    x,y=g.integers([130,105],[4110,2240]);r=g.integers(14,62)
     for k in range(4):
      glow(self.bg,x+g.normal()*r*.27,y+g.normal()*r*.27,r,(330,163,64) if k%2 else (137,206,255),3)
   if i==9:
@@ -160,11 +166,13 @@ class Scene:
    lib.layer(addr(a),addr(img),img.shape[1],img.shape[0],round(x+dx*u),round(y+dy*u),F(u+(x%179)/115 if kind in (1,2,3,4) else u),kind,F(alpha))
   for img,x,y,b,dx,dy,dr,rot,phase,kind in self.planets:
    if i==17 and kind==0:
-    if .39<=u<.59:continue
-    if u<.39:x,y,dx,dy=3650,290,-3180,1225
+    if .43<=u<.71:continue
+    if u<.43:
+     x,y,dx,dy=3650,290,-3180,1225
+     b*=1-.98*ease((u-.34)/.09)
     else:
-     x,y,dx,dy=2560,874,624,-259
-     b,dr=148*ease((u-.59)/.39),0
+     x,y,dx,dy=2260,1380,380,-485
+     b,dr=124*ease((u-.71)/.29),0
      if b<2:continue
    lib.globe(addr(a),addr(img),img.shape[1],img.shape[0],F(x+dx*u),F(y+dy*u),F(b+dr*u),F(.38+rot*u),F(phase),kind)
   if i in (16,17,22,23,24):
@@ -191,7 +199,10 @@ def run(i,sample=False):
   motion=.63*u+.37*ease(u)
   if i==28:archive.expose(a,i,motion)
   else:s.draw(a,motion,t)
-  if 65<=t<69 or 72<=t<76:archive.expose(a,i,motion)
+  if 65<=t<69 or 72<=t<77:
+   still=np.empty_like(a)
+   archive.expose(still,i,motion)
+   lib.mix(addr(a),addr(still),int(256*(1-ease((t-(65 if i==8 else 72))/.58))))
   if not sample:
    if j<21 and i:lib.mix(addr(a),addr(prev),int(ease(j/21)*256))
    if 182<=t<185:archive.expose(a,i,motion)
