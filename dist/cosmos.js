@@ -129,7 +129,6 @@ function drawStage(index,cx,cy,s) {
     label(centerText,...centerLabel);
     return;
   }
-  if(index===stop)prepareDeepView(index);
   if(index===3) {
     for (const [a,b,c,d] of stars.slice(0,155)) {
       const [x,y,k]=project(a*2-1,b*1.5-.75,c*2-1,cx,cy,s);
@@ -296,6 +295,7 @@ function updateJourney() {
   if (position === journeyPosition) return position;
   journeyPosition = position;
   if (Math.round(position) !== stop) select(Math.round(position));
+  prepareDeepView(stop);
   const from = Math.min(lastStop - 1, Math.floor(position));
   const logSpan = logSpans[from] + (position - from) * (logSpans[from + 1] - logSpans[from]);
   const span = formatSpan(10 ** logSpan);

@@ -209,19 +209,31 @@ let deepEngine;
 function movingBetweenStops(){
   return !flight && Math.abs(journeyPosition-Math.round(journeyPosition))>.001;
 }
-// Prepare only the next dataset once its neighbouring stop is reached.
+// Link the expensive volume program ahead of first use. Poll completion
+// without blocking animation, and keep fallbacks for older WebGL drivers.
+function scheduleSkyWork(fn){
+  if(window.requestIdleCallback)window.requestIdleCallback(fn,{timeout:450});
+  else setTimeout(fn,30);
+}
+function prepareSpiral(){
+  try{
+    if(deepEngine===undefined)deepEngine=newDeepEngine();
+    deepEngine?.warm();
+  }catch(error){console.warn(error);deepEngine=null}
+}
 const preparedStops=new Set();
 function prepareDeepView(index){
-  if(preparedStops.has(index)||![3,7,8].includes(index))return;
+  if(preparedStops.has(index)||![1,2,3,6,7,8].includes(index))return;
   preparedStops.add(index);
   const prepare=()=>{
-    if(index===3){
+    if(index===1){prepareSpiral();return}
+    if(index===2||index===3){
+      if(index===3&&!preparedStops.has(1))prepareSpiral();
       dustPoints(0);
       if(cloudBatch===undefined)try{cloudBatch=createCloudBatch()}catch{cloudBatch=null}
-    }else network(index===7?"thread":"universe");
+    }else network(index===6?"flow":index===7?"thread":"universe");
   };
-  if(window.requestIdleCallback)window.requestIdleCallback(prepare);
-  else setTimeout(prepare,100);
+  scheduleSkyWork(prepare);
 }
 function newDeepEngine(){
   const canvas=document.createElement("canvas"),gl=canvas.getContext("webgl",{alpha:false,preserveDrawingBuffer:true,depth:false,antialias:false});
@@ -233,21 +245,27 @@ function newDeepEngine(){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   const rand=random(366);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>rand()*256));
-  function program(src){
-    if(programs.has(src))return programs.get(src);
+  const parallel=gl.getExtension("KHR_parallel_shader_compile");
+  function link(src){
     const pr=gl.createProgram();
     for(const [type,code] of [[gl.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x,-p.y);gl_Position=vec4(p,0.,1.);}"],[gl.FRAGMENT_SHADER,spaceCommon+src]]){
       const sh=gl.createShader(type);
       gl.shaderSource(sh,code);gl.compileShader(sh);
-      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-      gl.attachShader(pr,sh);
+      gl.attachShader(pr,sh);gl.deleteShader(sh);
     }
-    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
+    gl.linkProgram(pr);
+    programs.set(src,{pr});return pr;
+  }
+  function program(src){
+    const entry=programs.get(src);
+    if(entry?.loc)return entry;
+    const pr=entry?.pr??link(src);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
     const obj={pr,attr:gl.getAttribLocation(pr,"p"),loc:["camera","par","time"].map(n=>gl.getUniformLocation(pr,n))};
     programs.set(src,obj);return obj;
   }
   let prior,last;
-  return (src,x,y,r,cam,params,t,skyTarget=sky)=>{
+  const render=(src,x,y,r,cam,params,t,skyTarget=sky)=>{
     if(gl.isContextLost())return false;
     const journeySpiral=skyTarget===sky&&src===spiralShader;
     const cap=journeySpiral&&movingBetweenStops()?512:journeySpiral&&r>410?1024:768;
@@ -260,9 +278,29 @@ function newDeepEngine(){
       gl.uniform4fv(loc[0],cam);gl.uniform4fv(loc[1],params);gl.uniform1f(loc[2],t);
       gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);prior=src;last=key;
     }
+    if(!skyTarget)return true;
     skyTarget.save();skyTarget.globalCompositeOperation="screen";
     skyTarget.drawImage(canvas,x-r,y-r,r*2,r*2);skyTarget.restore();return true;
   };
+  render.warm=()=>{
+    if(programs.has(spiralShader)||gl.isContextLost())return;
+    const pr=link(spiralShader);
+    gl.flush();
+    function complete(){
+      if(gl.isContextLost()||programs.get(spiralShader)?.loc)return;
+      if(parallel&&!gl.getProgramParameter(pr,parallel.COMPLETION_STATUS_KHR)){
+        setTimeout(complete,40);return;
+      }
+      try{
+        // First draw also triggers lazy driver compilation. Use a tiny
+        // offscreen target, never draw the warmup into a visible canvas.
+        render(spiralShader,0,0,64,[0,.89,.2,1.24],[0,0,0,0],0,null);
+        gl.flush();
+      }catch(error){console.warn(error)}
+    }
+    scheduleSkyWork(complete);
+  };
+  return render;
 }
 function deepVolume(src,x,y,r,camera,params,t=0){
   try{
@@ -351,14 +389,26 @@ function createCloudBatch(){
       gl_FragColor=vec4(ink.rgb*ink.a*falloff,1.);
     }`);
   gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+  gl.flush();
+  const extension=gl.getExtension("KHR_parallel_shader_compile");
+  let ready=false;
+  function initialize(){
+    if(ready||gl.isContextLost())return;
+    if(extension&&!gl.getProgramParameter(program,extension.COMPLETION_STATUS_KHR)){
+      setTimeout(initialize,32);return;
+    }
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))return;
+    gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    camera=loc('camera');rad=loc('rad');mode=loc('mode');haze=loc('haze');
+    xyz=gl.getAttribLocation(program,'coord');props=gl.getAttribLocation(program,'props');
+    gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
+    ready=true;
+  }
   const buffers=new WeakMap(),loc=k=>gl.getUniformLocation(program,k);
-  const camera=loc('camera'),rad=loc('rad'),mode=loc('mode'),haze=loc('haze');
-  const xyz=gl.getAttribLocation(program,'coord'),props=gl.getAttribLocation(program,'props');
-  gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
+  let camera,rad,mode,haze,xyz,props;
+  initialize();
   return (points,x,y,r,a,b,style)=>{
-    if(gl.isContextLost()||!gl.isProgram(program))return false;
+    if(!ready||gl.isContextLost()||!gl.isProgram(program))return false;
     const dim=Math.min(movingBetweenStops()?768:1536,Math.max(256,Math.ceil(r*2.28*Math.min(2,devicePixelRatio)/256)*256));
     if(tile.width!==dim){tile.width=tile.height=dim;gl.viewport(0,0,dim,dim)}
     if(!buffers.has(points)){
@@ -493,6 +543,19 @@ void main(){
   gl_FragColor=vec4(c*.89,1.);
 }`;
 const networks=new Map();
+// Only three links are needed. Keep the nearest three in stable order
+// without sorting temporary arrays for every node.
+function nearestThree(nodes,a){
+  let a1=Infinity,a2=Infinity,a3=Infinity,p1,p2,p3;
+  for(const p of nodes){
+    if(p===a)continue;
+    const d=(a[0]-p[0])**2+(a[1]-p[1])**2+(a[2]-p[2])**2;
+    if(d<a1){a3=a2;p3=p2;a2=a1;p2=p1;a1=d;p1=p}
+    else if(d<a2){a3=a2;p3=p2;a2=d;p2=p}
+    else if(d<a3){a3=d;p3=p}
+  }
+  return [p1,p2,p3];
+}
 function network(style){
   if(networks.has(style))return networks.get(style);
   const rnd=random(style==="void"?728:style==="universe"?1206:2791),j=()=>rnd()+rnd()+rnd()-1.5;
@@ -514,7 +577,7 @@ function network(style){
   }else{
     const nodes=Array.from({length:flow?21:ball?310:120},()=>{const r=empty?.78+rnd()*.19:rnd()**.33;return sphere().map(v=>v*r);});
     for(const [k,a] of nodes.entries()){
-      const neighbours=flow?[[a[0]*.2,a[1]*.08,a[2]*.24]]:nodes.map(p=>[distance(a,p),p]).sort((b,c)=>b[0]-c[0]).slice(1,4).map(pair=>pair[1]);
+      const neighbours=flow?[[a[0]*.2,a[1]*.08,a[2]*.24]]:nearestThree(nodes,a);
       for(const b of neighbours){
         if(!flow&&nodes.indexOf(b)<k)continue;
         const bend=sphere(),strength=flow?.2:.092;

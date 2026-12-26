@@ -51,6 +51,43 @@ function trimMaps(){
   if(lastUse.size>6)trimTimer=setTimeout(trimMaps,3000);
 }
 function registerPlanetMap(name,file){mapFiles.set(name,file)}
+// Decode upcoming planets on one short-lived worker. Retain the same
+// JPEG sources and dimensions. Older engines use the queued canvas path.
+let mapReader=null,readerUnavailable=false;
+const jobs=new Map();
+function decodeAhead(name,file,ready){
+  if(readerUnavailable||!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return false;
+  function stopReader(){
+    mapReader?.terminate();mapReader=null;
+    const remaining=[...jobs.values()];jobs.clear();
+    remaining.forEach(job=>job.retry());
+  }
+  try{
+    if(!mapReader){
+      mapReader=new Worker("map-reader.js?v=motion43");
+      mapReader.onerror=mapReader.onmessageerror=()=>{readerUnavailable=true;stopReader()};
+      mapReader.onmessage=({data:{key,pixels}})=>{
+        const job=jobs.get(key);
+        if(!job)return;
+        jobs.delete(key);
+        if(pixels)job.ready(pixels);else job.retry();
+        if(!jobs.size)stopReader()
+      };
+    }
+    const retry=()=>{pendingMaps.delete(name);requestPlanetMap(name,"auto")};
+    jobs.set(name,{ready,retry});
+    mapReader.postMessage({key:name,url:"2k_"+file+".jpg"});
+    return true;
+  }catch{
+    jobs.delete(name);readerUnavailable=true;stopReader();return false
+  }
+}
+const mapQueue=[];
+function pumpMaps(){
+  const decode=mapQueue.shift();
+  if(!decode)return;
+  try{decode()}finally{if(mapQueue.length)requestAnimationFrame(pumpMaps)}
+}
 function requestPlanetMap(name,priority="auto"){
   const file=mapFiles.get(name);
   if(!file || pendingMaps.has(name))return;
@@ -68,10 +105,11 @@ function requestPlanetMap(name,priority="auto"){
       if(lastUse.size>6&&!trimTimer)trimTimer=setTimeout(trimMaps,7000);
     }
   }
+  if(priority==="low"&&!sharedMaps.has(name)&&planetCatalog.some(p=>p.name===name)&&decodeAhead(name,file,ready))return;
   const image = new Image();
   image.fetchPriority=priority;
   image.onerror=()=>{setTimeout(()=>pendingMaps.delete(name),10000)};
-  image.onload = () => {
+  function readPixels(){
     const map = document.createElement("canvas");
     map.width = Math.min(2048, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
@@ -88,6 +126,10 @@ function requestPlanetMap(name,priority="auto"){
       }catch{completeTerrain(name,pixels)}
     }
     ready(pixels);
+  }
+  image.onload=()=>{
+    if(priority!=="low"||sharedMaps.has(name))return readPixels();
+    if(mapQueue.push(readPixels)===1)requestAnimationFrame(pumpMaps);
   };
   image.src = "2k_" + file + ".jpg" + (name==="Triton"?"?v=usgs18":"");
 }

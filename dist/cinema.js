@@ -80,7 +80,11 @@ function makeEarth(){
       if(!waiting)performance.mark("earth-full");
     }
     const size=Math.min(1460,Math.ceil(radius*2.38*Math.min(2,devicePixelRatio)/128)*128);
-    if(canvas.width!==size){canvas.width=canvas.height=size;gl.viewport(0,0,size,size);}
+    // Keep the backing surface during the zoom. Only the active viewport
+    // shrinks, avoiding repeated GPU allocations on the first transition.
+    if(canvas.width<size||canvas.width!==canvas.height){canvas.width=canvas.height=size}
+    gl.viewport(0,0,size,size);
+    canvas.earthSize=size;
     gl.uniform1f(uniforms[0],rotation??(.091+sceneTime*.004+yaw/TAU));
     gl.uniform1f(uniforms[1],.018+(sceneTime+worldTime)*.00048);
     gl.uniform1f(uniforms[2],latitude??(.4+pitch-.65));
@@ -98,7 +102,7 @@ function cinematicEarth(x,y,r,rotation,latitude){
   sky.save();
   const fx=x-r*.762,fy=y-r*.648;
   glow(fx,fy,r*.68,"#2579ff91");
-  sky.drawImage(earth,x-r*1.19,y-r*1.19,r*2.38,r*2.38);
+  sky.drawImage(earth,0,earth.height-earth.earthSize,earth.earthSize,earth.earthSize,x-r*1.19,y-r*1.19,r*2.38,r*2.38);
   sky.globalCompositeOperation="lighter";
   glow(fx,fy,r*.245,"#3785ffb0");glow(fx,fy,r*.088,"#ffe4c2");
   glow(fx,fy,r*.04,"#ffffff");
