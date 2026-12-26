@@ -33,9 +33,44 @@ const worldColors = new Map(planetCatalog.map(({name,color})=>[name,color]));
 worldColors.set("Sun","#ffab48");
 worldColors.set("Moon","#a5a3a0");
 
-function loadPlanetMap(name, file) {
+// Keep shared artwork resident. Evict only idle maps, never a visible group.
+const mapFiles=new Map(),pendingMaps=new Set(),lastUse=new Map();
+const earthLayers=["Earth","Night","Clouds"];
+const sharedMaps=new Set([...earthLayers,"Moon","Sun","Mars"]);
+let trimTimer;
+function trimMaps(){
+  trimTimer=0;
+  const now=performance.now();
+  for(const [name,t] of [...lastUse].sort((a,b)=>a[1]-b[1])){
+    if(lastUse.size<=6)break;
+    if(now-t<6000)continue;
+    planetMaps.delete(name);
+    coverage.delete(name);
+    lastUse.delete(name);
+  }
+  if(lastUse.size>6)trimTimer=setTimeout(trimMaps,3000);
+}
+function registerPlanetMap(name,file){mapFiles.set(name,file)}
+function requestPlanetMap(name,priority="auto"){
+  const file=mapFiles.get(name);
+  if(!file || pendingMaps.has(name))return;
+  if(planetMaps.has(name)){
+    if(lastUse.has(name))lastUse.set(name,performance.now());
+    return;
+  }
+  pendingMaps.add(name);
+  function ready(pixels){
+    pendingMaps.delete(name);
+    planetMaps.set(name,pixels);
+    if(earthLayers.includes(name)&&earthLayers.every(k=>planetMaps.get(k)?.width===2048))loadSharedMaps();
+    if(!sharedMaps.has(name)){
+      lastUse.set(name,performance.now());
+      if(lastUse.size>6&&!trimTimer)trimTimer=setTimeout(trimMaps,7000);
+    }
+  }
   const image = new Image();
-  if(["Earth","Night","Clouds"].includes(name))image.fetchPriority="high";
+  image.fetchPriority=priority;
+  image.onerror=()=>{setTimeout(()=>pendingMaps.delete(name),10000)};
   image.onload = () => {
     const map = document.createElement("canvas");
     map.width = Math.min(2048, image.naturalWidth);
@@ -43,37 +78,51 @@ function loadPlanetMap(name, file) {
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
     const pixels=context.getImageData(0,0,map.width,map.height);
+    map.width=map.height=0;
     if(name==="Titania"||name==="Triton"){
       try{
         const job=new Worker("terrain.js?v=18a");
-        job.onmessage=({data})=>{coverage.set(name,data.mask);planetMaps.set(name,data.pixels);job.terminate()};
-        job.onerror=()=>{job.terminate();completeTerrain(name,pixels);planetMaps.set(name,pixels)};
+        job.onmessage=({data})=>{coverage.set(name,data.mask);ready(data.pixels);job.terminate()};
+        job.onerror=()=>{job.terminate();completeTerrain(name,pixels);ready(pixels)};
         job.postMessage({name,pixels});return;
       }catch{completeTerrain(name,pixels)}
     }
-    planetMaps.set(name,pixels);
+    ready(pixels);
   };
   image.src = "2k_" + file + ".jpg" + (name==="Triton"?"?v=usgs18":"");
 }
 
-for (const planet of planetCatalog) loadPlanetMap(planet.name,planet.map ?? planet.name.toLowerCase());
-loadPlanetMap("Night","earth_nightmap");
-loadPlanetMap("Clouds","earth_clouds");
-loadPlanetMap("Sun","sun");
-loadPlanetMap("Moon","moon");
+for (const planet of planetCatalog) registerPlanetMap(planet.name,planet.map ?? planet.name.toLowerCase());
+registerPlanetMap("Night","earth_nightmap");
+registerPlanetMap("Clouds","earth_clouds");
+registerPlanetMap("Sun","sun");
+registerPlanetMap("Moon","moon");
+
+for(const key of earthLayers)requestPlanetMap(key,"high");
+// The Moon appears alongside Earth. Shared lab art can load at lower priority.
+function loadSharedMaps(){
+  for(const key of ["Moon","Sun","Mars"])requestPlanetMap(key,"low");
+}
+// Keep shared art available if a layer fails to load.
+setTimeout(loadSharedMaps,4000);
 
 function normals(resolution) {
   if (!sphereGeometry.has(resolution)) {
-    const points = [];
+    const points = new Float32Array(6*resolution*resolution);
+    let i=0;
     const half = resolution/2;
     for(let row=0;row<resolution;row++) for(let column=0;column<resolution;column++){
       const x=(column+.5-half)/half, y=(row+.5-half)/half;
       const squared=x*x+y*y;
       if(squared>1) continue;
       const z=Math.sqrt(1-squared);
-      points.push(4*(row*resolution+column), x, y, z, .5+Math.atan2(x,z)/(2*Math.PI), .5+Math.asin(y)/Math.PI);
+      points[i++]=4*(row*resolution+column);
+      points[i++]=x;points[i++]=y;points[i++]=z;
+      points[i++]=.5+Math.atan2(x,z)/(2*Math.PI);
+      points[i++]=.5+Math.asin(y)/Math.PI;
     }
-    sphereGeometry.set(resolution,new Float32Array(points));
+    if(sphereGeometry.size>=16)sphereGeometry.delete(sphereGeometry.keys().next().value);
+    sphereGeometry.set(resolution,points.slice(0,i));
   }
   return sphereGeometry.get(resolution);
 }
@@ -107,6 +156,7 @@ function makeStellarSurface(name) {
 
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",emissive=false}=options;
+  requestPlanetMap(name);
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
@@ -114,10 +164,11 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
     const canvas=document.createElement("canvas");
     canvas.width=canvas.height=resolution;
     const scratch=canvas.getContext("2d");
+    if(sphereBuffers.size>=32&&!sphereBuffers.has(id))sphereBuffers.delete(sphereBuffers.keys().next().value);
     sphereBuffers.set(id,{canvas,scratch,pixels:scratch.createImageData(resolution,resolution),key:""});
   }
   const sprite=sphereBuffers.get(id);
-  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),!!source,!!clouds,showSurvey,planetMaps.has("Night")].join("/");
+  const key=[Math.round(rotation*120),Math.round(latitude*120),...light.map(component=>Math.round(component*32)),source?.width,clouds?.width,showSurvey,planetMaps.has("Night")].join("/");
   if(key!==sprite.key){
     const geometry=normals(resolution);
     const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));

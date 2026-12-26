@@ -56,7 +56,7 @@ for (const [name,planet] of [["Titania","uranus"],["Triton","neptune"]]) {
   destinationVisuals[name] = ["Voyager surface map","https://maps.jpl.nasa.gov/tmaps/"+planet+".html","Caltech / JPL / USGS · Voyager coverage is incomplete. Unmapped terrain is illustrated."];
 }
 for (const name of ["Phobos","Deimos","Io","Europa","Ganymede","Callisto","Enceladus","Titania","Triton"]) {
-  loadPlanetMap(name,name.toLowerCase());
+  registerPlanetMap(name,name.toLowerCase());
 }
 
 for (const object of [...companions,...deepSky]) worldColors.set(object.name,object.color);

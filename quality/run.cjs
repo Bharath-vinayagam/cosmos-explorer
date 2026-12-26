@@ -78,7 +78,7 @@ async function device(browser,w){
     assert.match(response.headers()['permissions-policy']||'',/camera=\(\)/)
   })
   await test('Performance','Earth texture and frame sampling',async()=>{
-    await p.waitForFunction(()=>typeof planetMaps!=='undefined' && planetMaps.get('Earth')?.width===2048,null,{timeout:30000})
+    await p.waitForFunction(()=>typeof planetMaps!=='undefined' && ['Earth','Clouds','Night'].every(k=>planetMaps.get(k)?.width===2048),null,{timeout:30000})
     Object.assign(m,await p.evaluate(async()=>{
       const readyMs=Math.round(performance.now())
       for(let i=0;i<20;i++)await new Promise(requestAnimationFrame)
@@ -86,6 +86,16 @@ async function device(browser,w){
     }))
     assert.ok(m.sampleFPS>0)
     if(m.readyMs>5000 || m.sampleFPS<30)reviews.push({w,warning:'Repeat texture and frame timings on real hardware',...m})
+  })
+  await test('Performance','initial texture budget',async()=>{
+    const initial=await p.evaluate(()=>({
+      decodedMiB:[...planetMaps.values()].reduce((n,v)=>n+v.data.byteLength,0)/1048576,
+      textureRequests:performance.getEntriesByType('resource').filter(r=>r.name.includes('/2k_')).length,
+      pending:[...pendingMaps]
+    }))
+    m.initial=initial
+    assert.ok(initial.decodedMiB<=48 && initial.textureRequests<=6,JSON.stringify(initial))
+    assert.ok(initial.pending.every(k=>['Moon','Sun','Mars'].includes(k)),JSON.stringify(initial))
   })
   await test('Visual','Earth canvas and alternate view',async()=>{
     await shot('earth')

@@ -23,3 +23,7 @@ The percentage is a weighted fraction of passing checks by category. It does not
 - Repeat cold and warm loads on a fixed device and network. Investigate texture readiness above five seconds, sustained rates below 30 fps or heap growth after repeated tours. The short Chrome sample includes automation overhead. It cannot establish a memory leak.
 - Play both edits end to end, check narration and captions, interrupt the connection, retry and test automatic quality recovery. Segment checks verify structure, not every decoded frame.
 - Review dependency changes and browser CSP diagnostics. The additional policy is report-only. Check production response headers and GitHub commit status after deployment. If necessary revert the offending commit and rerun the checks.
+
+### Initial texture comparison
+
+Run `node quality/textures.cjs 0d894db` in a full checkout with the baseline commit. It serves both builds on loopback, substitutes the original changed files from Git and opens fresh Chrome contexts. Each viewport gets three paired samples with the middle pair reversed. Compare median full-layer times, map bytes and texture request counts in .quality/textures.json. The simulated link has 40 ms latency and 12 Mbps download throughput. This isolates startup from CDN variability. Buffer bytes exclude GPU and other process memory. The test checks exact decoded Earth layer bytes, moon terrain completion, cache trimming and reloading. The main browser job also checks the initial six-map, 48 MiB budget.

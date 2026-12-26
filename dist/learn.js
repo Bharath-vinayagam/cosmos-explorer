@@ -313,6 +313,12 @@ function demopaint(){
 }
 function duo(){
  if(!$("duo"))return;
+ const canvas=$("duo");
+ for(const key of [A,B])requestPlanetMap(key);
+ if([A,B].some(key=>pendingMaps.has(key))){
+   setTimeout(()=>{if(canvas===$("duo"))duo()},100);
+   return;
+ }
  const ctx=$("duo").getContext("2d"),max=Math.max(...[A,B].map(n=>data[n]["Diameter · km"]*(n==="Saturn"?1.75:1)));
  [A,B].forEach((n,k)=>{
  const r=131*data[n]["Diameter · km"]/max;

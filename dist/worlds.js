@@ -168,6 +168,7 @@ function makeWorldView(){
   let current,key;
   return (name,x,y,r,spin,tilt,kind)=>{
     if(gl.isContextLost())return false;
+    requestPlanetMap(name);
     const map=planetMaps.get(name)??(kind===4||kind>=6?planetMaps.get("Saturn"):null);
     if(!map)return false;
     if(map!==current){

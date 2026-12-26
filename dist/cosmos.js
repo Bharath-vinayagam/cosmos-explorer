@@ -85,6 +85,7 @@ function drawStage(index,cx,cy,s) {
   }
   if(index===1 || index===2){
     const moon=index===1;
+    if(moon && !planetMaps.has("Mercury"))for(const p of planetCatalog)requestPlanetMap(p.name,"low");
     if(scaleView===1){compareSizes(moon,cx,cy,s);return}
     const bodies=moon ? [{...companions[0],a:1,e:.0549,inclination:5.1}] : planetCatalog;
     const factor=moon ? 1 : (linear ? 31 : Math.log1p(62));
@@ -329,6 +330,8 @@ const chapterObjects = (chapter) => chapter===5?nearbyGalaxies:chapter>5?outerOb
   : chapter===1 ? [planetCatalog[2]] : [...planetCatalog,solarStar];
 
 function newFlight(planet,origins,trigger,parent=null) {
+  requestPlanetMap(planet.name,"high");
+  for(const child of companions)if(child.center===planet.name)requestPlanetMap(child.name,"low");
   const longitude=planet.name==="Titania"?-.04:planet.name==="Triton"?-.03:sceneTime*.055+yaw/TAU;
   return {planet,origins,trigger,parent,chapter:stop,progress:reduced.matches?1:0,leaving:false,
     longitude,initialLongitude:longitude,latitude:planet.name==="Titania"?.93:planet.name==="Triton"?.70:0,zoom:1,magnification:1};
