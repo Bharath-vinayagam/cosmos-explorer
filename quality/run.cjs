@@ -11,6 +11,10 @@ const weights={Science:20,Physics:15,Visual:15,Performance:12,Education:10,UX:10
 function record(group,name,error){
   results.push({group,name,error:error?String(error):null})
   console.log(error?'FAIL':'PASS',name,error?String(error).slice(0,350):'')
+  if(error && process.env.GITHUB_ACTIONS==='true'){
+    // Publish just the failed check name. Detailed traces stay in the report.
+    console.log('::error::'+group+' — '+name.replace(/[\r\n%]/g,' '))
+  }
   if(error) process.exitCode=1
 }
 async function check(group,name,fn){
@@ -136,6 +140,28 @@ async function device(browser,w){
     }
     await p.evaluate(()=>scrollToStop(0,true))
     await p.waitForFunction(()=>journey.dataset.chapter==='0')
+  })
+  await test('Visual','Solar System and shared galaxy renderer',async()=>{
+    const faults=[]
+    const onConsole=msg=>{
+      if(/INVALID_OPERATION|INVALID_VALUE|INVALID_ENUM|INVALID_FRAMEBUFFER_OPERATION/.test(msg.text()))faults.push(msg.text())
+    }
+    p.on('console',onConsole)
+    try{
+      for(const index of [2,4,7,4]){
+        await p.evaluate(i=>scrollToStop(i),index)
+        await p.waitForFunction(i=>!travelGoal && journey.dataset.chapter===String(i),index)
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))))
+        if(index===2)await p.waitForFunction(()=>planetCatalog.every(o=>planetMaps.has(o.name)),null,{timeout:30000})
+        if(index===7)await shot('laniakea')
+      }
+      await shot('milky-way-return')
+      assert.deepEqual(faults,[])
+    }finally{
+      p.off('console',onConsole)
+      await p.evaluate(()=>scrollToStop(0,true))
+      await p.waitForFunction(()=>journey.dataset.chapter==='0')
+    }
   })
   await test('UX','10 Journey stops',async()=>{
     await p.click('#homeGuide')
