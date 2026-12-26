@@ -52,7 +52,8 @@ function makeEarth(){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const quad=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,quad);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const p=gl.getAttribLocation(program,"p");
   gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
@@ -66,8 +67,14 @@ function makeEarth(){
   });
   let waiting=maps.some(m=>m.pixels.width<2048);
   const uniforms=["turn","drift","tilt"].map(k=>gl.getUniformLocation(program,k));
-  return (radius,rotation,latitude)=>{
+  const render=(radius,rotation,latitude)=>{
     if(gl.isContextLost())return null;
+    if(render.restore){
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+      gl.enableVertexAttribArray(p);gl.vertexAttribPointer(p,2,gl.FLOAT,false,0,0);
+      render.restore=false;
+    }
     if(waiting){
       maps.forEach((m,i)=>{
         const current=planetMaps.get(m.key);
@@ -91,6 +98,9 @@ function makeEarth(){
     gl.drawArrays(gl.TRIANGLES,0,3);
     return canvas;
   };
+  // Particle draws do not touch the Earth texture units.
+  render.particles=()=>createCloudBatch(gl,()=>{render.restore=true});
+  return render;
 }
 function cinematicEarth(x,y,r,rotation,latitude){
   if(!planetMaps.has("Night")||!planetMaps.has("Earth")||!planetMaps.has("Clouds"))return false;

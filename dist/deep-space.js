@@ -221,14 +221,43 @@ function prepareSpiral(){
     deepEngine?.warm();
   }catch(error){console.warn(error);deepEngine=null}
 }
+// Same shader and seed as newDeepEngine, rendered by quality/spiral-cache.cjs.
+// Only the default camera can use this projection. Stars remain a live pass.
+let spiralImage,spiralReady=false,skyRevision=0,spiralTimer;
+function warmSettledSpiral(){
+  if(spiralTimer||deepEngine!==undefined)return;
+  // Once the visitor stops here, get the arbitrary-angle program ready
+  // for dragging without competing with a continuous trip through the map.
+  spiralTimer=setTimeout(()=>{
+    spiralTimer=0;
+    if(journeyPosition===4&&!flight&&!travelGoal)scheduleSkyWork(prepareSpiral);
+  },350);
+}
+function loadSpiral(){
+  if(spiralImage)return;
+  spiralImage=new Image();
+  spiralImage.decoding="async";
+  spiralImage.onload=async()=>{
+    try{await spiralImage.decode()}catch{if(!spiralImage.naturalWidth)return}
+    spiralReady=true;
+    skyRevision++;
+  };
+  spiralImage.onerror=prepareSpiral;
+  spiralImage.src="spiral-default.png";
+}
 const preparedStops=new Set();
 function prepareDeepView(index){
   if(preparedStops.has(index)||![1,2,3,6,7,8].includes(index))return;
   preparedStops.add(index);
   const prepare=()=>{
-    if(index===1){prepareSpiral();return}
+    if(index===1){
+      loadSpiral();
+      if(yaw!==0||pitch!==.65)prepareSpiral();
+      return;
+    }
     if(index===2||index===3){
-      if(index===3&&!preparedStops.has(1))prepareSpiral();
+      loadSpiral();
+      if(index===3&&(!spiralReady||yaw!==0||pitch!==.65))prepareSpiral();
       dustPoints(0);
       prepareParticles();
     }else network(index===6?"flow":index===7?"thread":"universe");
@@ -274,7 +303,8 @@ function newDeepEngine(){
     const key=[dim,...cam,...params,t].join("/");
     if(src!==prior||key!==last){
       const {pr,attr,loc}=program(src);
-      if(canvas.width!==dim){canvas.width=canvas.height=dim;gl.viewport(0,0,dim,dim);}
+      if(canvas.width!==dim)canvas.width=canvas.height=dim;
+      gl.viewport(0,0,dim,dim);
       gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
       gl.useProgram(pr);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
       gl.uniform4fv(loc[0],cam);gl.uniform4fv(loc[1],params);gl.uniform1f(loc[2],t);
@@ -353,6 +383,10 @@ let cloudBatch;
 function prepareParticles(){
   if(cloudBatch===undefined){
     try{
+      if(earthGPU?.particles){
+        cloudBatch=earthGPU.particles();
+        return;
+      }
       if(deepEngine===undefined)deepEngine=newDeepEngine();
       cloudBatch=deepEngine?.particles()??null;
     }catch{cloudBatch=null}
@@ -364,8 +398,9 @@ function particlePass(points,x,y,r,a,b,mode){
 }
 function createCloudBatch(gl,invalidateVolume){
   const tile=gl.canvas;
-  const cache=document.createElement("canvas");
-  const copy=cache.getContext("2d",{alpha:false});
+  // Adjacent stages overlap. Keep at most two raster layers so one
+  // stage cannot evict its neighbour on every animation frame.
+  const layers=[];
   const program=gl.createProgram();
   function add(type,code){
     const shader=gl.createShader(type);
@@ -419,25 +454,30 @@ function createCloudBatch(gl,invalidateVolume){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))return;
     camera=loc('camera');rad=loc('rad');mode=loc('mode');haze=loc('haze');
     xyz=gl.getAttribLocation(program,'coord');props=gl.getAttribLocation(program,'props');
-    ready=true;
+    ready=true;skyRevision++;
   }
   const buffers=new WeakMap(),loc=k=>gl.getUniformLocation(program,k);
   let camera,rad,mode,haze,xyz,props;
   tile.addEventListener("webglcontextlost",()=>{ready=false});
   scheduleSkyWork(initialize);
-  let cached;
   return (points,x,y,r,a,b,style)=>{
     if(!ready||gl.isContextLost())return false;
     const dim=Math.min(movingBetweenStops()?768:1536,Math.max(256,Math.ceil(r*2.28*Math.min(2,devicePixelRatio)/256)*256));
     // The projected points only change with camera, data or raster size.
-    if(cached?.points===points&&cached.dim===dim&&cached.a===a&&cached.b===b&&cached.style===style){
+    let layer=layers.find(entry=>entry.points===points);
+    if(layer)layers.splice(layers.indexOf(layer),1);
+    else layer=layers.length===2?layers.shift():{canvas:document.createElement("canvas")};
+    layers.push(layer);
+    const cache=layer.canvas;
+    if(layer.points===points&&layer.dim===dim&&layer.a===a&&layer.b===b&&layer.style===style){
       sky.drawImage(cache,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
       return true;
     }
     invalidateVolume();
     gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
-    if(tile.width!==dim){tile.width=tile.height=dim;gl.viewport(0,0,dim,dim)}
+    if(tile.width<dim||tile.width!==tile.height)tile.width=tile.height=dim;
+    gl.viewport(0,0,dim,dim);
     if(!buffers.has(points)){
       const data=new Float32Array(points.length*6);
       points.forEach((p,i)=>{data.set(p,i*6);data[i*6+5]=i%6});
@@ -456,8 +496,8 @@ function createCloudBatch(gl,invalidateVolume){
     gl.disableVertexAttribArray(xyz);gl.disableVertexAttribArray(props);
     gl.disable(gl.BLEND);
     if(cache.width!==dim)cache.width=cache.height=dim;
-    copy.drawImage(tile,0,0);
-    cached={points,dim,a,b,style};
+    cache.getContext("2d",{alpha:false}).drawImage(tile,0,tile.height-dim,dim,dim,0,0,dim,dim);
+    Object.assign(layer,{points,dim,a,b,style});
     sky.drawImage(cache,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
     return true;
   };
@@ -466,7 +506,15 @@ function createCloudBatch(gl,invalidateVolume){
 function spiral(style,x,y,r,angle,tilt){
   const pitch=Math.max(-1.48,Math.min(1.51,tilt));
   const span=1.24;
-  const success=deepVolume(spiralShader,x,y,r*span,[angle,pitch,.2,span],[style,0,0,0]);
+  const cached=spiralReady&&style===0&&angle===0&&pitch===.89;
+  if(cached){
+    if(journeyPosition===4&&!flight)warmSettledSpiral();
+    const half=r*span;
+    sky.save();sky.globalCompositeOperation="screen";
+    sky.drawImage(spiralImage,x-half,y-half,2*half,2*half);
+    sky.restore();
+  }
+  const success=cached||deepVolume(spiralShader,x,y,r*span,[angle,pitch,.2,span],[style,0,0,0]);
   sky.save();sky.globalCompositeOperation="lighter";
   const a=Math.cos(angle),b=Math.sin(angle),c=Math.cos(pitch),d=Math.sin(pitch);
   const points=dustPoints(style),alpha=sky.globalAlpha;

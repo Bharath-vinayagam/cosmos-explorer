@@ -128,7 +128,7 @@ function drawStage(index,cx,cy,s) {
       const magnitude=Math.hypot(...direction) || 1;
       const light=center?[-.55,-.4,.75]:direction.map(value=>value/magnitude);
       const isFlyingTarget=flight?.planet.name===name;
-      if(!isFlyingTarget && radius<1)dot(sky,x,y,1.2,color||"#fff");else if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{slot:moon?"lunarOrbit":"orbit",flatten,tilt:name==="Saturn"?-.28:0});
+      if(!isFlyingTarget && radius<1)dot(sky,x,y,1.2,color||"#fff");else if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{orbitSprite:true,slot:moon?"lunarOrbit":"orbit",flatten,tilt:name==="Saturn"?-.28:0});
       if(!center && !isFlyingTarget){
         const [labelX,labelY]=orbitLabel(name,x,y,radius,occupied);
         label(name,labelX,labelY,"#dfedff");
@@ -167,11 +167,18 @@ function drawStage(index,cx,cy,s) {
   }
 }
 
+let settledView;
 function drawSky(position) {
-  planetTargets = [];
   sky.lineWidth=1;
   const [w,h]=size(scene,sky);
   if(w<1||h<1) return;
+  // Leave the last fully painted frame on screen for stationary maps.
+  // Paint twice after arrival so transient streaks have cleared.
+  const stable=!flight&&Number.isInteger(position)&&position>=3&&position!==7;
+  const key=stable?[position,w,h,scene.width,scene.height,yaw,pitch,mapZoom,skyRevision,reduced.matches].join("/"):null;
+  if(key&&settledView===key)return;
+  settledView=stable&&(reduced.matches||lastPass===position)?key:null;
+  planetTargets=[];
   const mobile=w<=750 && h>w*.93;
   const cx=w*(mobile?.5:.714),cy=h*(mobile?.291:.472);
   const s=Math.min(w*(mobile?.396:.242),h*(mobile?.181:.35))*(stop>=4?mapZoom:1);
@@ -861,11 +868,12 @@ function syncDestinationButtons() {
         targetControls.append(button);
       }
       visible.add(button);
-      button.hidden=false;
-      button.style.transform=`translate(${Math.round(x)-14}px,${Math.round(y)-14}px)`;
+      if(button.hidden)button.hidden=false;
+      const transform=`translate(${Math.round(x)-14}px, ${Math.round(y)-14}px)`;
+      if(button.style.transform!==transform)button.style.transform=transform;
     }
   }
-  for(const button of markerButtons.values()) if(!visible.has(button)) button.hidden=true;
+  for(const button of markerButtons.values()) if(!button.hidden&&!visible.has(button)) button.hidden=true;
 }
 
 planetPicker.onchange=()=>showPlanet(chapterObjects(stop).find(planet=>planet.name===planetPicker.value));

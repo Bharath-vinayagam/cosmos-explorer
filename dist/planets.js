@@ -45,6 +45,7 @@ function trimMaps(){
     if(lastUse.size<=6)break;
     if(now-t<6000)continue;
     planetMaps.delete(name);
+    orbitalCopies.delete(name);
     coverage.delete(name);
     lastUse.delete(name);
   }
@@ -88,30 +89,44 @@ function pumpMaps(){
   if(!decode)return;
   try{decode()}finally{if(mapQueue.length)requestAnimationFrame(pumpMaps)}
 }
+// Browsers without worker canvas support only need a small working copy
+// for the 48px orbital sprites. Preserve the original URL for inspection.
+const orbitalCopies=new Set(),upgrades=new Set();
 function requestPlanetMap(name,priority="auto"){
   const file=mapFiles.get(name);
-  if(!file || pendingMaps.has(name))return;
-  if(planetMaps.has(name)){
+  if(!file)return;
+  if(pendingMaps.has(name)){
+    if(priority!=="low"&&orbitalCopies.has(name))upgrades.add(name);
+    return;
+  }
+  if(planetMaps.has(name)&&(!orbitalCopies.has(name)||priority==="low")){
     if(lastUse.has(name))lastUse.set(name,performance.now());
     return;
   }
   pendingMaps.add(name);
+  let preview=false;
   function ready(pixels){
     pendingMaps.delete(name);
     planetMaps.set(name,pixels);
+    if(!preview)orbitalCopies.delete(name);
+    if(upgrades.delete(name)&&preview)requestPlanetMap(name,"high");
     if(earthLayers.includes(name)&&earthLayers.every(k=>planetMaps.get(k)?.width===2048))loadSharedMaps();
     if(!sharedMaps.has(name)){
       lastUse.set(name,performance.now());
       if(lastUse.size>6&&!trimTimer)trimTimer=setTimeout(trimMaps,7000);
     }
   }
-  if(priority==="low"&&!sharedMaps.has(name)&&planetCatalog.some(p=>p.name===name)&&decodeAhead(name,file,ready))return;
+  if(priority==="low"&&!sharedMaps.has(name)&&planetCatalog.some(p=>p.name===name)){
+    if(decodeAhead(name,file,ready))return;
+    preview=true;
+    orbitalCopies.add(name);
+  }
   const image = new Image();
   image.fetchPriority=priority;
   image.onerror=()=>{setTimeout(()=>pendingMaps.delete(name),10000)};
   function readPixels(){
     const map = document.createElement("canvas");
-    map.width = Math.min(2048, image.naturalWidth);
+    map.width = Math.min(preview?256:2048, image.naturalWidth);
     map.height = Math.round(map.width * image.naturalHeight / image.naturalWidth);
     const context = map.getContext("2d");
     context.drawImage(image,0,0,map.width,map.height);
@@ -198,7 +213,7 @@ function makeStellarSurface(name) {
 
 function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   const {resolution=48, flatten=1, tilt=0, latitude=0, ringOpening=.34, slot="orbit",emissive=false}=options;
-  requestPlanetMap(name);
+  requestPlanetMap(name,options.orbitSprite?"low":"auto");
   const source=planetMaps.get(name);
   const clouds=name==="Earth" && planetMaps.get("Clouds");
   const id=name+":"+slot;
