@@ -214,6 +214,9 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
   if(key!==sprite.key){
     const geometry=normals(resolution);
     const fallback=worldColors.get(name).slice(1).match(/../g).map(part=>parseInt(part,16));
+    const survey=showSurvey&&coverage.get(name);
+    const pixels=sprite.pixels.data;
+    const simple=source&&!survey&&name!=="Enceladus"&&!clouds&&name!=="Earth"&&name!=="Titan";
     const sin=Math.sin(latitude), cos=Math.cos(latitude), shifted=latitude!==0;
     for(let i=0;i<geometry.length;i+=6){
       const p=geometry[i], nx=geometry[i+1], ny=geometry[i+2], nz=geometry[i+3];
@@ -228,9 +231,13 @@ function drawPlanetSphere(context,name,x,y,radius,rotation,light,options={}) {
       const haze=name==="Titan" ? Math.pow(1-nz,4)*(.28+.65*Math.max(0,cosine)) : 0;
       const rim=name==="Earth" ? (1-nz)**3*(.22+Math.max(0,cosine)) : 0;
       const glint=clouds&&source&&source.data[index+2]>source.data[index]*1.35?Math.pow(Math.max(0,(cosine+nz)/Math.sqrt(2+2*light[2])),52)*95:0;
-      for(let channel=0;channel<3;channel++){
+      if(simple){
+        pixels[p]=source.data[index]*sunlight;
+        pixels[p+1]=source.data[index+1]*sunlight;
+        pixels[p+2]=source.data[index+2]*sunlight;
+      }else for(let channel=0;channel<3;channel++){
         const base=source ? source.data[index+channel] : fallback[channel];
-        const reflectance=showSurvey&&coverage.has(name)&&coverage.get(name)[index/4]<35?[25,119,197][channel]:name==="Enceladus" ? Math.min(250,base*1.38) : base;
+        const reflectance=survey&&survey[index/4]<35?[25,119,197][channel]:name==="Enceladus" ? Math.min(250,base*1.38) : base;
         sprite.pixels.data[p+channel]=((reflectance*(1-.24*shadow)+glint)*(1-cloud)+238*cloud)*sunlight+rim*[22,65,134][channel]+haze*[77,139,210][channel];
       }
       sprite.pixels.data[p+3]=Math.min(255,nz*nz*resolution*80);

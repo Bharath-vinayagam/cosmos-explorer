@@ -230,7 +230,7 @@ function prepareDeepView(index){
     if(index===2||index===3){
       if(index===3&&!preparedStops.has(1))prepareSpiral();
       dustPoints(0);
-      if(cloudBatch===undefined)try{cloudBatch=createCloudBatch()}catch{cloudBatch=null}
+      prepareParticles();
     }else network(index===6?"flow":index===7?"thread":"universe");
   };
   scheduleSkyWork(prepare);
@@ -239,7 +239,8 @@ function newDeepEngine(){
   const canvas=document.createElement("canvas"),gl=canvas.getContext("webgl",{alpha:false,preserveDrawingBuffer:true,depth:false,antialias:false});
   if(!gl)return null;
   const programs=new Map();
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const triangle=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -269,11 +270,12 @@ function newDeepEngine(){
     if(gl.isContextLost())return false;
     const journeySpiral=skyTarget===sky&&src===spiralShader;
     const cap=journeySpiral&&movingBetweenStops()?512:journeySpiral&&r>410?1024:768;
-    const dim=Math.max(192,Math.min(cap,Math.ceil(r*2*Math.min(devicePixelRatio,1.5)/64)*64));
+    const dim=skyTarget===null?8:Math.max(192,Math.min(cap,Math.ceil(r*2*Math.min(devicePixelRatio,1.5)/64)*64));
     const key=[dim,...cam,...params,t].join("/");
     if(src!==prior||key!==last){
       const {pr,attr,loc}=program(src);
       if(canvas.width!==dim){canvas.width=canvas.height=dim;gl.viewport(0,0,dim,dim);}
+      gl.bindBuffer(gl.ARRAY_BUFFER,triangle);
       gl.useProgram(pr);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,2,gl.FLOAT,false,0,0);
       gl.uniform4fv(loc[0],cam);gl.uniform4fv(loc[1],params);gl.uniform1f(loc[2],t);
       gl.clear(gl.COLOR_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,3);prior=src;last=key;
@@ -282,14 +284,24 @@ function newDeepEngine(){
     skyTarget.save();skyTarget.globalCompositeOperation="screen";
     skyTarget.drawImage(canvas,x-r,y-r,r*2,r*2);skyTarget.restore();return true;
   };
+  // Share one WebGL context. Opening a second context can synchronously
+  // drain the GPU queue during the Solar System transition.
+  render.particles=()=>createCloudBatch(gl,()=>{prior=null});
   render.warm=()=>{
     if(programs.has(spiralShader)||gl.isContextLost())return;
     const pr=link(spiralShader);
     gl.flush();
+    let previousPosition;
     function complete(){
       if(gl.isContextLost()||programs.get(spiralShader)?.loc)return;
       if(parallel&&!gl.getProgramParameter(pr,parallel.COMPLETION_STATUS_KHR)){
         setTimeout(complete,40);return;
+      }
+      // The driver can still compile on first draw. Wait until the camera
+      // settles instead of competing with an active transition.
+      if(movingBetweenStops()&&journeyPosition<2.75&&previousPosition!==journeyPosition){
+        previousPosition=journeyPosition;
+        setTimeout(complete,32);return;
       }
       try{
         // First draw also triggers lazy driver compilation. Use a tiny
@@ -338,16 +350,22 @@ function dustPoints(style){
 // Project immutable particle sets in two additive batches. The 2D path remains
 // available for devices without WebGL or after a graphics context loss.
 let cloudBatch;
-function particlePass(points,x,y,r,a,b,mode){
+function prepareParticles(){
   if(cloudBatch===undefined){
-    try{cloudBatch=createCloudBatch()}catch{cloudBatch=null}
+    try{
+      if(deepEngine===undefined)deepEngine=newDeepEngine();
+      cloudBatch=deepEngine?.particles()??null;
+    }catch{cloudBatch=null}
   }
+}
+function particlePass(points,x,y,r,a,b,mode){
+  prepareParticles();
   return cloudBatch?.(points,x,y,r,a,b,mode);
 }
-function createCloudBatch(){
-  const tile=document.createElement("canvas");
-  const gl=tile.getContext("webgl",{alpha:false,antialias:false,depth:false});
-  if(!gl)return null;
+function createCloudBatch(gl,invalidateVolume){
+  const tile=gl.canvas;
+  const cache=document.createElement("canvas");
+  const copy=cache.getContext("2d",{alpha:false});
   const program=gl.createProgram();
   function add(type,code){
     const shader=gl.createShader(type);
@@ -376,6 +394,7 @@ function createCloudBatch(){
       if(haze>0.){
         gl_PointSize=max(1.,rad*(spiral?.052:.116));
         ink=vec4(warm?vec3(1.,.75,.49):vec3(.43,.65,1.),spiral?.64:(mode==1.?.072:.13)*k*k);
+        if(mode==3.)ink.rgb=warm?vec3(1.,.765,.514):vec3(.937,.675,.38);
         if(spiral?t<.994:props.z>.5)gl_Position.x=3.;
       }
     }`);
@@ -388,9 +407,9 @@ function createCloudBatch(){
       float falloff=haze>0.?pow(max(0.,1.-d),2.35):1.-smoothstep(.76,1.22,d);
       gl_FragColor=vec4(ink.rgb*ink.a*falloff,1.);
     }`);
+  const extension=gl.getExtension("KHR_parallel_shader_compile");
   gl.linkProgram(program);
   gl.flush();
-  const extension=gl.getExtension("KHR_parallel_shader_compile");
   let ready=false;
   function initialize(){
     if(ready||gl.isContextLost())return;
@@ -398,18 +417,26 @@ function createCloudBatch(){
       setTimeout(initialize,32);return;
     }
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))return;
-    gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     camera=loc('camera');rad=loc('rad');mode=loc('mode');haze=loc('haze');
     xyz=gl.getAttribLocation(program,'coord');props=gl.getAttribLocation(program,'props');
-    gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
     ready=true;
   }
   const buffers=new WeakMap(),loc=k=>gl.getUniformLocation(program,k);
   let camera,rad,mode,haze,xyz,props;
-  initialize();
+  tile.addEventListener("webglcontextlost",()=>{ready=false});
+  scheduleSkyWork(initialize);
+  let cached;
   return (points,x,y,r,a,b,style)=>{
-    if(!ready||gl.isContextLost()||!gl.isProgram(program))return false;
+    if(!ready||gl.isContextLost())return false;
     const dim=Math.min(movingBetweenStops()?768:1536,Math.max(256,Math.ceil(r*2.28*Math.min(2,devicePixelRatio)/256)*256));
+    // The projected points only change with camera, data or raster size.
+    if(cached?.points===points&&cached.dim===dim&&cached.a===a&&cached.b===b&&cached.style===style){
+      sky.drawImage(cache,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
+      return true;
+    }
+    invalidateVolume();
+    gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.enableVertexAttribArray(xyz);gl.enableVertexAttribArray(props);
     if(tile.width!==dim){tile.width=tile.height=dim;gl.viewport(0,0,dim,dim)}
     if(!buffers.has(points)){
       const data=new Float32Array(points.length*6);
@@ -426,7 +453,12 @@ function createCloudBatch(){
     for(const layer of [1,0]){
       gl.uniform1f(haze,layer);gl.drawArrays(gl.POINTS,0,points.length);
     }
-    sky.drawImage(tile,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
+    gl.disableVertexAttribArray(xyz);gl.disableVertexAttribArray(props);
+    gl.disable(gl.BLEND);
+    if(cache.width!==dim)cache.width=cache.height=dim;
+    copy.drawImage(tile,0,0);
+    cached={points,dim,a,b,style};
+    sky.drawImage(cache,x-r*1.14,y-r*1.14,r*2.28,r*2.28);
     return true;
   };
 }
@@ -644,8 +676,8 @@ function structure(style,x,y,r,a,b){
       vapor(p[0]+(q[0]-p[0])*(f-k),p[1]+(q[1]-p[1])*(f-k),r*.05,"#ffb061");
     }
   }
-  const batched=(style==="universe"||style==="thread")&&
-    particlePass(points,x,y,r,a,Math.max(-1.35,Math.min(1.42,b)),style==="universe"?1:0);
+  const batched=(style==="universe"||style==="thread"||style==="flow")&&
+    particlePass(points,x,y,r,a,Math.max(-1.35,Math.min(1.42,b)),style==="universe"?1:style==="flow"?3:0);
   if(!batched)for(const [i,p] of points.entries()){
     const [px,py,k]=project(style==="expansion"?p.slice(0,3).map(v=>v*expansionScale):p.slice(0,3));
     const rho=Math.hypot(px-x,py-y)/r;

@@ -13,7 +13,7 @@ const stages = [
   ...largeStops.map(row=>row.map((value,i)=>i===5?value*LY:value)),
   ["Observable Universe", "THE COSMIC HORIZON", "Space expanded while the light was travelling. The observable universe spans about 92 billion light-years in today’s distance measure, with a radius of about 46 billion light-years.", "≈ 92 billion light-years", "Present-day observable diameter", 92e9 * LY, "Illustrated cosmic web"],
 ];
-const scene = $("scene"), sky = scene.getContext("2d"), orbit = $("orbit"), graph = orbit.getContext("2d");
+const scene = $("scene"), sky = scene.getContext("2d",{alpha:false}), orbit = $("orbit"), graph = orbit.getContext("2d");
 const planetDetails = $("planetDetails");
 const targetControls=$("targetControls");
 const markerButtons=new Map();
@@ -36,6 +36,7 @@ function random(seed) {
 }
 const rng = random(413);
 const stars = Array.from({length: 520}, () => [rng(),rng(),rng(),rng()]);
+const starInk=stars.map(([,,,b])=>`rgba(204,204,253,${.14+b*.58})`);
 function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
 function size(canvas, ctx) {
   const {width:w,height:h}=canvas.getBoundingClientRect(), d=Math.min(devicePixelRatio,2);
@@ -95,12 +96,23 @@ function drawStage(index,cx,cy,s) {
       const tilt=inclination*Math.PI/180;
       return project(x*c/factor,Math.sin(tilt)*z*c/factor,Math.cos(tilt)*z*c/factor,cx,cy,s);
     };
+    const tracks=new Path2D();
+    let highlighted;
     const markers=bodies.map((planet,i)=>{
-      const points=Array.from({length:145},(_,j)=>position(planet,j*TAU/144));
-      sky.save();sky.shadowBlur=5;sky.shadowColor="#8acbff";line(points,moon ? "#b4bdff80" : planet===inspectedPlanet ? "#ccbafaad" : "#94c4ff65");sky.restore();
+      const path=planet===inspectedPlanet?(highlighted=new Path2D()):tracks;
+      for(let j=0;j<=144;j++){
+        const [x,y]=position(planet,j*TAU/144);
+        if(j)path.lineTo(x,y);else path.moveTo(x,y);
+      }
       const E=kepler((sceneTime*(moon?3:32)*TAU/planet.days+i*1.6+.65)%TAU,planet.e);
       return {planet,p:position(planet,E)};
     });
+    sky.save();
+    sky.shadowBlur=5;sky.shadowColor="#8acbff";
+    sky.strokeStyle=moon?"#b4bdff80":"#94c4ff65";
+    sky.stroke(tracks);
+    if(highlighted){sky.strokeStyle="#ccbafaad";sky.stroke(highlighted)}
+    sky.restore();
     markers.push({planet:{name:moon?"Earth":"Sun",center:true},p:[cx,cy,1]});
     markers.sort((a,b)=>a.p[2]-b.p[2]);
     glow(cx,cy,moon?44:75,moon?"#537dca80":"#ff9a44ab");
@@ -116,7 +128,7 @@ function drawStage(index,cx,cy,s) {
       const magnitude=Math.hypot(...direction) || 1;
       const light=center?[-.55,-.4,.75]:direction.map(value=>value/magnitude);
       const isFlyingTarget=flight?.planet.name===name;
-      if(!isFlyingTarget && radius<1)dot(sky,x,y,1.2,color||"#fff");else if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{flatten,tilt:name==="Saturn"?-.28:0});
+      if(!isFlyingTarget && radius<1)dot(sky,x,y,1.2,color||"#fff");else if(!isFlyingTarget) drawPlanetSphere(sky,name,x,y,radius,sceneTime*.055+yaw/TAU,light,{slot:moon?"lunarOrbit":"orbit",flatten,tilt:name==="Saturn"?-.28:0});
       if(!center && !isFlyingTarget){
         const [labelX,labelY]=orbitLabel(name,x,y,radius,occupied);
         label(name,labelX,labelY,"#dfedff");
@@ -166,9 +178,11 @@ function drawSky(position) {
   paintSpace(w,h,position);
   glow(cx,cy,Math.max(s*1.65,1),"#19407738");
   const depth = reduced.matches ? 1 : 1.15 - .03 * position;
-  for(const [x,y,r,b] of stars) {
-    const parallax=reduced.matches?1:depth*(1+.15*r*Math.cos(position*3.14)+.03*Math.sin(yaw));
-    dot(sky,cx+(x*w-cx)*parallax,cy+(y*h-cy)*parallax,.23+r*1.16,`rgba(204,204,253,${.14+b*.58})`);
+  const phase=.15*Math.cos(position*3.14),offset=.03*Math.sin(yaw);
+  for(let i=0;i<stars.length;i++){
+    const [x,y,r]=stars[i];
+    const parallax=reduced.matches?1:depth*(1+phase*r+offset);
+    dot(sky,cx+(x*w-cx)*parallax,cy+(y*h-cy)*parallax,.23+r*1.16,starInk[i]);
   }
   if(flight?.progress===1) return;
   if(!reduced.matches && !flight) passage(w,h,cx,cy,position);
