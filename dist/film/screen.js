@@ -6,7 +6,7 @@ async function init(){
  const chapters=shots.filter((s,i)=>s.chapter!==shots[i-1]?.chapter);
  let mode='',idx=-1,pos=0,frame=0,anchor=0,high="auto",direct=false,stream=null;
  function fallback(){
-  if(direct){change('read');return}if(video.currentTime>0)pos=video.currentTime;direct=true;
+  if(direct){change('read');return}checkpoint();direct=true;
   high="hd";change(mode,true);
   $('#help').textContent='Streaming was unavailable. Continuing in HD.';
  }
@@ -14,7 +14,7 @@ async function init(){
  levels.forEach(id=>$('#'+id).onclick=()=>{
   if(high===id&&!direct)return;
   high=id;direct=false;
-  if(video.readyState)pos=video.currentTime;
+  checkpoint();
   change(mode,!video.paused);
  });
  function mark(){levels.forEach(id=>$('#'+id).setAttribute('aria-pressed',String(high===id)))}
@@ -26,7 +26,20 @@ async function init(){
  };
  $('#watch').onclick=()=>change('movie',true);
  $('details').open=innerWidth>940;
- let waitTimer, recoveryTimer, sample=-1, since=0;
+ let waitTimer, recoveryTimer, sample=-1, since=0, resumeAt=null;
+ function checkpoint(){
+  if(resumeAt!==null)pos=resumeAt;
+  else if(video.currentTime>0)pos=video.currentTime;
+ }
+ function restore(){
+  if(resumeAt===null||video.readyState<1)return;
+  if(Math.abs(video.currentTime-resumeAt)>1){
+   video.currentTime=resumeAt;
+  }else if(!video.seeking)resumeAt=null;
+ }
+ video.addEventListener('loadedmetadata',restore);
+ video.addEventListener('playing',restore);
+ video.addEventListener('seeked',restore);
  // Some decoders signal canplay repeatedly while the playback clock is stuck.
  // Only advancing media time resets the independent watchdog.
  setInterval(()=>{
@@ -39,7 +52,7 @@ async function init(){
  },500);
  function recover(){
   if(video.paused||video.ended||!['movie','preview'].includes(mode))return;
-  if(video.currentTime>0)pos=video.currentTime;
+  checkpoint();
   if(direct){$('#load').hidden=true;$('#retry').hidden=false;return}
   if(high==='auto'||high==='hd')return fallback();
   high='auto';
@@ -91,13 +104,15 @@ async function init(){
   $('#source').hidden=mode==='preview';$('#source').href=s.source;
   if(mode==='read'){$('#still').src=i+'.webp';$('#still').alt=s.title}
  }
- function seek(t){$('#watch').hidden=true;
+ function seek(t){resumeAt=null;$('#watch').hidden=true;
   t=Math.max(0,Math.min(+range.max,t));update(t);
   if(mode!=='read'){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{video.currentTime=pos})}
  }
  function change(next,play=false){
   sample=-1;
   const reset=(mode==='preview')!==(next==='preview');mode=next;idx=-1;
+  if(resumeAt!==null&&!reset)pos=resumeAt;
+  resumeAt=null;
   if(stream){stream.destroy();stream=null}
   video.onplay=()=>$('#watch').hidden=true;
   clearWait();video.pause();cancelAnimationFrame(frame);
@@ -106,6 +121,8 @@ async function init(){
   $('#quality').hidden=read||scrub;
   mark();$('.bar').hidden=!read&&!scrub;$('#watch').hidden=true;$('#load').hidden=true;
   if(reset||pos>=309.95||trailer&&pos>=35.96)pos=0;
+  // Retain the requested time across empty media events and cascading retries.
+  if(pos>0&&!read&&!scrub)resumeAt=pos;
   video.hidden=read;$('#still').hidden=!read;range.max=trailer?36:309.96;
   video.controls=!scrub;video.muted=scrub;
   if((read||scrub)&&document.body.classList.contains('wide'))$('#wide').click();
@@ -145,7 +162,7 @@ async function init(){
    }else if(video.getAttribute('src')!==path)video.src=path;
    $('#cc').track.mode=trailer||scrub?'disabled':'showing';
   }
-  if(stream)update(pos);else if(pos||scrub||video.ended)seek(pos);else update(0);
+  if(stream||resumeAt!==null){update(pos);if(!stream)restore()}else if(pos||scrub||video.ended)seek(pos);else update(0);
   if(play&&!read&&!scrub)video.play().catch(()=>{});
  }
  modes.forEach(m=>$('#'+m).onclick=()=>{
@@ -155,8 +172,8 @@ async function init(){
  range.oninput=()=>seek(+range.value);
  $('#back').onclick=()=>seek(mode==='preview'?pos-5:shots[Math.max(0,idx-1)].t);
  $('#forward').onclick=()=>seek(mode==='preview'?pos+5:shots[Math.min(shots.length-1,idx+1)].t);
- video.onplay=()=>$('#watch').hidden=true;video.ontimeupdate=()=>{if(['movie','preview'].includes(mode)&&!video.seeking&&!video.paused)update(video.currentTime)};
- video.onseeked=()=>{if(mode==='movie'||mode==='preview')update(video.currentTime)};
+ video.onplay=()=>$('#watch').hidden=true;video.ontimeupdate=()=>{if(resumeAt===null&&['movie','preview'].includes(mode)&&!video.seeking&&!video.paused)update(video.currentTime)};
+ video.onseeked=()=>{if(resumeAt!==null)return;if(mode==='movie'||mode==='preview')update(video.currentTime)};
  video.onended=()=>{if(mode==='preview')$('#watch').hidden=false;else update(310)};
  video.onerror=()=>{if(!direct&&mode!=='scroll')return fallback();if(mode!=='read'&&video.hasAttribute('src')){change('read');$('#help').textContent='Video unavailable. Continue with the illustrated transcript.'}};
  stage.addEventListener('wheel',e=>{if(mode!=='scroll'||e.ctrlKey)return;e.preventDefault();seek(pos+e.deltaY*(e.deltaMode?1:.035))},{passive:false});
