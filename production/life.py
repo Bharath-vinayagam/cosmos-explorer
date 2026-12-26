@@ -28,6 +28,16 @@ def micro(size,seed,green=False):
  n=np.maximum(0,.52*z-.9*(dx+.38*Y)+nr*.048)
  grain=g.random((h,w));speck=np.clip((nr-1.6)*.74,0,1)
  L=.15+.31*n+.09*grain+.3*speck+.17*np.sin(nr*2+z*9)**8
+ # Small refracting inclusions with off-axis highlights and soft shadows.
+ for k in range(52):
+  cx,cy=g.integers([w//10,h//6],[9*w//10,5*h//6])
+  if d[cy,cx]>.71:continue
+  radius=g.uniform(.009,.05)*w
+  zone=np.s_[int(cy-1.6*radius):int(cy+1.6*radius),int(cx-1.6*radius):int(cx+1.6*radius)]
+  v,b=np.ogrid[zone]
+  v=(v-cy)/radius;b=(b-cx)/radius
+  q=np.hypot(b,v)+.054*nr[zone]
+  L[zone]+=.36*np.exp(-18*abs(q-.91))-.28*np.exp(-2*q*q)+.78*np.exp(-13*((b+.35)**2+(v+.39)**2))
  rgb=np.zeros((h,w,4),'uint8')
  for k,v in enumerate((96,200,123) if green else (218,155,73)):
   rgb[:,:,k]=(np.minimum(255,L*v+rim*(122+122*n)+95*np.maximum(0,n-.68)**3)).clip(0,255)
@@ -36,7 +46,7 @@ def micro(size,seed,green=False):
  rgb[:,:,:3]=np.clip(rgb[:,:,:3].astype(float)*(1+.23*nr[:,:,None])+
     np.exp(-abs(d-.84)*56)[:,:,None]*[56,85,61],0,255)
  im=Image.fromarray(rgb);p=ImageDraw.Draw(im)
- for j in range(156):
+ for j in range(64):
   x=int(g.uniform(.08,.92)*w);y=int(g.uniform(.17,.83)*h)
   if d[y,x]>.87:continue
   r=g.power(.53)*w*.014

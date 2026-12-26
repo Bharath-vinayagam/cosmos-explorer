@@ -173,6 +173,7 @@ class Scene:
   if i==0:
    alpha=ease((t-.5)/1.2) if not i else 1
    lib.layer(addr(a),addr(self.cap),W,640,0,755 if not i else 1520,F(0),0,F(alpha))
+import archive
 def run(i,sample=False):
  start=time.time();path=dest/f'shot{i:02}.mp4';s=Scene(i);a=np.empty((H,W,3),'uint8')
  count=(T[i+1]-T[i])*24
@@ -187,14 +188,13 @@ def run(i,sample=False):
   black=np.zeros_like(a)
  for j in ([count//2] if sample else range(count)):
   u=j/(count-1);t=T[i]+j/24
-  s.draw(a,.63*u+.37*ease(u),t)
+  motion=.63*u+.37*ease(u)
+  if i==28:archive.expose(a,i,motion)
+  else:s.draw(a,motion,t)
+  if 65<=t<69 or 72<=t<76:archive.expose(a,i,motion)
   if not sample:
    if j<21 and i:lib.mix(addr(a),addr(prev),int(ease(j/21)*256))
-   if 182*24<=T[i]*24+j<185*24:
-    k=(T[i]-182)*24+j
-    with Image.open(dest/'eva'/f'{k}.jpg') as frame:
-     shot=np.ascontiguousarray(frame.convert('RGB'))
-     lib.mix(addr(a),addr(shot),int(256*(1-ease(min(k,71-k)/12))))
+   if 182<=t<185:archive.expose(a,i,motion)
    if t<1 or 289<t<294:lib.mix(addr(a),addr(black),int(256*ease(t if t<1 else 290-t if t<291 else t-293)))
    p.stdin.write(a)
   if j==(count*3//4 if i==38 and not sample else count//2):Image.fromarray(a).resize((960,540),1).save(dest/f'{i}.webp',quality=90)

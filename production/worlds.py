@@ -150,7 +150,15 @@ def blackhole(s):
   band=np.exp(-np.abs(y-.13+.044*np.cos(x)+.028*m)*(8+np.abs(x)))*np.exp(-np.maximum(0,np.abs(x)-1.35)*.81)
   L=(arc*(.95+.25*np.sin(d*47+3.8*m+a*3))+band*(1.38+.33*np.sin(r*23+3*m)))*(1-.73*np.tanh(x))*(1+.17*m)+ring
   L=L*np.clip((d-.94)*14,0,1)+band*.71*np.exp(-np.abs(y-.13)*8)*(1-.62*np.tanh(x))
-  rgb=np.stack([1-np.exp(-np.maximum(L,0)*f) for f in (3.6,1.32,.44)],axis=2)
+  # Turbulent, nested streams wrap the apparent shadow. The approaching
+  # side is hotter. Emissive dust scatters some light beyond the bright ring.
+  phase=42*np.log(d+.01)+a*2+.58*m
+  flow=np.cos(phase)+.48*np.sin(2.71*phase+.6*m-a*1.42)
+  stream=np.exp(-abs(y-.13+.043*np.cos(x)+.013*m)*17)
+  L=L*(1+.17*flow)+.33*stream*(1-.57*np.tanh(x))*(1+.2*np.sin(151*y+4*m))
+  L+=.37*np.exp(-abs(d-1.009)*142)+.041*np.exp(-abs(d-1.18)*2.4)
+  heat=1-.29*np.tanh(x)+.23*ring
+  rgb=np.stack([1-np.exp(-np.maximum(L,0)*f) for f in (3.32,1.47*heat,.62*heat**2)],axis=2)
   # Thin-lens approximation for background stars around the shadow.
   beta=1-.93/(d*d+.017)
   sx=((x*beta*539+2110).astype(int)%4272)
