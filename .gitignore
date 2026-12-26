@@ -20,3 +20,4 @@ __pycache__/
 .vercel/
 .DS_Store
 Thumbs.db
+/.quality/

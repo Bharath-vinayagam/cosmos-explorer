@@ -5,6 +5,7 @@ const sunRadiusAU=695700/149597870.7;
 let labState;
 
 function makeOrbit({mass,launch,ratio,tilt}) {
+  if (![mass,launch,ratio,tilt].every(Number.isFinite) || mass<=0 || launch<=0 || ratio<=0) throw new RangeError('Invalid orbit parameters');
   const mu=labSolarGM*mass, launchMeters=launch*AU*1000;
   const circular=Math.sqrt(mu/launchMeters)/1000;
   if(Math.abs(ratio-Math.SQRT2)<1e-10){

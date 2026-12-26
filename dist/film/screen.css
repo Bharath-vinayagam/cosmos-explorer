@@ -42,3 +42,5 @@
  .wide #stage{width:min(100vw,calc((100svh - 60px)*1.77778));border:0}
  .wide #quality{margin:6px auto}
 }
+
+footer a{display:inline-flex;align-items:center;min-height:44px}

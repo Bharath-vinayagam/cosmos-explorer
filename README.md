@@ -97,18 +97,20 @@ flowchart TD
 Run from the repository root with Node.js 22 or later.
 
 ```sh
-node --test tests/release.test.cjs
+node --test tests/release.test.cjs tests/guardrails.test.cjs
 ```
 
 The tests check local references, model headers, microwave data size, orbital regimes and the expansion calculation. They isolate numerical routines from the browser scripts. Update those boundaries if the functions move.
 
 For a visual check, run the local server, open a planet and its moon, change the orbit preset, and compare clocks. Repeat at a narrow phone width. Check that all ten Journey cards update the progress indicator and that experiment links open the expected guide topic.
 
+See the [quality guide](quality/README.md) for Chrome checks, report interpretation and manual release checks.
+
 ## Deployment
 
-Vercel automatically deploys pushes to `main` from this GitHub repository to the [production site](https://cosmos-explorer-delta-three.vercel.app/). The [Vercel configuration](vercel.json) publishes the contents of `dist/` without a build step.
+Vercel automatically deploys pushes to `main` from this GitHub repository to the [production site](https://cosmos-explorer-delta-three.vercel.app/). The [Vercel configuration](vercel.json) publishes the contents of `dist/` after the static checks pass.
 
-Run `node --test tests/release.test.cjs` before pushing. After the push, check the Vercel status on the GitHub commit and confirm that the production deployment lists the same commit ID.
+Run `node --test tests/release.test.cjs tests/guardrails.test.cjs` before pushing. After the push, check the Vercel status on the GitHub commit and confirm that the production deployment lists the same commit ID.
 
 For other static hosts, publish only the contents of `dist/`. Preserve subdirectories and file names. Serve JavaScript modules with a JavaScript MIME type and WebAssembly as `application/wasm`. Test the model viewer and refresh a fragment link after publishing.
 
