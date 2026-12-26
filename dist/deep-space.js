@@ -223,7 +223,7 @@ function prepareSpiral(){
 }
 // Same shader and seed as newDeepEngine, rendered by quality/spiral-cache.cjs.
 // Only the default camera can use this projection. Stars remain a live pass.
-let spiralImage,spiralReady=false,skyRevision=0,spiralTimer;
+let spiralImage,spiralFailed=false,spiralReady=false,skyRevision=0,spiralTimer;
 function warmSettledSpiral(){
   if(spiralTimer||deepEngine!==undefined)return;
   // Once the visitor stops here, get the arbitrary-angle program ready
@@ -242,7 +242,7 @@ function loadSpiral(){
     spiralReady=true;
     skyRevision++;
   };
-  spiralImage.onerror=prepareSpiral;
+  spiralImage.onerror=()=>{spiralFailed=true;skyRevision++;prepareSpiral()};
   spiralImage.src="spiral-default.png";
 }
 const preparedStops=new Set();
@@ -257,7 +257,7 @@ function prepareDeepView(index){
     }
     if(index===2||index===3){
       loadSpiral();
-      if(index===3&&(!spiralReady||yaw!==0||pitch!==.65))prepareSpiral();
+      if(index===3&&(spiralFailed||yaw!==0||pitch!==.65))prepareSpiral();
       dustPoints(0);
       prepareParticles();
     }else network(index===6?"flow":index===7?"thread":"universe");
@@ -506,15 +506,18 @@ function createCloudBatch(gl,invalidateVolume){
 function spiral(style,x,y,r,angle,tilt){
   const pitch=Math.max(-1.48,Math.min(1.51,tilt));
   const span=1.24;
-  const cached=spiralReady&&style===0&&angle===0&&pitch===.89;
+  const defaultView=style===0&&angle===0&&pitch===.89;
+  if(defaultView)loadSpiral();
+  const pending=defaultView&&!spiralReady&&!spiralFailed;
+  const cached=defaultView&&(spiralReady||(pending&&typeof spiralPreview!=="undefined"&&spiralPreview.naturalWidth));
   if(cached){
     if(journeyPosition===4&&!flight)warmSettledSpiral();
     const half=r*span;
     sky.save();sky.globalCompositeOperation="screen";
-    sky.drawImage(spiralImage,x-half,y-half,2*half,2*half);
+    sky.drawImage(spiralReady?spiralImage:spiralPreview,x-half,y-half,2*half,2*half);
     sky.restore();
   }
-  const success=cached||deepVolume(spiralShader,x,y,r*span,[angle,pitch,.2,span],[style,0,0,0]);
+  const success=cached||pending||deepVolume(spiralShader,x,y,r*span,[angle,pitch,.2,span],[style,0,0,0]);
   sky.save();sky.globalCompositeOperation="lighter";
   const a=Math.cos(angle),b=Math.sin(angle),c=Math.cos(pitch),d=Math.sin(pitch);
   const points=dustPoints(style),alpha=sky.globalAlpha;
